@@ -14,6 +14,7 @@ Use Python 3.11+, Rojo 7.7.1 and Luau 0.750. From this folder run:
 
 ```
 luau tests/trial.luau
+python -B tests/server.py
 python -B build.py
 python -B verify.py
 ```

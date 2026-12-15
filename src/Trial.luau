@@ -14,6 +14,11 @@ Trial.checkpoints = {
     shore = "Take", fork = "Fork", pines = "Fork", falls = "Pines",
     alone = "Summit", together = "Falls", ash = "Summit", bloom = "Summit",
 }
+-- Derive the journey from the replicated checkpoint, including after a reset.
+local kindled = {shore=0, fork=0, pines=0, falls=1, together=2, bloom=2, alone=0, ash=0}
+function Trial.lightCount(state)
+    return assert(kindled[state], "Unknown pilgrimage stage")
+end
 Trial.prompts = {
     Take = {"take", "Lift the flame", "River lantern"},
     Carry = {"carry", "Carry the flame", "Walk the ridge"},

@@ -9,6 +9,9 @@ local function run(path, expected)
 end
 run({"Take","Carry","Pines","Falls","Bell","Return"}, {"fork","pines","falls","together","bloom","shore"})
 run({"Take","Spend","Bell","Return"}, {"fork","alone","ash","shore"})
+for state, count in {shore=0, fork=0, pines=0, falls=1, together=2, bloom=2, alone=0, ash=0} do
+    assert(trial.lightCount(state)==count, state)
+end
 local valid = {shore={Take=true},fork={Carry=true,Spend=true},pines={Pines=true},falls={Falls=true},
     together={Bell=true},alone={Bell=true},ash={Return=true},bloom={Return=true}}
 for state, allowed in valid do

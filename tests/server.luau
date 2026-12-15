@@ -1,0 +1,102 @@
+-- Offline double for the server's Roblox callbacks. The runner inserts the actual script.
+local TrialModule = require("../src/Trial")
+local function signal()
+    return {Connect=function(self, fn) self.fire=fn end}
+end
+local players = {PlayerAdded=signal(), PlayerRemoving=signal(), GetPlayers=function() return {} end}
+local game = {GetService=function() return players end, ReplicatedStorage={Trial=TrialModule}}
+local anchors = {}
+local workspace = {WaitForChild=function(_, key) assert(key=="Stations") return anchors end}
+local vector = {}
+local mt = {}
+function vector.create(x,y,z)
+    return setmetatable({X=x,Y=y,Z=z,Magnitude=math.sqrt(x*x+y*y+z*z)}, mt)
+end
+mt.__sub=function(a,b) return vector.create(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+mt.__add=function(a,b) return vector.create(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+mt.__eq=function(a,b) return a.X==b.X and a.Y==b.Y and a.Z==b.Z end
+vector.zero = vector.create(0,0,0)
+local Vector3 = {zero=vector.zero}
+local CFrame = {new=vector.create}
+for i, name in {"Take","Fork","Spend","Carry","Pines","Falls","Summit","Bell","Return"} do
+    local p = vector.create(i*30,0,0)
+    anchors[name] = {Position=p, CFrame=setmetatable({}, {__mul=function(_, offset) return p+offset end})}
+end
+local prompts = {}
+local Instance = {new=function(kind)
+    assert(kind=="ProximityPrompt")
+    local prompt = {Triggered=signal()}
+    table.insert(prompts, prompt)
+    return prompt
+end}
+local now = 0
+local os = {clock=function() return now end}
+local task = {spawn=function(fn, ...) fn(...) end, wait=coroutine.yield}
+local require = function(module) return module end
+local loop = coroutine.create(function()
+-- SERVER_SOURCE
+end)
+local function tick()
+    local ok, delay = coroutine.resume(loop, 0.25)
+    assert(ok, delay)
+    assert(delay==0.25)
+end
+tick()
+local function join()
+    local root = {Position=vector.zero}
+    local character = {
+        FindFirstChild=function() return root end, WaitForChild=function() return root end,
+        FindFirstChildOfClass=function() return {Health=100} end,
+        PivotTo=function(_, position) root.Position=position end,
+    }
+    local player = {CharacterAdded=signal(), Character=character, root=root,
+        SetAttribute=function(self,key,value) self[key]=value end}
+    players.PlayerAdded.fire(player)
+    return player
+end
+local function act(player, name, expected, remote, rapid)
+    if not rapid then now+=1 end
+    if not remote then player.root.Position=anchors[name].Position end
+    for _, prompt in prompts do
+        if prompt.Parent==anchors[name] then
+            prompt.Triggered.fire(player)
+            assert(player.Trial==expected, name .. " got " .. player.Trial)
+            return
+        end
+    end
+    error("No prompt " .. name)
+end
+local function at(player, name)
+    assert(player.root.Position==anchors[name].Position+vector.create(0,4,3), name)
+end
+local a,b = join(),join()
+at(a,"Take")
+act(a,"Take","fork")
+act(a,"Carry","fork",false,true)
+a.root.Position=anchors.Take.Position
+act(a,"Carry","fork",true)
+act(a,"Carry","pines")
+act(b,"Take","fork")
+act(b,"Spend","alone")
+at(b,"Summit")
+act(a,"Falls","pines")
+a.root.Position=vector.create(0,-15,0)
+tick()
+at(a,"Fork")
+act(a,"Pines","falls")
+act(b,"Bell","ash")
+act(b,"Return","shore")
+at(b,"Take")
+a.root.Position=vector.create(0,-15,0)
+tick()
+at(a,"Pines")
+assert(a.Trial=="falls" and b.Trial=="shore")
+act(a,"Falls","together")
+a.CharacterAdded.fire(a.Character)
+at(a,"Falls")
+act(a,"Bell","bloom")
+act(a,"Return","shore")
+at(a,"Take")
+players.PlayerRemoving.fire(b)
+act(b,"Take","shore")
+print("Offline server callbacks passed: two players, range, rate, fall, reset, endings and exit")

@@ -53,19 +53,31 @@ local function start()
         falls={"The ridge  ·  1 / 2", "Cross the red bridge. Light the lantern by the falls."},
         together={"The ridge  ·  2 / 2", "Climb to the bell. Something follows your light."},
         alone={"The wind", "Ring the summit bell."},
-        ash={"A single note", "You arrived first. No light followed. Try the other path."},
-        bloom={"An answering light", "Both lanterns answer. Return to the river to walk again."},
+        ash={"A single note", "The echo fades. The path below stays dark."},
+        bloom={"An answering light", "Two lights return your call. The ridge fills with fireflies."},
     }
+    local rim = assert(assert(workspace:WaitForChild("Shrines",12), "Shrines"):WaitForChild("BellRim",12), "BellRim")
     local prompts = {}
     for name in trial.prompts do
         local part = assert(stations:WaitForChild(name,12),name)
         local prompt = assert(part:WaitForChild("ProximityPrompt",12),name)
         local marker = Instance.new("Highlight")
-        marker.Adornee = name == "Bell" and workspace:WaitForChild("Shrines"):WaitForChild("BellRim") or part
+        marker.Adornee = name == "Bell" and rim or part
         marker.FillTransparency = 0.62
         marker.FillColor, marker.OutlineColor = Color3.fromRGB(255,163,52), Color3.fromRGB(255,228,151)
         marker.Parent = part
         prompts[name] = {prompt, marker}
+    end
+    -- These are client-owned. A fast traveller never lights someone else's trail.
+    local lamps = {stations.Pines, stations.Falls}
+    local lights = {}
+    for i, lamp in lamps do
+        local light = Instance.new("PointLight")
+        light.Enabled = false
+        light.Color = Color3.fromRGB(255, 171, 78)
+        light.Range, light.Brightness = 18, 3
+        light.Parent = lamp
+        lights[i] = light
     end
     local sparks = {}
     for i=1,16 do
@@ -87,11 +99,17 @@ local function start()
             local active = trial.accepts(state,name) ~= nil
             pair[1].Enabled, pair[2].Enabled = active, active
         end
+        for i, lamp in lamps do
+            local lit = i <= trial.lightCount(state)
+            lights[i].Enabled = lit
+            lamp.Color = lit and Color3.fromRGB(255, 209, 117) or Color3.fromRGB(72, 52, 49)
+            lamp.Material = lit and Enum.Material.Neon or Enum.Material.Wood
+        end
         for _, spark in sparks do spark.Transparency = 1 end
     end
     player:GetAttributeChangedSignal("Trial"):Connect(show)
     show()
-    game:GetService("RunService").RenderStepped:Connect(function()
+    game:GetService("RunService").RenderStepped:Connect(function(dt)
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         local t = os.clock()
         if state=="bloom" then
@@ -103,6 +121,15 @@ local function start()
         elseif root and state~="shore" and state~="ash" and state~="alone" then
             sparks[1].Position = root.Position + Vector3.new(2*math.cos(t),2+0.35*math.sin(t*3),2*math.sin(t))
             sparks[1].Transparency = 0
+            -- A light for every person guided home. A damped trail lags behind a turn.
+            for i=1,trial.lightCount(state) do
+                local spark = sparks[i+1]
+                local target = root.CFrame:PointToWorldSpace(Vector3.new(
+                    (i==1 and -1 or 1)*1.6, 1.4+math.sin(t*3+i)*0.45, 2+i))
+                local snap = spark.Transparency == 1 or (spark.Position-target).Magnitude > 24
+                spark.Position = snap and target or spark.Position:Lerp(target, 1-math.exp(-7*dt))
+                spark.Transparency = 0
+            end
         end
     end)
 end

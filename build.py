@@ -98,6 +98,9 @@ for name,i,dx,dz in [("Take",0,0,0),("Fork",1,0,0),("Carry",1,-7,0),("Spend",1,7
     invisible = name in ("Summit","Fork","Bell")
     part("Stations",name,(x,y+3,z),(1.6,2,1.6),paper if name!="Spend" else "ff673b","Neon",
          Transparency=1 if invisible else .16)
+    if name in ("Pines", "Falls"):
+        lamp = folders["Stations"][name]["$properties"]
+        lamp.update(Material="Wood", Color=rgb("483431"), Transparency=0)
     if not invisible:
         for offset,width,h,col in [(1,.75,2,ink),(2,2,.28,gold),(4,2.4,.42,cinnabar),(4.35,1.5,.32,ink)]:
             part("Shrines","",(x,y+offset,z),(width,h,width),col)
