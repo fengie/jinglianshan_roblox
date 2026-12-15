@@ -38,6 +38,7 @@ local function paint()
     note.TextColor3 = dark and paper or ink
     title.TextColor3 = dark and Color3.fromRGB(250,199,112) or Color3.fromRGB(132,43,35)
     mode.TextColor3 = title.TextColor3
+    player:SetAttribute("InkMode",dark)
     mode.Text = dark and "Light" or "Dark"
 end
 paint()

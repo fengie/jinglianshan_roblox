@@ -11,7 +11,7 @@ out = Path("dist")
 out.mkdir(exist_ok=True)
 world = {"$className": "Workspace", "$properties": {"StreamingEnabled": False}}
 folders = {}
-for name in ("Stations", "Trail", "Grove", "Clouds", "Shrines"):
+for name in ("Stations", "Trail", "Grove", "Clouds", "Shrines", "Valley"):
     world[name] = folders[name] = {"$className": "Folder"}
 ink, gold, cinnabar, paper = "242637", "e5ad54", "ad3930", "fff0cf"
 stone, pine, wood = "807675", "215659", "552d2a"
@@ -107,7 +107,7 @@ for name,i,dx,dz in [("Take",0,0,0),("Fork",1,0,0),("Carry",1,-7,0),("Spend",1,7
 # Off-trail silhouettes and mist. Scenery never obstructs the route.
 for side in (-1,1):
     for i in range(32):
-        x = side*(rng.uniform(68,134) if side<0 else rng.uniform(39,135))
+        x = side*(rng.uniform(68,134) if side<0 else rng.uniform(180,235))
         z, y = rng.uniform(-270,35), rng.uniform(-8,73)
         w = rng.uniform(12,33)
         part("Clouds","",(x,y-68,z),(w,136,w),"414d60" if i%2 else "526373",yaw=rng.random())
@@ -116,13 +116,47 @@ for i in range(9):
     part("Clouds","",(28+i*1.4,6,-125+i),(1.5,79,2),"bceae4","Glass",Transparency=.32)
 part("Clouds","Mist",(0,-14,-100),(680,1,680),"c3d6d5","SmoothPlastic")
 part("Clouds","Moon",(-32,71,-295),(54,54,54),"ffe2af","Neon",shape="Ball")
+# East bank, one continuous court between the grove and the duel square.
+part("Valley","Crossing",(23,-.5,0),(20,1,10),wood,"Wood",solid=True)
+part("Valley","Bank",(95,-6,-15),(130,12,144),"586951","Grass",solid=True)
+part("Valley","Road",(92,.02,0),(124,.04,9),"af997c")
+for x in (17,24,30):
+    for z in (-5,5):
+        part("Valley","",(x,.9,z),(.7,1.8,.7),cinnabar)
+        part("Valley","",(x,2,z),(.8,.6,.8),gold,"Neon")
+shrine((43,0,0))
+for x,z in [(61,-12),(87,-12),(127,-70)]:
+    for i in (-1,1):
+        for j in (-1,1):
+            part("Valley","",(x+8*i,5,z+5*j),(1,10,1),cinnabar,"Wood")
+        part("Valley","",(x+i*6,7,z+6),(1,2,1),"ff8652","Neon")
+    for k in range(5):
+        part("Valley","",(x,10+k*.8,z),(24-2*k,.86,16-3*k),ink if k else gold)
+    part("Valley","",(x,1,z+5),(14,2,2),wood,"Wood",solid=True)
+part("Valley","Market",(61,3,-7),(3,2,1),gold,"Metal")
+part("Valley","Vein",(145,2,-13),(4,4,4),"66eac0","Neon",.7)
+for i in range(9):
+    part("Valley","",(144+7*math.cos(i),2,-18-4*math.sin(i)),(2,4+i%5,2),pine if i%2 else "65d9ae",yaw=i)
+part("Valley","Arena",(95,.05,29),(48,.1,48),ink,"Marble",solid=True)
+for i in (-1,1):
+    for x,z,w,h in [(95+i*23,29,.4,46),(95,29+i*23,46,.4)]:
+        part("Valley","",(x,.13,z),(w,.08,h),gold)
+for i,(x,z) in enumerate([(54,-39),(87,-59),(120,-38),(145,-50)]):
+    part("Valley",f"Wisp{i}",(x,3,z),(3,3,3),"ff724f","Neon",shape="Ball")
+    for j in range(8):
+        a=j*math.pi/4
+        part("Valley","",(x+3*math.sin(a),.1,z+3*math.cos(a)),(2,.1,4),cinnabar,yaw=a)
+for i in range(14):
+    tree(36+9*i,0,-80+3*(i%3),1.6,i%3!=0)
+for x,z in [(42,20),(55,27),(139,23),(150,33),(104,-38),(40,-52)]:
+    tree(x,0,z,2.1,True)
 tree_data = {"$className":"DataModel","Workspace":world,
     "Lighting":{"$className":"Lighting","$properties":{"ClockTime":17.6,"Brightness":2.1,
         "OutdoorAmbient":rgb("838198"),"FogColor":rgb("cec1b8"),"FogStart":60,"FogEnd":410}},
-    "ReplicatedStorage":{"$className":"ReplicatedStorage","Trial":{"$path":"../src/Trial.luau"}},
-    "ServerScriptService":{"$className":"ServerScriptService","Pilgrimage":{"$path":"../src/Pilgrimage.server.luau"}},
+    "ReplicatedStorage":{"$className":"ReplicatedStorage","Dao":{"$path":"../src/Dao.luau"},"Pulse":{"$className":"RemoteEvent"},"Trial":{"$path":"../src/Trial.luau"}},
+    "ServerScriptService":{"$className":"ServerScriptService","Cultivation":{"$path":"../src/Cultivation.server.luau"},"Pilgrimage":{"$path":"../src/Pilgrimage.server.luau"}},
     "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{"$className":"StarterPlayerScripts",
-        "Wayfinder":{"$path":"../src/Wayfinder.client.luau"}}}}
+        "Disciple":{"$path":"../src/Disciple.client.luau"},"Wayfinder":{"$path":"../src/Wayfinder.client.luau"}}}}
 project = out/"mountain.project.json"
 project.write_text(json.dumps({"name":"Jinglianshan","tree":tree_data}))
 subprocess.run([sys.argv[1] if len(sys.argv)>1 else "rojo","build",str(project),"-o",str(out/"Jinglianshan.rbxlx")],check=True)

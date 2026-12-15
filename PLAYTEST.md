@@ -13,3 +13,13 @@ Use the fields in `contracts/playtest-v1.json`. Mark unavailable tests blocked. 
 The offline server fixture exercises the shipped script with two simulated players. It cannot verify replication, movement, rendering or real inputs. Record the first moment a player notices the trail changing without prompting them.
 
 Built on [PointLight](https://create.roblox.com/docs/reference/engine/classes/PointLight), [ProximityPrompt](https://create.roblox.com/docs/ui/proximity-prompts), [server validation](https://create.roblox.com/docs/scripting/security/client-server-boundary) and [Rojo](https://rojo.space/docs/v7/getting-started/new-game/).
+
+## East bank
+
+Use [Studio server and clients](https://create.roblox.com/docs/studio/testing-modes). Two players start fresh. Try the bridge without instructions first. Record time to first spirit kill, whether startup and recovery were readable, and any misread hit. Try a short and full Lotus, step out of a telegraph, try T twice in air, then advance a realm. Test taps and hold/release on a phone viewport with chat open and both themes. Verify one-sided duel consent does no damage. Opt both in, fight, leave during a cast and check damage stops.
+
+Buy the last ore from two clients against the same listing. Only one sale should complete. Check stale price rejection, keeper restocking, pause/resume, full storage and withdrawal. Before persistence, measure the effects of exhausted treasury, departing hoarders, new arrivals, trade volume and ore oversupply. Constant currency alone cannot stabilize prices.
+
+Capture frame times and memory at idle and under overlapping effects using [MicroProfiler](https://create.roblox.com/docs/performance-optimization/microprofiler). Compare the same devices and player counts before adding terrain. Follow [Roblox performance guidance](https://create.roblox.com/docs/performance-optimization/improve). No frame budget has been verified.
+
+Reference study. [Odyssey guidebook](https://roblox-arcane-odyssey.fandom.com/wiki/Guidebook) and [techniques](https://roblox-arcane-odyssey.fandom.com/wiki/Techniques) informed the T traversal input and tradeoffs between reach, speed and recovery. [Arcane Reborn](https://www.rolimons.com/game/3099809263) is indirect context for Adventures. No original timing table assumed. Test these original values against player decisions.

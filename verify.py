@@ -16,15 +16,21 @@ check(pin['contract']=="playtest-receipt/v1","Review inherited receipt version")
 place = Path("dist/Jinglianshan.rbxlx")
 root = ET.parse(place).getroot()
 items = {item.findtext("Properties/string[@name='Name']"): item for item in root.iter("Item")}
-for key, kind, suffix in (("Wayfinder","LocalScript",".client"),("Pilgrimage","Script",".server"),("Trial","ModuleScript","")):
+for key, kind, suffix in (("Cultivation","Script",".server"),("Disciple","LocalScript",".client"),("Dao","ModuleScript",""),("Wayfinder","LocalScript",".client"),("Pilgrimage","Script",".server"),("Trial","ModuleScript","")):
     check(items[key].get("class")==kind and items[key].findtext("Properties/*[@name='Source']").strip()
           == Path("src/"+key+suffix+".luau").read_text(encoding='utf8').strip(), "Wrong packaged script " + key)
-check(sum(i.get('class') in ('Script','LocalScript','ModuleScript') for i in root.iter('Item')) == 3,
+check(sum(i.get('class') in ('Script','LocalScript','ModuleScript') for i in root.iter('Item')) == 6,
       "Unexpected script")
 check(items["Landing"].get("class") == "SpawnLocation","Missing spawn")
 def vec(name, field="CFrame"):
     element = items[name].find("Properties/*[@name='"+field+"']")
     return tuple(float(element.findtext(k)) for k in "XYZ")
+check(items["Pulse"].get("class")=="RemoteEvent","Missing action remote")
+for zone in ("Bank","Crossing","Arena"):
+    check(items[zone].findtext("Properties/bool[@name='CanCollide']")=="true",zone)
+for obj in ("Market","Vein","Arena",*(f"Wisp{i}" for i in range(4))):
+    x,y,z = vec(obj)
+    check(30<x<160 and -87<z<57 and 0<=y<=4,"Off bank "+obj)
 for index in range(4):
     steps = sorted([n for n in items if n.startswith(f"Step{index}_")], key=lambda n:int(n.split("_")[1]))
     check(len(steps)>10,"Missing path")

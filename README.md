@@ -8,12 +8,30 @@ One flame buys a swift ascent, or enough light to cross the ridge. Listen for wh
 
 This is an original Studio prototype. The download is an editable local place. No Roblox experience has been published. [Playtest checklist](PLAYTEST.md)
 
+## East bank · cultivation RPG
+
+Cross the red bridge. Fight the floating embers beyond the tiled roofs. Face a target before starting a move. Aim locks on startup. Move more than nine studs and the cast breaks. Step out of the red warning before the ember strikes.
+
+| Key | Action | Startup | Recovery | Radius | Base damage |
+|---|---|---|---|---|---|
+| Q | Petal, aim 10 studs ahead | 0.13 s | 0.31 s | 4 | 13 |
+| F | Tide, sweep around you | 0.48 s | 0.78 s | 15 | 9 |
+| R | Lotus, aim 14 studs ahead and hold | 0.34–1.54 s | 0.85 s | 3 | 25–59 |
+| T | Ground leap | 0.09 s | 0.28 s | — | — |
+
+B spends insight and ore to break through. Higher realms increase spirit damage. V inside the gold square enables duels against other volunteers. Leave to opt out. Duel damage is equal across realms. These are prototype balance choices.
+
+Gather at the jade vein or win spirit fights. At the gold counter, found a personal sect, run a mine and hire a keeper. A running mine pays one silver per ore every 30 seconds when space and funds allow. Click Pause to stop. A keeper moves one ore into your stall each cycle, up to five. Set a price, list, browse and buy from other players. Repricing returns stock and offers one unit. Withdraw returns all stock. The server treasury starts at 1,200 silver and funds spirit rewards. Fees, mine costs and a rounded-down 10% sales tax return to it. No offline production. Leaving withdraws your stock. The server forgets everything when it shuts down.
+
+This first region tests the combat and trading loop. Shared organizations, long-term saves, territorial play, world expansion, price stability and device performance remain open.
+
 ## Build
 
 Use Python 3.11+, Rojo 7.7.1 and Luau 0.750. From this folder run:
 
 ```
 luau tests/trial.luau
+luau tests/dao.luau
 python -B tests/server.py
 python -B build.py
 python -B verify.py
