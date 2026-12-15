@@ -1,0 +1,6 @@
+dist/
+*.rbxl
+*.rbxlx
+*.lock
+__pycache__/
+*.project.json

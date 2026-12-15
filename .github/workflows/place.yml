@@ -1,0 +1,55 @@
+name: Studio place
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify pinned tools and build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          function Get-VerifiedTool($uri,$digest,$name) {
+            $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
+            Invoke-WebRequest $uri -OutFile $zip
+            if ((Get-FileHash $zip).Hash -ne $digest) { throw "Digest mismatch for $name" }
+            Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/$name"
+          }
+          Get-VerifiedTool 'https://github.com/luau-lang/luau/releases/download/0.750/luau-windows.zip' '9b89613725cf6c665020f0bdb3feee5c9dbc7884aec78db92a38b7bc3419dba4' luau
+          Get-VerifiedTool 'https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-windows-x86_64.zip' 'd4dfa3493a1613a43fc87312d6dac660d7c8bf38e6a99aa5dcd0d26154ba0b82' rojo
+          Get-ChildItem src/*.luau | ForEach-Object { & "$env:RUNNER_TEMP/luau/luau-compile.exe" --null $_.FullName }
+          & "$env:RUNNER_TEMP/luau/luau.exe" tests/trial.luau
+          python -B build.py "$env:RUNNER_TEMP/rojo/rojo.exe"
+          python -B verify.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: place
+          path: dist/
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: studio-release
+    steps:
+      - name: Publish tested place from current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n place
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "studio-$GITHUB_SHA" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Jinglianshan · Studio prototype ${GITHUB_SHA:0:8}" --notes "Open the place in Roblox Studio and press Play. Script and place checks passed. Engine playtest pending." Jinglianshan.rbxlx SHA256SUMS.txt
