@@ -30,6 +30,11 @@ inventory = client[client.index("local courtyard ="):client.index("local functio
 handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
+    fit = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8")
+    arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
+    path = Path(directory) / "arrivals.luau"
+    path.write_text((here/"arrivals.luau").read_text(encoding="utf8").replace("-- ARRIVALS",arrivals), encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
     light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
     mirror += light[light.index("local function project("):light.index("local function skyLight()")]
