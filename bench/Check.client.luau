@@ -7,9 +7,12 @@ local function check(model, on)
     assert(part.Glow.Enabled == on)
     assert(part.Material == (if on then Enum.Material.Neon else Enum.Material.Fabric))
 end
-local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon"
+local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer"
+local names = string.split(courtyard, " ")
+local groups = {"Market","Garden","Craft","River"}
 local function run()
-    for _,key in string.split(courtyard, " ") do
+    assert(#names == #groups*8, "Gallery groups")
+    for _,key in names do
         local prop = assert(workspace:WaitForChild(key,5),key)
         assert(prop.PrimaryPart == prop.Origin and prop.Core.CanCollide,key)
         for _,detail in prop:GetChildren() do
@@ -59,7 +62,7 @@ label.TextColor3 = Color3.fromHex("fff0cf")
 label.TextSize = 16
 label.Font = Enum.Font.GothamMedium
 label.TextWrapped = true
-label.Text = if pass then "PASS   /   16 props, lights, reset and bridge join" else "FAIL   /   "..tostring(reason)
+label.Text = if pass then "PASS   /   "..#names.." props, lights, reset and bridge join" else "FAIL   /   "..tostring(reason)
 label.Parent = gui
 if not pass then return end
 
@@ -153,9 +156,8 @@ end
 
 -- Preview one disposable clone per player. Leave the character and world camera alone.
 local busy = false
-local names = string.split(courtyard, " ")
 local browse = button:Clone()
-browse.Text = "Inspect 16 props"
+browse.Text = "Inspect "..#names.." props"
 browse.BackgroundColor3 = Color3.fromHex("b1e2cf")
 browse.Position = UDim2.new(.5,0,1,-142)
 browse.Parent = gui
@@ -175,8 +177,8 @@ title.BackgroundTransparency = 1
 title.Parent = panel
 
 local view = Instance.new("ViewportFrame")
-view.Position = UDim2.fromOffset(0,48)
-view.Size = UDim2.new(1,0,1,-108)
+view.Position = UDim2.fromOffset(0,96)
+view.Size = UDim2.new(1,0,1,-156)
 view.BackgroundColor3 = Color3.fromHex("334659")
 view.Ambient = Color3.fromRGB(164,158,159)
 view.LightColor = Color3.fromRGB(255,231,192)
@@ -207,12 +209,25 @@ local function show(step)
     preview.Parent = view
     angle = math.rad(23)
     title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],
-        if index <= 8 then "Market" else "Garden")
+        groups[math.ceil(index/8)])
     panel.Visible = true
     button.Visible = false
     browse.Visible = false
     label.Visible = false
     frame()
+end
+
+for slot,group in groups do
+    local tab = button:Clone()
+    tab.Text = group
+    tab.TextSize = 14
+    tab.Position = UDim2.new((slot-.5)/4,0,0,92)
+    tab.Size = UDim2.new(.25,-6,0,44)
+    tab.Visible = true
+    tab.Parent = panel
+    tab.Activated:Connect(function()
+        show((slot-1)*8+1-index)
+    end)
 end
 
 local function control(slot, text, callback)

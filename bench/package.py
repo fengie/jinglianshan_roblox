@@ -38,7 +38,8 @@ def model(item):
     assert item.findtext("Properties/Ref[@name='PrimaryPart']") == origin.attrib["referent"]
     for part in item.iter("Item"):
         if part.get("class") == "Part":
-            assert part.findtext("Properties/bool[@name='Anchored']") == "true"
+            if part.findtext("Properties/bool[@name='Anchored']") != "true":
+                raise ValueError(f"Anchor {name(item)} / {name(part)}")
     if name(item).startswith("Bridge"):
         deck = child(item, "Deck")
         assert vector(deck, "size") == (10, .8, 12)
@@ -50,9 +51,14 @@ module = ("ModuleScript", "Lantern", (here/"Lantern.luau").read_text(encoding="u
 check = ("LocalScript", "Check", (here/"Check.client.luau").read_text(encoding="utf8"))
 assert scripts(ET.parse(out/"Lantern.rbxmx")) == [module]
 for key in names:
-    root = ET.parse(out/(key+".rbxmx")).getroot()
-    item, = root.findall("Item")
-    assert name(item) == key and not scripts(root) and model(item) == (0, 0, 0)
+    filename = key + ".rbxmx"
+    try:
+        root = ET.parse(out/filename).getroot()
+        item, = root.findall("Item")
+        if name(item) != key or scripts(root) or model(item) != (0, 0, 0):
+            raise ValueError("check name, scripts and pivot")
+    except (AssertionError, ET.ParseError, ValueError, KeyError, AttributeError, TypeError) as error:
+        raise SystemExit(f"{filename} failed inspection. {error}. Rebuild with bench/kit.py.") from error
 
 static = ET.parse(out/"AssetBench.rbxlx")
 lab = ET.parse(out/"CheckBench.rbxlx")
@@ -67,7 +73,7 @@ for key in names:
     model(placed)
     if key in NAMES:
         i = NAMES.index(key)
-        check_cell(placed, ((32+i%4*10)*(-1 if i<8 else 1),0,5 if i%8<4 else 19))
+        check_cell(placed, ((32+40*(i//16)+i%4*10)*(-1 if i%16<8 else 1),0,5 if i%8<4 else 19))
         try:
             check_cell(ET.parse(out/(key+".rbxmx")).find("Item"), (0,0,0))
         except ValueError as error:
