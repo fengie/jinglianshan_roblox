@@ -37,3 +37,5 @@ The caller owns the state. Use a LocalScript for personal cues. Keep shared prog
 * Use [Team Create](https://create.roblox.com/docs/projects/collaboration) for intentional shared edits. Avoid simultaneous replacement of the same place. Defer [packages](https://create.roblox.com/docs/projects/assets/packages) until creator ownership is settled. Review package versions before updating maps.
 
 From the repository root run the normal game build and verify.py first, then run `python -B bench/kit.py rojo` and `python -B bench/package.py` with Rojo 7.7.1. The [workflow](../.github/workflows/place.yml) pins the tools and publishes the three places, archive and manifest together.
+
+Run `python -B tests/package.py` to test recovery. It changes a lantern collision and adds an unintended object to the module in temporary copies. Each mismatch must name the file and leave the previous archive and checksums intact. Restoring the model must reproduce both files byte for byte. If packaging reports drift, keep your edits, update the source in `bench/kit.py` or `bench/Lantern.luau`, then rebuild both benches and the exports together.

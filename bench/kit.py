@@ -119,6 +119,19 @@ def assemble():
                    "Lighting":node("Lighting",Technology="Voxel",ClockTime=16.5,Brightness=2,
                                    OutdoorAmbient=RGB("928dab"))}
 
+def standalone_tree(item, origin=None):
+    """Return a standalone copy, translating placed parts back to their pivot."""
+    standalone=deepcopy(item)
+    if origin is not None:
+        for p in standalone.findall("Item"):
+            cf=p.find("Properties/CoordinateFrame[@name='CFrame']")
+            for axis in "XYZ":
+                base=origin.findtext("Properties/CoordinateFrame[@name='CFrame']/"+axis)
+                cf.find(axis).text=str(round(float(cf.findtext(axis))-float(base),5))
+    root=ET.Element("roblox",version="4")
+    root.append(standalone)
+    return ET.ElementTree(root)
+
 def build(rojo):
     OUT.mkdir(exist_ok=True)
     models,tree=assemble()
@@ -134,15 +147,7 @@ def build(rojo):
         ET.SubElement(props,"Ref",name="PrimaryPart").text=origin.get("referent")
         name=props.findtext("string[@name='Name']")
         if name not in models: continue
-        standalone=deepcopy(item)
-        for p in standalone.findall("Item"):
-            cf=p.find("Properties/CoordinateFrame[@name='CFrame']")
-            for axis in "XYZ":
-                base=origin.findtext("Properties/CoordinateFrame[@name='CFrame']/"+axis)
-                cf.find(axis).text=str(round(float(cf.findtext(axis))-float(base),5))
-        root=ET.Element("roblox",version="4")
-        root.append(standalone)
-        ET.ElementTree(root).write(OUT/(name+".rbxmx"),encoding="utf-8")
+        standalone_tree(item,origin).write(OUT/(name+".rbxmx"),encoding="utf-8")
     doc.write(path,encoding="utf-8")
     # Exercise the same models in a separate local test place.
     source=(HERE/"Lantern.luau").read_text(encoding="utf-8")
@@ -154,9 +159,7 @@ def build(rojo):
         return item
     module=script(ET.SubElement(doc.getroot(),"Item",{"class":"ReplicatedStorage","referent":"KIT_RS"}),
                   "ModuleScript","Lantern",source)
-    module_root=ET.Element("roblox",version="4")
-    module_root.append(deepcopy(module))
-    ET.ElementTree(module_root).write(OUT/"Lantern.rbxmx",encoding="utf-8")
+    standalone_tree(module).write(OUT/"Lantern.rbxmx",encoding="utf-8")
     starter=ET.SubElement(doc.getroot(),"Item",{"class":"StarterPlayer","referent":"KIT_SP"})
     scripts=ET.SubElement(starter,"Item",{"class":"StarterPlayerScripts","referent":"KIT_SPS"})
     script(scripts,"LocalScript","Check",(HERE/"Check.client.luau").read_text(encoding="utf-8"))
