@@ -1,5 +1,24 @@
 # Component lab
 
+## Courtyard kit
+
+In AssetBench, face the bridge and turn left for the market or right for the garden. Follow the brass inlays. In Explorer select a model and press F to frame it. Walk around the far side to see the second row from the front.
+
+| Terrace | Along the river, nearest first | Behind the aisle, nearest first |
+| --- | --- | --- |
+| West | TeaCounter, HerbRack, RiceChest, CeramicStand | ScrollDesk, BookShelf, BellFrame, DrumStand |
+| East | StoneSeat, IncenseTable, LotusBasin, ScreenWall | BambooGrove, RockGarden, BannerPole, PathBeacon |
+
+These are static studies. The seat, bell, drum and stalls have no interaction scripts. Import only the models you need. Snap Origin to the floor, face +Z toward the viewer and leave 10 studs between centers on a straight grid. Keep a wider path for two players. Each prop has a simple solid Core. Decorative parts ignore queries, touch and collisions. Avoid using them as steps.
+
+[Shared component checks](https://github.com/fengie/Heaven_Gamedev/blob/e7dd4ef945edb4281811189d552b6dd0306151f8/research/component-lab.md) apply at export and receipt. The adjacent studio_cells.py is an exact copy from that revision. Review updates together. Build art in courtyard.py. Keep the inventory in Check.client.luau and the receiving verifier in sync.
+
+## Repeat in Studio
+
+Press F5 in CheckBench. Look for 16 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
+
+## Bridge and lights
+
 Open the shared CheckBench place in Studio or use **CheckBench.rbxlx** from [one release](https://github.com/fengie/jinglianshan_roblox/releases). Press F5. Expect a green PASS for independent lights, reset, pivots and bridge alignment. A missing banner is a failure.
 
 At spawn select **Walk bridge and return** and leave movement controls idle. The avatar must walk over both decks in order to the far court and back. Look for **Walked both decks out and back**. If interrupted, return to spawn and retry. Stop with Shift+F5 and play again to check recovery. For a failure test in a disposable local copy, disable CanCollide on BridgeEnd > Deck. Alignment should still pass and the walk should fail. Reopen the unmodified place and repeat.
@@ -38,4 +57,4 @@ The caller owns the state. Use a LocalScript for personal cues. Keep shared prog
 
 From the repository root run the normal game build and verify.py first, then run `python -B bench/kit.py rojo` and `python -B bench/package.py` with Rojo 7.7.1. The [workflow](../.github/workflows/place.yml) pins the tools and publishes the three places, archive and manifest together.
 
-Run `python -B tests/package.py` to test recovery. It changes a lantern collision and adds an unintended object to the module in temporary copies. Each mismatch must name the file and leave the previous archive and checksums intact. Restoring the model must reproduce both files byte for byte. If packaging reports drift, keep your edits, update the source in `bench/kit.py` or `bench/Lantern.luau`, then rebuild both benches and the exports together.
+Run `python -B tests/package.py` to test recovery. It changes desk touch, basin and lantern collision and adds an unintended object to the module in temporary copies. Each mismatch must name the file and leave the previous archive and checksums intact. Restoring the model must reproduce both files byte for byte. If packaging reports drift, keep your edits, update the source in `bench/kit.py` or `bench/Lantern.luau`, then rebuild both benches and the exports together.

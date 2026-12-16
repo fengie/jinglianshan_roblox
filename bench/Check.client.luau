@@ -7,7 +7,21 @@ local function check(model, on)
     assert(part.Glow.Enabled == on)
     assert(part.Material == (if on then Enum.Material.Neon else Enum.Material.Fabric))
 end
+local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon"
 local function run()
+    for _,key in string.split(courtyard, " ") do
+        local prop = assert(workspace:WaitForChild(key,5),key)
+        assert(prop.PrimaryPart == prop.Origin and prop.Core.CanCollide,key)
+        for _,detail in prop:GetChildren() do
+            assert(detail.Anchored and detail.CanCollide == (detail == prop.Core),key.." / "..detail.Name)
+        end
+        local copy = prop:Clone()
+        local target = prop:GetPivot() * CFrame.Angles(0,math.pi/2,0)
+        copy:PivotTo(target)
+        local ok = copy:GetPivot():FuzzyEq(target) and copy.PrimaryPart == copy.Origin
+        copy:Destroy()
+        assert(ok,key.." pivot")
+    end
     check(left,true)
     check(right,false)
     Lantern.setLit(left,false)
@@ -45,7 +59,7 @@ label.TextColor3 = Color3.fromHex("fff0cf")
 label.TextSize = 16
 label.Font = Enum.Font.GothamMedium
 label.TextWrapped = true
-label.Text = if pass then "PASS   /   Independent lights, reset, pivots and bridge join" else "FAIL   /   "..tostring(reason)
+label.Text = if pass then "PASS   /   16 props, lights, reset and bridge join" else "FAIL   /   "..tostring(reason)
 label.Parent = gui
 if not pass then return end
 

@@ -5,10 +5,12 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
 from kit import standalone_tree
+from courtyard import NAMES
+from studio_cells import check_cell
 
 out = Path("dist")
 here = Path(__file__).resolve().parent
-names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split()
+names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split() + NAMES
 
 
 def name(item):
@@ -63,6 +65,13 @@ expected = {}
 for key in names:
     placed = child(scene, key)
     model(placed)
+    if key in NAMES:
+        i = NAMES.index(key)
+        check_cell(placed, ((32+i%4*10)*(-1 if i<8 else 1),0,5 if i%8<4 else 19))
+        try:
+            check_cell(ET.parse(out/(key+".rbxmx")).find("Item"), (0,0,0))
+        except ValueError as error:
+            raise SystemExit(f"{key}.rbxmx failed inspection. {error}. Rebuild with bench/kit.py.") from error
     expected[key+".rbxmx"] = standalone_tree(placed, child(placed, "Origin"))
 expected["Lantern.rbxmx"] = standalone_tree(lab.find(".//Item[@class='ModuleScript']"))
 exports = {file: (out/file).read_bytes() for file in expected}
@@ -83,4 +92,4 @@ lines = [sha256((out/file).read_bytes()).hexdigest()+"  "+file for file in paths
 manifest = out/"SHA256SUMS.txt"
 assert manifest.read_text().splitlines()[0] == lines[0]
 manifest.write_text("\n".join(lines)+"\n", encoding="ascii", newline="\n")
-print("Verified seven models, optional module, playtest isolation and bridge joints.")
+print(f"Verified {len(names)} models, optional module, playtest isolation and bridge joints.")
