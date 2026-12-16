@@ -8,7 +8,7 @@ local services={RunService=run,Stats={InstanceCount=99,DataSendKbps=17,
     GetTotalMemoryUsageMb=function() return 128 end},Players={GetPlayers=function() return {1,2} end}}
 local game={GetService=function(_,name) return services[name] end}
 local count,report=0,nil
-local input = {InputBegan=signal()}
+local input = {InputBegan=signal(),WindowFocused=signal(),WindowFocusReleased=signal()}
 local Enum = {KeyCode={K="K",Y="Y"}}
 local player = {Character={GetAttribute=function() return false end}}
 local effects,rippleConnection,atLake = nil,nil,false
@@ -33,6 +33,11 @@ local function selectView(key)
     end
 end
 local task = {wait=function()
+    if fail=="focus" then
+        input.WindowFocusReleased.fire()
+        input.WindowFocused.fire()
+        fail=nil
+    end
     -- Starting a second exercise while one is active must do nothing.
     input.InputBegan.fire({KeyCode="Y"},false)
 end}
@@ -41,10 +46,38 @@ local function start()
     -- SAMPLE
 end
 start()
-assert(not run.Heartbeat.fire and not run.PreRender.fire and not input.InputBegan.fire)
+assert(not run.Heartbeat.fire and not run.PreRender.fire and not input.InputBegan.fire
+    and not input.WindowFocused.fire and not input.WindowFocusReleased.fire)
 studio=true
 start()
 local step=run.Heartbeat.fire or run.PreRender.fire
+if run.PreRender.fire then
+    local function window(excluded)
+        local before=count
+        for _=1,1920 do step(1/64) end
+        assert(count==before+1)
+        assert((report:find("Kit client excluded",1,true)~=nil)==excluded)
+        assert(excluded==(report:find("frames=",1,true)==nil))
+    end
+    window(true) -- unknown on startup
+    input.InputBegan.fire({KeyCode="K"},false)
+    window(true)
+    window(false)
+    step(1/64)
+    input.WindowFocusReleased.fire()
+    input.WindowFocused.fire()
+    for _=2,1920 do step(1/64) end
+    assert(report:find("Kit client excluded",1,true))
+    window(false)
+    input.WindowFocusReleased.fire()
+    window(true)
+    window(true)
+    input.WindowFocused.fire()
+    window(true)
+    window(false)
+    count=0
+    print("Unknown, mixed, inactive and restored client windows passed")
+end
 for window=1,120 do
     -- Binary fractions sum to exactly 30 seconds. Alternate smooth and stalled.
     local slow=window%2==1
@@ -74,9 +107,13 @@ if run.PreRender.fire then
         table.clear(motions)
     end
     assert(warnings==3)
+    fail="focus"
+    calls,count=0,0
+    fire({KeyCode="Y"},false)
+    assert(warnings==4 and count==10 and calls==48 and not atLake and not effects)
     fail=nil
     calls,count=0,0
     fire({KeyCode="Y"},false)
-    assert(report=="Lake recovery complete" and count==11 and warnings==3 and calls==48)
+    assert(report=="Lake recovery complete" and count==11 and warnings==4 and calls==48)
     print("24 round trips, interrupted requests, retained motion and callback rejection, restart passed")
 end

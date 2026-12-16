@@ -56,6 +56,15 @@ upper bins capped at 250 ms, plus the uncapped peak. Server steps use Heartbeat.
 Process memory can include Studio and both sides of a solo test. Never add their MB.
 The Luau heap fluctuates with collection. A single increase does not establish a leak.
 
+In the [two-client comparison](https://github.com/fengie/jinglianshan_roblox/issues/2#issuecomment-7787574292)
+the slower client switched with focus. Click the measured viewport before
+warmup and leave it active. The probe uses [Roblox window events](https://create.roblox.com/docs/reference/engine/classes/UserInputService#WindowFocused)
+and initial input to track focus. Unknown, inactive and transition windows
+print `Kit client excluded` instead of frame statistics. Repeat a phase if
+any window was excluded. Switching away during Y invalidates the whole
+comparison even if the avatar returns normally. Stop Play and start fresh.
+These events do not measure visibility, hardware tier or the cause of a stall.
+
 1. Record build, device class, resolution, graphics quality and actual client count.
    Start with low graphics on the weakest available machine, then repeat on a faster one.
    Use separate Studio clients for multiplayer. Discard the first two windows.
