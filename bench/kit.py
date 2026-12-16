@@ -135,6 +135,8 @@ def standalone_tree(item, origin=None):
     standalone=deepcopy(item)
     if origin is not None:
         for p in standalone.findall("Item"):
+            if p.get("class") == "StringValue":
+                continue
             cf=p.find("Properties/CoordinateFrame[@name='CFrame']")
             for axis in "XYZ":
                 base=origin.findtext("Properties/CoordinateFrame[@name='CFrame']/"+axis)
