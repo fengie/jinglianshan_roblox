@@ -53,3 +53,34 @@ prompt.Triggered:Connect(function()
     last = now
     show(stage%#cases+1)
 end)
+
+-- Forced perspective keeps the depth test visible at short draw distances.
+-- Each peak is two asymmetric slopes. No physics or shadow casting.
+local horizon = Instance.new("Folder")
+horizon.Name = "DepthTargets"
+local function ridge(z, tint, peaks)
+    for i, peak in peaks do
+        local x, height, left, right = table.unpack(peak)
+        for _, sign in {-1, 1} do
+            local run = if sign < 0 then left else right
+            local face = Instance.new("WedgePart")
+            face.Anchored = true
+            face.CanCollide, face.CanTouch, face.CanQuery, face.CastShadow = false, false, false, false
+            face.Material, face.Color = Enum.Material.SmoothPlastic, tint
+            face.Size = Vector3.new(6, height + 12, run)
+            face.CFrame = CFrame.new(x + sign * run/2, height/2 - 6, z - i*2)
+                * CFrame.Angles(0, -sign * math.pi/2, 0)
+            face.Parent = horizon
+        end
+    end
+end
+ridge(-96, Color3.fromRGB(165,191,204), {
+    {-162,66,105,54}, {-110,46,62,66}, {-78,73,36,82},
+    {-57,60,42,63}, {15,36,82,54}, {76,65,64,31},
+    {94,56,47,92}, {158,53,73,106},
+})
+ridge(-42, Color3.fromRGB(96,137,145), {
+    {-118,37,96,62}, {-74,43,38,67}, {-42,26,43,71},
+    {23,17,66,29}, {59,37,45,66}, {91,47,34,82},
+})
+horizon.Parent = workspace

@@ -42,17 +42,34 @@ def validate(m):
     assert ("Ceiling" if role=="Roof" else "Floor") in parts
 
 
+def check_light(doc):
+    light, = doc.findall("./Item[@class='Lighting']")
+    assert sorted(i.get("class") for i in light.findall("Item")) == ["Atmosphere", "ColorCorrectionEffect"]
+    assert light.findtext("Properties/bool[@name='GlobalShadows']") == "true"
+    assert light.findtext("Properties/token[@name='Technology']") == "3"
+    assert 8 <= float(light.findtext("Properties/float[@name='ClockTime']")) <= 9
+    mist, = doc.findall(".//Item[@class='Atmosphere']")
+    assert name(mist) == "ValleyMist"
+    assert .3 <= float(mist.findtext("Properties/float[@name='Density']")) <= .4
+    assert 1 <= float(mist.findtext("Properties/float[@name='Haze']")) <= 2.5
+    grade = light.find("Item[@class='ColorCorrectionEffect']")
+    assert name(grade) == "RicePaper" and grade.findtext("Properties/bool[@name='Enabled']") == "true"
+    assert not any(i.get("class") in {"ParticleEmitter", "Beam", "SunRaysEffect", "DepthOfFieldEffect",
+                                       "BloomEffect", "BlurEffect", "Clouds"} for i in doc.iter("Item"))
+
+
 def check(folder):
     files = ["KunlunKit.rbxlx","KunlunPieces.zip"]
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
+    check_light(doc)
     models = {name(i):i for i in doc.iter("Item") if i.get("class")=="Model"}
     assert len(models)==29 and models.keys()==catalogue(7319).keys()
     scripts = {name(i):i.findtext("Properties/*[@name='Source']")
                for i in doc.iter("Item") if i.get("class") in ("Script","ModuleScript","LocalScript")}
-    assert set(scripts)=={"Fit","Snap"}
-    for key,path in (("Fit","Fit.server.luau"),("Snap","Snap.luau")):
+    assert set(scripts)=={"Fit","Snap","LightCheck"}
+    for key,path in (("Fit","Fit.server.luau"),("Snap","Snap.luau"),("LightCheck","LightCheck.client.luau")):
         assert scripts[key].strip()==(Path(__file__).resolve().parents[1]/"bench"/path).read_text(encoding="utf8").strip()
     with ZipFile(folder/files[1]) as archive:
         assert sorted(archive.namelist())==sorted(k+".rbxmx" for k in models)
