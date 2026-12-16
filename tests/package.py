@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from xml.etree import ElementTree as ET
 from tempfile import TemporaryDirectory
 
 package = Path(__file__).resolve().parents[1] / "bench" / "package.py"
@@ -41,3 +42,23 @@ with TemporaryDirectory() as tmp:
         subprocess.run(command, cwd=tmp, check=True)
         assert baseline == [path.read_bytes() for path in outputs]
         print(f"Rejected {filename} drift and recovered identical release files.")
+
+    # A shared generator can break both workspaces identically.
+    benches = [out / name for name in ("AssetBench.rbxlx", "CheckBench.rbxlx")]
+    pristine = {p: p.read_bytes() for p in benches}
+    for path in benches:
+        doc = ET.parse(path)
+        scene = doc.find("Item[@class='Workspace']")
+        slab, = [p for p in scene.findall("Item")
+                 if p.findtext("Properties/string[@name='Name']") == "OuterTerrace1"]
+        slab.find("Properties/bool[@name='CanCollide']").text = "false"
+        doc.write(path, encoding="utf-8")
+    result = subprocess.run(command, cwd=tmp, capture_output=True, text=True)
+    if not result.returncode or "OuterTerrace1.CanCollide" not in result.stderr:
+        raise RuntimeError(f"Expected paired floor damage to fail. {result.stderr}")
+    assert baseline == [path.read_bytes() for path in outputs]
+    for path, data in pristine.items():
+        path.write_bytes(data)
+    subprocess.run(command, cwd=tmp, check=True)
+    assert baseline == [path.read_bytes() for path in outputs]
+    print("Rejected paired floor damage and recovered identical release files.")
