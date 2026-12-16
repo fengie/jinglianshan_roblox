@@ -151,9 +151,99 @@ local function cross(character, humanoid, root)
     return leg("Return",{far,last,first,near},start)
 end
 
+-- Preview one disposable clone per player. Leave the character and world camera alone.
 local busy = false
+local names = string.split(courtyard, " ")
+local browse = button:Clone()
+browse.Text = "Inspect 16 props"
+browse.BackgroundColor3 = Color3.fromHex("b1e2cf")
+browse.Position = UDim2.new(.5,0,1,-142)
+browse.Parent = gui
+
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(.5,.5)
+panel.Position = UDim2.fromScale(.5,.5)
+panel.Size = UDim2.new(.94,0,1,-16)
+panel.BackgroundColor3 = Color3.fromHex("152939")
+panel.Visible = false
+Instance.new("UICorner",panel)
+panel.Parent = gui
+local title = label:Clone()
+title.Position = UDim2.new(.5,0,0,48)
+title.Size = UDim2.new(1,0,0,48)
+title.BackgroundTransparency = 1
+title.Parent = panel
+
+local view = Instance.new("ViewportFrame")
+view.Position = UDim2.fromOffset(0,48)
+view.Size = UDim2.new(1,0,1,-108)
+view.BackgroundColor3 = Color3.fromHex("334659")
+view.Ambient = Color3.fromRGB(164,158,159)
+view.LightColor = Color3.fromRGB(255,231,192)
+view.LightDirection = Vector3.new(-1,-1,-1)
+view.Parent = panel
+local camera = Instance.new("Camera")
+camera.FieldOfView = 36
+camera.Parent = view
+view.CurrentCamera = camera
+local index,angle = 1,math.rad(23)
+local preview
+local function frame()
+    if not preview then return end
+    local bounds,size = preview:GetBoundingBox()
+    local pixels = view.AbsoluteSize
+    local ratio = math.clamp(pixels.X/math.max(1,pixels.Y),.1,1)
+    local distance = size.Magnitude*.53 / math.sin(math.rad(camera.FieldOfView/2)*ratio)
+    local direction = Vector3.new(math.sin(angle),.38,math.cos(angle)).Unit
+    camera.CFrame = CFrame.lookAt(bounds.Position + direction*distance,bounds.Position)
+end
+view:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
+
+local function show(step)
+    index = (index-1+step)%#names+1
+    if preview then preview:Destroy() end
+    preview = workspace[names[index]]:Clone()
+    preview:PivotTo(CFrame.identity)
+    preview.Parent = view
+    angle = math.rad(23)
+    title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],
+        if index <= 8 then "Market" else "Garden")
+    panel.Visible = true
+    button.Visible = false
+    browse.Visible = false
+    label.Visible = false
+    frame()
+end
+
+local function control(slot, text, callback)
+    local action = button:Clone()
+    action.Text = text
+    action.Position = UDim2.new((slot-.5)/4,0,1,-8)
+    action.Size = UDim2.new(.25,-8,0,44)
+    action.TextSize = 14
+    if slot ~= 3 then action.BackgroundColor3 = Color3.fromHex("b1e2cf") end
+    action.Parent = panel
+    action.Activated:Connect(callback)
+end
+control(1,"Prev",function() show(-1) end)
+control(2,"Turn",function()
+    angle += math.pi/4
+    frame()
+end)
+control(3,"Next",function() show(1) end)
+control(4,"Back",function()
+    panel.Visible = false
+    if preview then preview:Destroy() end
+    preview = nil
+    button.Visible = true
+    browse.Visible = true
+    label.Visible = true
+end)
+browse.Activated:Connect(function()
+    if not busy then show(0) end
+end)
 button.Activated:Connect(function()
-    if busy then return end
+    if busy or panel.Visible then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -162,6 +252,7 @@ button.Activated:Connect(function()
         return
     end
     busy = true
+    browse.Visible = false
     button.Visible = false
     label.BackgroundColor3 = Color3.fromHex("233349")
     local ok,complete,message = pcall(cross,character,humanoid,root)
@@ -173,4 +264,5 @@ button.Activated:Connect(function()
     button.Text = if success then "Walk again" else "Retry from spawn"
     button.Visible = true
     busy = false
+    browse.Visible = true
 end)
