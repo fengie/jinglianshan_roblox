@@ -6,13 +6,18 @@ Open the downloaded place in [Roblox Studio](https://create.roblox.com/docs/stud
 
 One flame buys a swift ascent, or enough light to cross the ridge. Listen for what the mountain has to say at the summit. Each player chooses independently. A fall returns you to the last checkpoint. Return at the summit to try the other route. Leaving ends the session. No purchases, saves or external assets.
 
-This is an original Studio prototype. The download is an editable local place. The game has no public Roblox launch. [Playtest checklist](PLAYTEST.md)
+This is an original Studio prototype. The download is an editable local place. The game has no public Roblox launch. [Playtest checklist](PLAYTEST.md) � [Performance and cleanup](PLAYTEST.md#performance-and-cleanup)
 
 ## Kunlun construction kit
 
 [Workshop](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunKit.rbxlx) · [29 pieces](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunPieces.zip) · [Grid, assembly tool and seeded patches](bench/CONSTRUCTION.md)
 
-Press Play and tap E for Swap assembly at spawn. Stop to return to the editable kit.
+Press Play and select **K Lake** for the [immortal court](bench/CONSTRUCTION.md#mirror-lake). **B** walks to the water, **H** frames the reflections, **T** changes the light and **K** returns.
+
+Select **M Court** for the [river district](bench/CONSTRUCTION.md#river-court). Use **B Walk** to cross the bridge and climb the stairs, then **B** again to walk back. **H Vista** toggles the overview. **M** returns to the workshop.
+
+Select **G Sect** for the [five summit courts](bench/CONSTRUCTION.md#five-peaks-and-the-protective-formation).
+Toggle the formation with **F** and the clouds with **C**. Return with **G** and tap **E** to swap the assembly at spawn. Stop to return to the editable kit.
 
 ## Component lab
 
@@ -33,7 +38,7 @@ Cross the red bridge. Fight the floating embers beyond the tiled roofs. Face a t
 
 B spends insight and ore to break through. Higher realms increase spirit damage. V inside the gold square enables duels against other volunteers. Leave to opt out. Duel damage is equal across realms. These are prototype balance choices.
 
-Gather at the jade vein or win spirit fights. At the gold counter, found a personal sect, run a mine and hire a keeper. A running mine pays one silver per ore every 30 seconds when space and funds allow. Click Pause to stop. A keeper moves one ore into your stall each cycle, up to five. Set a price, list, browse and buy from other players. Repricing returns stock and offers one unit. Withdraw returns all stock. The server treasury starts at 1,200 silver and funds spirit rewards. Fees, mine costs and a rounded-down 10% sales tax return to it. No offline production. Leaving withdraws your stock. The server forgets everything when it shuts down.
+Gather at the jade vein or win spirit fights. At the gold counter, found a personal sect, run a mine and hire a keeper. A running mine pays one silver per ore every 30 seconds when space and funds allow. Click Pause to stop. A keeper moves one ore into your stall each cycle, up to five. Set a price, list, browse and buy from other players. Repricing returns stock and offers one unit. Withdraw returns all stock. The server treasury starts at 1,200 silver and funds spirit rewards. Fees, mine costs and a rounded-down 10% sales tax return to it. No offline production. Leaving withdraws stock and cancels casts. The last 256 distinct offline characters on this server can reconnect with their progress. Older records expire and their silver goes back to the treasury. The server forgets everything when it shuts down.
 
 This first region tests the combat and trading loop. Shared organizations, long-term saves, territorial play, world expansion, price stability and device performance remain open.
 

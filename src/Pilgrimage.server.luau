@@ -1,13 +1,43 @@
 local Players = game:GetService("Players")
 local Trial = require(game.ReplicatedStorage.Trial)
 local anchors = workspace:WaitForChild("Stations")
-local states, last = {}, {}
+local states, last, bindings = {}, {}, {}
+
+-- Check occupancy only on arrival. Keep the first pair in prompt range.
+-- Rows are court-relative because the summit anchor sits six studs forward.
+local function arrival(player, checkpoint)
+    local part = anchors[checkpoint]
+    local occupied = {}
+    for other in states do
+        local c = other ~= player and other.Character
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if root and (root.Position - part.Position).Magnitude < 32 then
+            table.insert(occupied, root.Position)
+        end
+    end
+    local best, clearance = nil, -1
+    local summit = checkpoint == "Summit"
+    for _, z in {4, 9, -4, -9} do
+        for _, x in {-3, 3, -8, 8} do
+            -- Keep clear of the return lantern.
+            if summit and x == 8 and z == 4 then continue end
+            local target = part.CFrame * CFrame.new(x, 4, z - (summit and 6 or 0))
+            local nearest = math.huge
+            for _, position in occupied do
+                local delta = target.Position - position
+                nearest = math.min(nearest, delta.X^2 + delta.Z^2)
+            end
+            if nearest >= 25 then return target end
+            if nearest > clearance then best, clearance = target, nearest end
+        end
+    end
+    return best
+end
 
 local function move(player, character)
     local state = states[player]
     if not state or character ~= player.Character then return end
-    local part = anchors[Trial.checkpoints[state]]
-    character:PivotTo(part.CFrame * CFrame.new(0, 4, 3))
+    character:PivotTo(arrival(player, Trial.checkpoints[state]))
     local root = character:FindFirstChild("HumanoidRootPart")
     if root then root.AssemblyLinearVelocity = Vector3.zero end
 end
@@ -21,15 +51,23 @@ local function join(player)
             warn("ERROR Character root unavailable. Reset character to retry.")
             return
         end
-        move(player, character)
+        -- CharacterAdded can precede engine placement on the spawn pad.
+        local deadline = os.clock() + 12
+        while not character:IsDescendantOf(workspace) do
+            if player.Character ~= character or not states[player] or os.clock() >= deadline then return end
+            task.wait()
+        end
+        task.wait()
+        if character:IsDescendantOf(workspace) then move(player, character) end
     end
-    player.CharacterAdded:Connect(loaded)
+    bindings[player] = player.CharacterAdded:Connect(loaded)
     if player.Character then task.spawn(loaded, player.Character) end
 end
 Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do join(player) end
 Players.PlayerRemoving:Connect(function(player)
-    states[player], last[player] = nil, nil
+    if bindings[player] then bindings[player]:Disconnect() end
+    states[player], last[player], bindings[player] = nil, nil, nil
 end)
 
 for name, info in Trial.prompts do

@@ -6,7 +6,16 @@ import tempfile
 here = Path(__file__).resolve().parent
 for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers")]:
     script = (here.parent / f"{source}.server.luau").read_text(encoding="utf8")
+    if case == "valley":
+        marker = "local last=os.clock()"
+        assert script.count(marker) == 1
+        script = script.replace(marker, "inspect=function() return online,offline,order,bindings,vault,token end\n"+marker)
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
+    if case == "valley":
+        client = (here.parent / "src/Disciple.client.luau").read_text(encoding="utf8")
+        effect = client[client.index("local warnings={}"):client.index("local sequence=0")]
+        assert fixture.count("-- EFFECT_SOURCE") == 1
+        fixture = fixture.replace("-- EFFECT_SOURCE", effect)
     assert fixture.count("-- SERVER_SOURCE") == 1
     with tempfile.NamedTemporaryFile("w", dir=here, suffix=".luau", encoding="utf8", delete=False) as f:
         f.write(fixture.replace("-- SERVER_SOURCE", script))
@@ -21,6 +30,17 @@ inventory = client[client.index("local courtyard ="):client.index("local functio
 handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
+    fit = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8")
+    arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
+    path = Path(directory) / "arrivals.luau"
+    path.write_text((here/"arrivals.luau").read_text(encoding="utf8").replace("-- ARRIVALS",arrivals), encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
+    light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
+    mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
+    mirror += light[light.index("local function project("):light.index("local function skyLight()")]
+    ripple = Path(directory) / "ripples.luau"
+    ripple.write_text((here/"ripples.luau").read_text(encoding="utf8").replace("-- MIRROR",mirror),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(ripple)],check=True)
     fit = Path(directory) / "snap.luau"
     source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
     fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
@@ -28,3 +48,10 @@ with tempfile.TemporaryDirectory() as directory:
     case_path = Path(directory) / "gallery.luau"
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
+
+    for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
+        _, probe = source.split("-- Studio sample")
+        test = (here/"performance.luau").read_text(encoding="utf8")
+        path = Path(directory) / f"{side}.luau"
+        path.write_text(test.replace("-- SAMPLE",probe), encoding="utf8")
+        subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)

@@ -2,7 +2,14 @@ local Players=game:GetService("Players")
 local storage=game:GetService("ReplicatedStorage")
 local D=require(storage.Dao)
 local pulse, world=storage.Pulse, workspace.Valley
-local sessions, online, spirits={},{},{}
+local online, spirits, bindings={},{},{}
+-- Retain recent reconnects only. No player or character handles in this cache.
+local offline, order, generation = {}, {}, 0
+local reconnectLimit = 256
+local function cancel(a)
+    a.cast=nil
+    a.duel=false
+end
 local vault={coins=1200}
 
 local function label(part,text)
@@ -43,10 +50,18 @@ end
 local function tell(p,text)
     pulse:FireClient(p,"Note",text)
 end
-local function fx(center,key,delay,id)
+local function fx(center,key,delay,id,viewers)
     for p in online do
-        local r=body(p)
-        if r and (r.Position-center).Magnitude<85 then
+        local known=viewers and viewers[p]
+        local r,h
+        if known then
+            r,h=known[1],known[2]
+        else
+            r,h=body(p)
+            if viewers then viewers[p]={r,h} end
+        end
+        -- A previous impact in this step may have killed a viewer.
+        if r and h.Health>0 and (r.Position-center).Magnitude<85 then
             pulse:FireClient(p,"FX",center,key,delay,id)
         end
     end
@@ -56,13 +71,22 @@ local function sync(p,a)
 end
 local function join(p)
     if online[p] then return end
-    local a=sessions[p.UserId] or D.new()
-    sessions[p.UserId],online[p]=a,a
-    a.duel=false
+    local id=p.UserId
+    local a=offline[id]
+    if a then
+        table.remove(order,assert(table.find(order,id)))
+        offline[id]=nil
+    else
+        generation+=1
+        a=D.new()
+        a.generation=generation
+    end
+    online[p]=a
+    cancel(a)
     a.nextTick=os.clock()+30
     local function dress(c)
         local root=c:WaitForChild("HumanoidRootPart",8)
-        if not root then return end
+        if not root or online[p]~=a or p.Character~=c then return end
         for _,piece in {
             {Vector3.new(2.18,.32,1.28),CFrame.new(0,-.68,0),"882326"},
             {Vector3.new(.38,.38,.1),CFrame.new(0,-.67,-.68)*CFrame.Angles(0,0,.785),"e9b654"},
@@ -81,9 +105,8 @@ local function join(p)
         end
     end
     if p.Character then task.spawn(dress,p.Character) end
-    p.CharacterAdded:Connect(function(c)
-        a.cast=nil
-        a.duel=false
+    bindings[p]=p.CharacterAdded:Connect(function(c)
+        cancel(a)
         dress(c)
     end)
 end
@@ -91,18 +114,32 @@ Players.PlayerAdded:Connect(join)
 Players.PlayerRemoving:Connect(function(p)
     local a=online[p]
     if a then
-        a.cast=nil
+        bindings[p]:Disconnect()
+        bindings[p]=nil
+        cancel(a)
         D.list(a,0)
         online[p]=nil
+        local id=p.UserId
+        offline[id]=a
+        table.insert(order,id)
+        if #order>reconnectLimit then
+            local oldest=table.remove(order,1)
+            vault.coins+=offline[oldest].coins
+            offline[oldest]=nil
+        end
     end
 end)
 for _,p in Players:GetPlayers() do join(p) end
 
+-- A stale client must never buy from a later incarnation of an evicted shop.
+local function token(a)
+    return a.generation.."/"..a.quote
+end
 local function market(p,a)
     local offers={}
     for other,b in online do
         if other~=p and b.stock>0 then
-            table.insert(offers,{other.Name,other.UserId,b.price,b.quote,b.stock})
+            table.insert(offers,{other.Name,other.UserId,b.price,token(b),b.stock})
         end
     end
     table.sort(offers,function(x,y) return x[3]<y[3] or x[3]==y[3] and x[2]<y[2] end)
@@ -124,11 +161,12 @@ local function interact(p,key,arg,quote)
         local ok,reason=D.start(a,key,now)
         if not ok then return tell(p,reason) end
         local m=D.moves[key]
-        a.origin=r.Position
-        a.center=r.Position+r.CFrame.LookVector*(m.reach or 0)
-        a.host=r
-        a.combat=a.duel and court(r.Position)
-        if m.radius then fx(a.center,key,a.cast.strike-now,p.UserId) end
+        local cast=a.cast
+        cast.origin=r.Position
+        cast.center=r.Position+r.CFrame.LookVector*(m.reach or 0)
+        cast.host=r
+        cast.combat=a.duel and court(r.Position)
+        if m.radius then fx(cast.center,key,a.cast.strike-now,p.UserId) end
         pulse:FireClient(p,"Wind",key)
     elseif key=="Duel" then
         if not court(r.Position) then return tell(p,"Enter the black and gold court to duel") end
@@ -151,7 +189,8 @@ local function interact(p,key,arg,quote)
         elseif key=="Buy" then
             local seller
             for other,b in online do if other.UserId==arg then seller=b end end
-            tell(p,D.buy(a,seller,vault,quote))
+            local version = seller and quote==token(seller) and seller.quote or nil
+            tell(p,D.buy(a,seller,vault,version))
         elseif key~="Shop" then return end
         market(p,a)
     else
@@ -169,32 +208,33 @@ for _,item in {{world.Market,"Shop","Open exchange"},{world.Vein,"Gather","Gathe
     prompt.Parent=item[1]
 end
 
-local function resolve(p,a,r,h,t)
+local function resolve(p,a,r,h,t,viewers)
+    local cast=a.cast
     local key,damage=D.resolve(a,t)
     if not key then return end
     local m=D.moves[key]
     pulse:FireClient(p,"Lag",m.lag)
-    if r~=a.host or (r.Position-a.origin).Magnitude>9 then return tell(p,"Cast interrupted · stay closer") end
+    if r~=cast.host or (r.Position-cast.origin).Magnitude>9 then return tell(p,"Cast interrupted · stay closer") end
     if key=="Leap" then
         if h.FloorMaterial~=Enum.Material.Air then
             r.AssemblyLinearVelocity=r.CFrame.LookVector*38+Vector3.new(0,84,0)
-            fx(r.Position,key,0)
+            fx(r.Position,key,0,nil,viewers)
         end
         return
     end
-    fx(a.center,key,0,p.UserId)
-    if a.combat and a.duel and court(r.Position) then
+    fx(cast.center,key,0,p.UserId,viewers)
+    if cast.combat and a.duel and court(r.Position) then
         for q,b in online do
             if p==q or not b.duel then continue end
             local target,human=body(q)
-            if target and court(target.Position) and (target.Position-a.center).Magnitude<=m.radius then
+            if target and court(target.Position) and (target.Position-cast.center).Magnitude<=m.radius then
                 human:TakeDamage(damage)
                 tell(q,p.Name.." · "..key.." · "..damage)
             end
         end
     end
     for _,s in spirits do
-        if s.hp<=0 or (s.part.Position-a.center).Magnitude>m.radius then continue end
+        if s.hp<=0 or (s.part.Position-cast.center).Magnitude>m.radius then continue end
         s.hp=math.max(0,s.hp-math.round(damage*(1+.18*(a.realm-1))))
         s.title.Text="Ember · "..s.hp
         if s.hp==0 then
@@ -210,12 +250,14 @@ end
 local last=os.clock()
 local nextSync=last
 while task.wait(.05) do
+    -- Share lookups only within this non-yielding step. Windups run independently.
+    local viewers={}
     local t=os.clock()
     for p,a in online do
         local r,h=body(p)
         if not r or not court(r.Position) then a.duel=false end
         if not r then a.cast=nil continue end
-        if a.cast then resolve(p,a,r,h,t) else a.qi=math.min(100,a.qi+12*(t-last)) end
+        if a.cast then resolve(p,a,r,h,t,viewers) else a.qi=math.min(100,a.qi+12*(t-last)) end
         if t>=a.nextTick then
             D.produce(a,vault)
             a.nextTick=t+30
@@ -233,7 +275,7 @@ while task.wait(.05) do
         end
         local pos=s.part.Position
         if s.attacking then
-            fx(pos,"Ember",0)
+            fx(pos,"Ember",0,nil,viewers)
             for p in online do
                 local r,h=body(p)
                 if r and (r.Position-pos).Magnitude<=12 then h:TakeDamage(18) end
@@ -247,7 +289,7 @@ while task.wait(.05) do
                 if r and (r.Position-pos).Magnitude<=16 then
                     s.attacking=true
                     s.ready=t+.95
-                    fx(pos,"Ember",.95)
+                    fx(pos,"Ember",.95,nil,viewers)
                     break
                 end
             end

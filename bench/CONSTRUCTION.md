@@ -129,3 +129,100 @@ two-ridge baseline. CloudPass replaces those targets with three depth
 bands. Compare the same vista with and without clouds on a short viewport.
 Check the actual walk camera as well. For rollback reopen the
 [previous workshop](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-4e1a4cc16470cab21278b850adb76dd4156005b5).
+
+## Five peaks and the protective formation
+
+In KunlunKit, press Play and select **G Sect**. Use **F** to remove the
+formation, **C** to clear the mist, then restore both. Use **Tab** if the
+player list covers a seal. Select **G Return**, try **E** at the gate and
+compare **V** for the mortal approach. Stop restores the rack.
+
+The [Zhu Xian World landscape study](https://zxsj.wanmei.com/m/news/gamenews/20241226/254338.shtml)
+treats precipices, cloud seas and paths as one composition.
+[The sect formation example](https://news.17173.com/z/ynxy/morelist/01272021/114139630.shtml)
+suggests making the protected territory visible. Our original study uses
+the distance between halls as a measure of power. Two low courts mark
+the threshold, two flank the ascent, and the highest hall crowns the axis.
+Twelve seals trace one boundary across the empty air between them.
+
+Reuse summit, hall, crossing and array independently in sect.py. In Studio,
+inspect ReplicatedStorage > PeakCourt. Each wing, the high court, cloud sea
+and formation can be isolated. These are non-colliding skyline studies.
+The 29 snap pieces remain separate. No faction, story event, map scale or
+gameplay effect is implied.
+
+At the first camera distance Studio showed two roofs and cut off the
+bridges. Scaling the geometry and camera together to 40% restored all five
+courts. Check this again at low graphics. Look for continuous bridge ends,
+a tall central silhouette and clear gaps with the array off. The workshop
+keeps 538 static parts outside Workspace until selected. They still cost
+memory and replication. Profile before placing them in a traversable map.
+
+## River court
+
+Play the workshop and press M. Walk from the near bank or press B on the
+center line for a guided crossing. B stops a walk in progress. From the
+dais B walks back. H toggles the overview. M returns to the workshop.
+Compare the avatar against the 32-stud bridge, 344 by 160 paving, 52-stud
+stair and 14-stud column spacing. Shopfronts frame a clear central lane.
+The canal has a solid decorative surface. Houses and hall are exteriors.
+The peaks are backdrop geometry. This is an isolated scale study.
+
+## Applying variation to a new family
+
+Use bench/variety.py at build time. Give each feature a permanent key or
+signed grid coordinate. Derive children from the closest shared parent.
+Choose the regional palette once, cycle the important silhouettes per
+street and pick details by field name. Keep the walking envelope fixed.
+For example, a garden can use the same system as houses, peaks and patches.
+
+    district = Scope(7319).child("region","Tea").child("district",7)
+    terrace = district.child("terrace",-3)
+    stone = district.pick("stone",("slate","granite"))
+    tree = terrace.cycle("species",slot,("pine","plum","cypress"))
+    height = terrace.child("tree",slot,revision).pick("height",range(8,13))
+
+Keep palette order stable and record seed, generator revision and overrides.
+In river.py, study(7319,{("east",1):1,("ridge",-3):2}) rebuilds two slots.
+Omit the overrides to recover the original. A new draw can repeat a value.
+Generate just the requested slots with house_plan and peak_plan for previews.
+Before scaling a family, test bounds across seeds, reordering, independent
+rerolls, replay, exported collision and a real walk both ways. Measure client
+cost before loading multiple districts together. The workshop loads one.
+
+## Mirror lake
+
+The river study verified clearance but its solid canal cannot test ripples.
+Use a shallow [terrain water](https://create.roblox.com/docs/reference/engine/classes/Terrain#WaterReflectance)
+basin for this independent study. Compare it from shore and above at low
+and high graphics. Water reflectance is a rendering input, with no guarantee
+that nearby buildings appear as exact mirror images.
+
+Reuse the summit and hall builders, seeded scopes and a single
+[atmosphere](https://create.roblox.com/docs/environment/atmosphere).
+Keep the clear fighting floor separate from edge traffic. Layer opaque
+cloud banks with sparse local mist at waterfall feet and cliff breaks.
+[Overdraw guidance](https://create.roblox.com/docs/performance-optimization/improve)
+motivates a bounded effect count and no stacked transparent floor sheets.
+Use a fixed shore camera to compare the amber and blue light on identical
+geometry. Verify the walk separately from the composition.
+
+In Play, K visits the causeway. B from the center walks to the water,
+stops a walk in progress or walks back from shore. H toggles a fixed view
+with stylized reflections. Walk sideways after leaving H. Look for the two
+low lanterns between the falls and their amber strokes shifting on the water.
+The upper windows can project onto dry land at avatar height. Only strokes
+inside the basin are shown. The client reuses up to 48 strokes, checks
+camera translation at most 24 times per second and disconnects on exit.
+T switches dawn and dusk. C switches the cloud banks and
+spray. F switches the floor seal and halo. K returns to the workshop.
+Stop Play to discard the temporary water, effects and figures.
+
+Keep 128 by 128 studs clear inside the plaza. Disciple lanes run 68 studs
+either side of center. These six local figures are ambient animation only.
+They have no collision, dialogue or shared behavior. Ten localized emitters
+run during a visit with a nominal ceiling of 180 live particles. Compare
+the formation with C and F off, check the gallery sightlines, walk both
+ways, then check K restores the workbench prompt. Test two real clients
+before accepting movement comfort for a group. Static geometry still
+replicates. Profile before repeating the district in a larger map.

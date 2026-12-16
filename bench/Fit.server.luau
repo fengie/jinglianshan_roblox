@@ -56,3 +56,105 @@ prompt.Triggered:Connect(function()
 end)
 
 game.ServerStorage.CloudPass.Parent = workspace
+
+-- The workshop is a fresh play session. Keep terrain writes inside its empty basin.
+local water = workspace.Terrain
+water.WaterColor = Color3.fromRGB(26,95,131)
+water.WaterTransparency = .42
+water.WaterReflectance = .86
+water.WaterWaveSize = .09
+water.WaterWaveSpeed = 5
+water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.Water)
+
+-- Workshop arrivals. Use floor distance so a player on another's head counts as occupied.
+local players = game:GetService("Players")
+local start = CFrame.new(0,4,96)
+local function land(player, avatar, center)
+    local occupied = {}
+    for _, other in players:GetPlayers() do
+        local c = other ~= player and other.Character
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if root then table.insert(occupied,root.Position) end
+    end
+    local best, clearance = center, -1
+    for _, z in {0,6,-6} do
+        for _, x in {-3,3,-9,9} do
+            local target = center * CFrame.new(x,0,z)
+            local nearest = math.huge
+            for _, pos in occupied do
+                local delta = target.Position - pos
+                nearest = math.min(nearest,delta.X^2 + delta.Z^2)
+            end
+            if nearest > clearance then best, clearance = target, nearest end
+            if clearance >= 25 then break end
+        end
+        if clearance >= 25 then break end
+    end
+    avatar:PivotTo(best)
+    avatar.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+end
+
+local bindings = {}
+local function join(player)
+    if bindings[player] then return end
+    local function spawnAtGate(avatar)
+        if not avatar:WaitForChild("HumanoidRootPart",12) then return end
+        local deadline = os.clock()+12
+        while not avatar:IsDescendantOf(workspace) do
+            if not bindings[player] or player.Character ~= avatar or os.clock() >= deadline then return end
+            task.wait()
+        end
+        task.wait() -- The engine can place both characters on Start after CharacterAdded.
+        if bindings[player] and player.Character == avatar and avatar:IsDescendantOf(workspace)
+            and avatar:FindFirstChild("HumanoidRootPart") and not avatar:GetAttribute("AtLake")
+            and not avatar:GetAttribute("InCourt") then
+            land(player,avatar,start)
+        end
+    end
+    bindings[player] = player.CharacterAdded:Connect(spawnAtGate)
+    if player.Character then task.spawn(spawnAtGate,player.Character) end
+end
+players.PlayerAdded:Connect(join)
+for _, player in players:GetPlayers() do join(player) end
+
+-- A client can only move itself to a fixed workshop landing.
+local visit = game.ReplicatedStorage.VisitCourt
+local moved = setmetatable({}, {__mode="k"})
+players.PlayerRemoving:Connect(function(player)
+    if bindings[player] then bindings[player]:Disconnect() end
+    bindings[player], moved[player] = nil, nil
+end)
+visit.OnServerEvent:Connect(function(player, destination)
+    if destination ~= nil and destination ~= "Lake" then return end
+    local avatar = player.Character
+    local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
+    local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
+    local now = os.clock()
+    if not body or not root or body.Health <= 0 or body.SeatPart
+        or now - (moved[player] or -math.huge) < .75 then return end
+    moved[player] = now
+    local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
+    local visiting = destination == nil and not avatar:GetAttribute("InCourt")
+    land(player,avatar,if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start)
+    avatar:SetAttribute("InCourt",visiting)
+    avatar:SetAttribute("AtLake",lake)
+end)
+
+-- Studio sample
+local run = game:GetService("RunService")
+if run:IsStudio() then
+    local stats = game:GetService("Stats")
+    local roster = game:GetService("Players")
+    local elapsed, samples, slow, peak = 0, 0, 0, 0
+    run.Heartbeat:Connect(function(dt)
+        elapsed += dt
+        samples += 1
+        peak = math.max(peak,dt)
+        if dt > .05 then slow += 1 end
+        if elapsed < 30 then return end
+        print(string.format("Kit server %.1fs players=%d steps=%d over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f sendKbps=%.1f",
+            elapsed,#roster:GetPlayers(),samples,slow,peak*1000,stats.InstanceCount,
+            gcinfo(),stats:GetTotalMemoryUsageMb(),stats.DataSendKbps))
+        elapsed, samples, slow, peak = 0, 0, 0, 0
+    end)
+end

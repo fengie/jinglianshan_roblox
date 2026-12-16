@@ -1,11 +1,16 @@
 """Test the actual kit downloads and the generation boundary."""
 from hashlib import sha256
+from math import dist
+import re
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
+from lake import lake
+from river import study, peak_plan, house_plan
+from variety import Scope
 from kunlun import BIOMES, assemble, patch, catalogue, patch_plan, standalone_tree
 
 
@@ -72,12 +77,144 @@ def check_light(doc):
                                        "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
+def check_sect(doc):
+    root, = [p for p in doc.findall("./Item[@class='ReplicatedStorage']/Item") if name(p)=="PeakCourt"]
+    groups = root.findall("Item")
+    assert sorted(map(name, groups)) == ["East","Formation","HighCourt","Sea","West"]
+    pieces = root.findall("Item/Item")
+    script, = [p.findtext("Properties/*[@name='Source']") for p in doc.iter("Item") if name(p)=="LightCheck"]
+    eye = re.search(r"view == Enum.KeyCode.G then\s+court.Parent = workspace.*?lookAt\(Vector3.new\(([^)]*)\)",script,re.S)
+    assert eye, "Missing sect camera"
+    camera = tuple(map(float,eye.group(1).split(",")))
+    assert len(pieces) <= 550
+    for prefix,count in {"Court":15,"Finial":7,"Span":18,"Vapor":28,
+                         "Seal":48,"Orbit":108,"Nimbus":48}.items():
+        assert sum(name(p).startswith(prefix) for p in pieces)==count, prefix
+    for p in pieces:
+        assert p.get("class")=="Part"
+        frame = p.find("Properties/CoordinateFrame[@name='CFrame']")
+        center = tuple(float(frame.findtext(axis)) for axis in "XYZ")
+        assert dist(center,camera) < 330, ("Review distant sect geometry",name(p))
+        assert p.findtext("Properties/bool[@name='Anchored']")=="true"
+        for flag in ("CanQuery","CanCollide","CanTouch","CastShadow"):
+            assert p.findtext(f"Properties/bool[@name='{flag}']")=="false"
+    print("PeakCourt",len(pieces),"static parts offstage")
+
+
+def check_lake(doc):
+    scene, = [p for p in doc.findall("./Item[@class='Workspace']/Item") if name(p)=="MirrorLake"]
+    parts = scene.findall(".//Item[@class='Part']")
+    assert 500 < len(parts) < 850
+    for family,n in {"Seal":48,"Orbit":48,"Cascade":8,"Pine":16,"Cumulus":42,"Landing":6}.items():
+        assert sum(name(item).startswith(family) for item in parts)==n
+    def walkable():
+        supports = {}
+        for item in parts:
+            props = item.find("Properties")
+            assert props.findtext("bool[@name='Anchored']")=="true"
+            if props.findtext("bool[@name='CanCollide']")!="true":
+                continue
+            pos = tuple(float(props.findtext("CoordinateFrame/"+a)) for a in "XYZ")
+            size = tuple(float(props.findtext("Vector3/"+a)) for a in "XYZ")
+            x,y,z = pos
+            w,h,d = size
+            assert float(props.findtext("CoordinateFrame/R00"))==1
+            if name(item).startswith(("Plaza","Causeway")):
+                supports[name(item).rstrip("0123456789")] = pos,size
+            elif y+h/2>258:
+                # Reserve the plaza center and both procession lanes.
+                assert abs(x-3072)-w/2 >= (70 if z-d/2<92 else 24),name(item)
+        assert supports=={"Plaza":((3072,256,20),(192,4,144)),
+                          "Causeway":((3072,256,134),(56,4,84))}
+    walkable()
+    pillar = next(p for p in parts if name(p).startswith("Pillar"))
+    x = pillar.find("Properties/CoordinateFrame/X")
+    old,x.text = x.text,"3072"
+    try:
+        walkable()
+    except AssertionError:
+        x.text = old
+    else:
+        raise AssertionError("pillar inside clear court accepted")
+    walkable()
+    base = lake(7319)
+    for seed in range(16):
+        other = lake(seed)
+        assert other["Ground"]==base["Ground"] and other["Mandala"]==base["Mandala"]
+        assert other["Mists"]!=base["Mists"] and other["Horizon"]!=base["Horizon"]
+    assert base==lake(7319)
+    print("MirrorLake",len(parts),"parts. 16 seeded skylines, clearance, intrusion rejection and recovery passed.")
+
+
+def check_river(doc):
+    court, = [i for i in doc.findall("./Item[@class='Workspace']/Item") if name(i)=="RiverCourt"]
+    parts = court.findall(".//Item[@class='Part']")
+    assert len(parts)<1600
+    def support():
+        spans = []
+        for item in parts:
+            if not name(item).startswith(("Paving","Deck","Dais","Quay","Ascent")):
+                continue
+            props = item.find("Properties")
+            assert all(props.findtext(f"bool[@name='{k}']")=="true" for k in ("CanCollide","Anchored"))
+            cf = props.find("CoordinateFrame")
+            width,h,d = (float(props.findtext("Vector3/"+a)) for a in "XYZ")
+            assert float(cf.findtext("X"))==-640 and cf.findtext("R00")=="1"
+            def endpoint(sign):
+                return tuple(round(float(cf.findtext(a))+float(cf.findtext(f"R{i}1"))*h/2+
+                                   sign*float(cf.findtext(f"R{i}2"))*d/2,3)
+                             for i,a in ((2,"Z"),(1,"Y")))
+            spans.append((endpoint(-1),endpoint(1),width))
+        assert sorted(spans)==[
+            ((-192,12),(-100,12),194),((-100,0),(60,0),344),((-100,12),(-64,0),52),
+            ((60,0),(96,8),32),((96,8),(120,8),32),((120,8),(156,0),32),((156,0),(222,0),344)],spans
+    support()
+    deck = next(i for i in parts if name(i).startswith("Deck"))
+    flag = deck.find("Properties/bool[@name='CanCollide']")
+    flag.text = "false"
+    try:
+        support()
+    except AssertionError:
+        flag.text = "true"
+    else:
+        raise AssertionError("unsupported deck accepted")
+    support()
+    print("RiverCourt",len(parts),"parts. Walking surfaces and collision recovery passed.")
+
+
+def landscape_variation():
+    for seed in range(256):
+        region = Scope(seed).child("region","RiverCourt")
+        for bank in ("east","west","near-east","near-west"):
+            row = [house_plan(region,bank,i) for i in range(3)]
+            assert len({h[0] for h in row})==3 and len({h[1:3] for h in row})==1
+            assert all(27<=h[0]<=37 for h in row)
+        for i in range(-4,4):
+            x,h,w,_ = peak_plan(region,i)
+            assert abs(x-78*i-39)<=8 and 88<=w<=120
+            assert h<150 if abs(x)<60 else h<=298
+    original = study(7319)
+    for key,group in [(("east",1),"EastBank"),(("ridge",-3),"Ridge")]:
+        revised = study(7319,{key:1})
+        assert {k for k in original if original[k]!=revised[k]}=={group}
+    assert original==study(7319)
+    print("256 regions, 3072 houses and 2048 peaks. Isolated house and peak rerolls passed.")
+
+
 def check(folder):
     files = ["KunlunKit.rbxlx","KunlunPieces.zip"]
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
+    assert (folder/files[0]).stat().st_size <= 4*1024*1024
+    # Count all packaged objects, including offstage and storage content.
+    instances = sum(1 for _ in doc.iter("Item"))
+    print("Workshop instances",instances,"of 4600")
+    assert instances <= 4600, "Review the full workshop cost before adding more instances"
+    check_lake(doc)
+    check_river(doc)
     check_light(doc)
+    check_sect(doc)
     models = {name(i):i for i in doc.iter("Item") if i.get("class")=="Model"}
     assert len(models)==29 and models.keys()==catalogue(7319).keys()
     scripts = {name(i):i.findtext("Properties/*[@name='Source']")
@@ -137,4 +274,5 @@ def variation():
 
 if __name__=="__main__":
     check(Path(sys.argv[1]) if len(sys.argv)>1 else Path("dist"))
+    landscape_variation()
     variation()
