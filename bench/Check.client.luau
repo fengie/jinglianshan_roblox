@@ -253,30 +253,11 @@ for slot = 1,8 do
     end)
 end
 
--- In short landscape views reclaim a row for the model when eight targets fit.
-local function layoutChoices()
-    local size = panel.AbsoluteSize
-    local columns = if size.Y < 420 and size.X >= 600 then 8 else 4
-    local bottom = if columns == 8 then 152 else 200
-    title.Position = UDim2.new(.5,0,1,-bottom)
-    view.Size = UDim2.new(1,0,1,-bottom-52)
-    for slot,choice in choices do
-        local column = (slot-1)%columns
-        local row = math.floor((slot-1)/columns)
-        choice.Position = UDim2.new((column+.5)/columns,0,1,-bottom+48*(row+1))
-        choice.Size = UDim2.new(1/columns,-6,0,44)
-    end
-end
-panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutChoices)
-layoutChoices()
-
 for slot,group in groups do
     local tab = button:Clone()
     tabs[slot] = tab
     tab.Text = group
     tab.TextSize = 14
-    tab.Position = UDim2.new((slot-.5)/#groups,0,1,-56)
-    tab.Size = UDim2.new(1/#groups,-4,0,44)
     tab.TextScaled = true
     local limit = Instance.new("UITextSizeConstraint",tab)
     limit.MaxTextSize = 14
@@ -287,11 +268,11 @@ for slot,group in groups do
     end)
 end
 
+local controls = {}
 local function control(slot, text, callback)
     local action = button:Clone()
     action.Text = text
-    action.Position = UDim2.new((slot-.5)/4,0,1,-8)
-    action.Size = UDim2.new(.25,-8,0,44)
+    controls[slot] = action
     action.TextSize = 14
     if slot ~= 3 then action.BackgroundColor3 = Color3.fromHex("b1e2cf") end
     action.Parent = panel
@@ -311,6 +292,41 @@ control(4,"Back",function()
     browse.Visible = true
     label.Visible = true
 end)
+-- Reserve 100 px for the model. On short screens put the controls beside it.
+title.TextScaled = true
+local titleLimit = Instance.new("UITextSizeConstraint",title)
+titleLimit.MaxTextSize = 16
+local function layoutChoices()
+    local size = panel.AbsoluteSize
+    local wide = size.X >= 600 and size.Y < 420
+    local split = size.X >= 420 and size.Y < (if wide then 304 else 352)
+    local rail = if split then math.clamp(math.floor(size.X/2),300,420) else 0
+    local columns = if wide and not split then 8 else 4
+    local bottom = if columns == 8 then 152 else 200
+    local caption = if split then 0 else bottom
+    title.Position = UDim2.new(.5,-rail/2,1,-caption)
+    title.Size = UDim2.new(1,-rail,0,48)
+    view.Size = UDim2.new(1,-rail,1,-caption-52)
+    local function place(items, count, offset, gap)
+        for slot,item in items do
+            local x = ((slot-1)%count+.5)/count
+            local y = -offset+48*math.floor((slot-1)/count)
+            if split then
+                item.Position = UDim2.new(1,(x-1)*rail,1,y)
+                item.Size = UDim2.new(0,rail/count-gap,0,44)
+            else
+                item.Position = UDim2.new(x,0,1,y)
+                item.Size = UDim2.new(1/count,-gap,0,44)
+            end
+        end
+    end
+    place(choices,columns,bottom-48,6)
+    place(tabs,#groups,56,4)
+    place(controls,4,8,8)
+end
+panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutChoices)
+layoutChoices()
+
 browse.Activated:Connect(function()
     if not busy then show(0) end
 end)
