@@ -19,6 +19,8 @@ with TemporaryDirectory() as tmp:
     outputs = [out / "Models.zip", out / "SHA256SUMS.txt"]
     baseline = [path.read_bytes() for path in outputs]
     for filename, before, after in (
+        ("SilkLoom.rbxmx", b'Anchored">true', b'Anchored">false'),
+        ("FishDryer.rbxmx", b'CanQuery">false', b'CanQuery">true'),
         ("ScrollDesk.rbxmx", b'CanTouch">false', b'CanTouch">true'),
         ("LotusBasin.rbxmx", b'CanCollide">true', b'CanCollide">false'),
         ("LanternLit.rbxmx", b'CanCollide">false', b'CanCollide">true'),

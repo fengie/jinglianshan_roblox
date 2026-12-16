@@ -107,8 +107,12 @@ def assemble():
         part(w, f"Aisle{side}", (47*side,.015,12), (40,.03,5), "a39888", "Slate")
         for z in (9.45,14.55):
             part(w, f"Inlay{side}_{z}", (47*side,.02,z), (40,.04,.12), GOLD, "Metal")
+        part(w, f"OuterTerrace{side}", (87*side,-.6,12), (40,1.2,32), "695f63", "Slate", solid=True)
+        part(w, f"OuterAisle{side}", (87*side,.015,12), (40,.03,5), "a39888", "Slate")
+        for z in (9.45,14.55):
+            part(w, f"OuterInlay{side}_{z}", (87*side,.02,z), (40,.04,.12), GOLD, "Metal")
     for i,key in enumerate(courtyard.NAMES):
-        place(key,key,(-1 if i<8 else 1)*(32+i%4*10),5 if i%8<4 else 19)
+        place(key,key,(-1 if i%16<8 else 1)*(32+40*(i//16)+i%4*10),5 if i%8<4 else 19)
     # One connected crossing, duplicated lights and a rotated second gate.
     place("MountainGate","MountainGate",0,-27)
     place("BridgeSpan","BridgeSpan",0,-6)

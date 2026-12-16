@@ -1,7 +1,7 @@
 """Courtyard studies. Upright editable parts, local display face toward +Z."""
 from math import pi, sin, cos
 
-NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon".split()
+NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer".split()
 
 INK, OAK, CEDAR, LACQUER = "242637", "64372d", "b97947", "ac342b"
 BRASS, IVORY, JADE, CELADON = "e5ad54", "fff0cf", "215659", "80bfab"
@@ -193,6 +193,185 @@ def collection(model, part):
     for i in (-1,1):
         for j in (-1,1):
             block(f"Strut{i}_{j}",i*.78,3.94,j*.78,.15,1.7,.15,INK)
+
+    # Outer west terrace. Textile and paper workshops.
+    def posts(x, height, z=0):
+        for side in (-1,1):
+            block(f"Post{side}", side*x,height/2,z, .28,height,.34, OAK)
+            block(f"Cap{side}", side*x,height,z, .38,.18,.44, BRASS,"Metal")
+
+    def worktop():
+        block("Top",0,2.4,0, 6,.24,3, CEDAR)
+        rim(.28,5.4,2.58,INK)
+
+    start("DyeVat", 3.8,2.7,3.8,CEDAR)
+    for i in range(12):
+        a = i*pi/6
+        block(f"Stave{i}",2.48*sin(a),1.5,2.48*cos(a),1.25,3,.25,OAK if i%2 else CEDAR,"Wood",a)
+    disc("Indigo",0,2.74,0,3.55,.12,"4654a3","Marble")
+    for i in (-1,1):
+        block(f"Handle{i}",i*2.75,2.3,0,.6,.37,1.16,BRASS,"Metal")
+    block("Silk",0,2,2.69,1.6,2.2,.12,"788ce8","Fabric")
+    block("Lip",0,3.06,2.25,1.6,.12,1,"788ce8","Fabric")
+
+    start("SilkLoom",5.6,1,2.6)
+    posts(2.64,6)
+    for i,y in enumerate((1.4,3.5,5.68)):
+        block(f"Beam{i}",0,y,0,6,.32,.44,CEDAR)
+    for i in range(17):
+        block(f"Warp{i}",(i-8)*.27,4.6,0,.055,2.2,.05,IVORY,"Fabric")
+    block("Brocade",0,2.4,.25,4.56,2.2,.11,JADE,"Fabric")
+    for i in range(5):
+        block(f"Band{i}",0,1.55+i*.4,.32,4.56,.08,.04,BRASS,"Fabric")
+
+    start("ThreadTree", 2.1,5.8,1.4,JADE)
+    rim(.2,4.1,2.4,BRASS)
+    for row,color in enumerate((BLOOM,IVORY,BRASS,CELADON)):
+        y = 1+1.36*row
+        block(f"Shelf{row}",0,y-.45,0,5,.17,1.5,OAK)
+        for side in (-1,1):
+            disc(f"Bobbin{row}_{side}",side*1.78,y+.1,0,.92,.96,color,"Fabric")
+            disc(f"Axle{row}_{side}",side*1.78,y+.67,0,.3,.24,CEDAR)
+
+    start("ClothPress",5.3,2.3,2.5)
+    worktop()
+    posts(2.62,5.75)
+    block("Arch",0,5.45,0,5.52,.36,1,CEDAR)
+    for i,color in enumerate((BLOOM,IVORY,JADE)):
+        block(f"Fold{i}",0,2.67+.3*i,0,3.84,.3,2.46,color,"Fabric")
+    block("Plate",0,3.62,0,4.42,.4,2.58,INK)
+    disc("Screw",0,5,0,.56,2.4,BRASS)
+    block("Bar",0,6.2,0,3.8,.22,.26,OAK,"Wood",.36)
+
+    start("PaperDryer",5.7,1,1.74)
+    posts(2.74,6.3)
+    for row in range(2):
+        y = 3.5+row*2.5
+        block(f"Rail{row}",0,y,0,5.56,.14,.16,CEDAR)
+        for col in range(3):
+            x = (col-1)*1.66
+            block(f"Page{row}_{col}",x,y-1,.12,1.46,2,.06,IVORY,"Fabric")
+            block(f"Clip{row}_{col}",x,y,.18,.22,.38,.18,LACQUER)
+            block(f"Stamp{row}_{col}",x+.43,y-1.68,.17,.29,.29,.05,LACQUER)
+
+    start("BrushPot",2.5,2.94,2.5,JADE,"Marble")
+    for y in (.26,2.84):
+        rim(y,2.74,2.74,BRASS)
+    for i in range(5):
+        a = i*2*pi/5
+        x,z,h = .86*sin(a),.86*cos(a),2.5+(i%3)*.65
+        disc(f"Shaft{i}",x,2.94+h/2,z,.24,h,CEDAR,"Wood")
+        disc(f"Ferrule{i}",x,2.99+h,z,.36,.36,BRASS)
+        disc(f"Bristle{i}",x,3.58+h,z,.48,.86,IVORY,"Fabric")
+        disc(f"Ink{i}",x,4.14+h,z,.26,.26,INK)
+
+    start("SealBench",5.3,2.3,2.5,JADE)
+    worktop()
+    block("Sheet",-.9,2.56,0,2.9,.08,2.2,IVORY,"Fabric",-.13)
+    for i in range(3):
+        block(f"Imprint{i}",-1.6+i*.7,2.62,.43,.46,.04,.46,LACQUER,"Fabric",-.13)
+    block("Pad",1.72,2.67,0,1.64,.3,1.64,INK)
+    block("Paste",1.72,2.84,0,1.42,.08,1.42,LACQUER)
+    block("Seal",1.72,3.24,0,.86,.76,.86,ASH,"Marble")
+    disc("Grip",1.72,3.86,0,.5,.5,BRASS)
+
+    start("PrintRack",5.6,4.5,1.6,INK)
+    for row in range(4):
+        for col in range(6):
+            x,y = (col-2.5)*.9,.64+row*1.08
+            key = f"Type{row}_{col}"
+            block(key,x,y,.94,.8,.93,.36,CEDAR)
+            block(key+"Line",x,y,1.14,.48,.09,.07,INK)
+            block(key+"Stem",x+.12*(col%3-1),y,1.14,.09,.4+row*.09,.07,INK)
+    block("Roof",0,4.65,0,6.2,.3,2.8,LACQUER)
+
+    # Outer east terrace. Food preparation and water.
+    start("FruitCart",5.3,2.3,2.5)
+    worktop()
+    for side in (-1,1):
+        block(f"Wheel{side}",side*1.74,1.1,1.54,2.2,2.2,.32,INK)
+        block(f"Hub{side}",side*1.74,1.1,1.75,.57,.57,.14,BRASS,"Metal")
+    for i,color in enumerate((BLOOM,"f59732",MOSS)):
+        for j in range(5):
+            x,z = j-2,i-1
+            disc(f"Fruit{i}_{j}",x,2.91,z,.74,.78,color,"Marble")
+            block(f"Leaf{i}_{j}",x+.13,3.35,z,.42,.12,.21,JADE,"Grass",j*.6)
+
+    start("SteamTower",3.2,2.3,3.2,SLATE,"Slate")
+    block("Hearth",0,1.12,1.62,1.97,1.58,.1,INK)
+    for i in range(3):
+        block(f"Coal{i}",(i-1)*.46,.7,1.7,.38,.35+i*.2,.14,"ff8742","Neon")
+    for i in range(4):
+        disc(f"Basket{i}",0,2.81+i,0,3.44,.98,CEDAR,"Wood")
+        disc(f"Rim{i}",0,3.24+i,0,3.58,.15,OAK,"Wood")
+    disc("Lid",0,6.44,0,3.16,.27,IVORY,"Wood")
+    disc("Handle",0,6.76,0,.76,.38,INK)
+
+    start("SpiceBins",5.3,2.3,2.5,INK)
+    worktop()
+    for i,color in enumerate((LACQUER,BRASS,MOSS)):
+        x = (i-1)*1.82
+        block(f"Box{i}",x,2.94,0,1.68,.84,2.58,JADE)
+        block(f"Spice{i}",x,3.39,0,1.52,.12,2.41,color,"Grass")
+        block(f"Mound{i}",x,3.55,0,1.1,.22,1.7,color,"Grass")
+        block(f"Scoop{i}",x,3.91,-.4,.17,.85,.22,IVORY)
+        block(f"Card{i}",x,2.94,1.31,.8,.46,.06,IVORY)
+
+    start("NoodleBar",5.3,2.3,2.5,LACQUER)
+    worktop()
+    posts(2.66,6.4,-1)
+    block("Canopy",0,6.28,0,6.52,.28,3.5,INK)
+    for i in range(5):
+        x = (i-2)*1.22
+        block(f"Curtain{i}",x,5.46,1.46,1.14,1.52,.1,JADE,"Fabric")
+        block(f"Stripe{i}",x,4.92,1.52,1.14,.13,.04,IVORY,"Fabric")
+    for i in (-1,0,1):
+        disc(f"Bowl{i}",i*1.64,2.88,0,1.12,.72,IVORY,"Marble")
+        disc(f"Soup{i}",i*1.64,3.25,0,.93,.04,BRASS)
+        for j in (-1,1):
+            block(f"Stick{i}_{j}",i*1.64,3.35,.13*j,1.46,.08,.08,OAK,"Wood",.32)
+
+    start("WellHouse",4.3,2.42,4.3,SLATE,"Slate")
+    posts(2.4,7.3)
+    disc("Water",0,2.45,0,2.92,.07,JADE,"Marble")
+    for i in range(12):
+        a = i*pi/6
+        block(f"Stone{i}",2.26*sin(a),2.65,2.26*cos(a),1.12,.5,.58,ASH,"Slate",a)
+    block("Axle",0,5.94,0,5.84,.31,.38,CEDAR)
+    block("Line",0,4.97,0,.09,1.96,.09,IVORY,"Fabric")
+    disc("Bucket",0,3.64,0,1,.98,CEDAR,"Wood")
+    for i in range(3):
+        block(f"Roof{i}",0,7.32+.39*i,0,6.8,.4,5.4-1.66*i,INK if i!=1 else JADE)
+
+    start("WaterTrough",6,1.72,2.94,ASH,"Slate")
+    block("Pool",0,1.76,0,5.5,.1,2.44,CELADON,"Marble")
+    for side in (-1,1):
+        block(f"Edge{side}",0,1.86,side*1.35,6,.3,.28,SLATE,"Slate")
+        block(f"End{side}",side*2.87,1.86,0,.26,.3,2.48,SLATE,"Slate")
+    block("Reed",-2.24,2.76,0,.48,2.04,.48,MOSS)
+    block("Spout",-1.55,3.62,0,1.8,.36,.4,MOSS)
+    block("Stream",-.76,2.62,0,.16,1.64,.17,CELADON,"Marble")
+
+    start("RainChain",3.1,1.04,3.1,INK,"Slate")
+    disc("Basin",0,1.06,0,2.35,.08,CELADON,"Marble")
+    block("Post",0,4.6,-1.28,.39,7.2,.39,OAK)
+    block("Eave",0,8.2,0,3.66,.34,3.56,JADE)
+    block("Chain",0,4.57,.42,.09,7,.09,BRASS,"Metal")
+    for i in range(6):
+        disc(f"Bell{i}",0,1.8+i,.42,.66,.56,BRASS)
+        disc(f"Lip{i}",0,2.09+i,.42,.94,.11,CEDAR)
+
+    start("FishDryer",5.76,.84,1.88,SLATE,"Slate")
+    posts(2.68,5.7)
+    block("Rail",0,5.34,0,6,.28,.34,CEDAR)
+    for i in range(5):
+        x = (i-2)*1.02
+        y = 3.14+.38*(i%2)
+        block(f"Twine{i}",x,(y+6.34)/2,0,.07,4.34-y,.07,IVORY,"Fabric")
+        block(f"Catch{i}",x,y,0,.69,2,.44,CELADON if i%2 else ASH,"Metal")
+        block(f"Eye{i}",x+.14,y+.65,.24,.13,.13,.07,INK)
+        for side in (-1,1):
+            block(f"Fin{i}_{side}",x+side*.23,y-1.23,0,.36,.6,.26,JADE)
 
     assert set(result) == set(NAMES)
     return result

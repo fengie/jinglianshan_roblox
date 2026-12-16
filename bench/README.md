@@ -2,7 +2,7 @@
 
 ## Courtyard kit
 
-In CheckBench press F5 and select **Inspect 16 props** from spawn. Use **Prev** from TeaCounter to wrap to PathBeacon, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
+In CheckBench press F5 and select **Inspect 32 props** from spawn. Use **Prev** from TeaCounter to wrap to FishDryer, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat or **River** for FruitCart. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
 
 In AssetBench, face the bridge and turn left for the market or right for the garden. Follow the brass inlays. In Explorer select a model and press F to frame it. Walk around the far side to see the second row from the front.
 
@@ -10,14 +10,18 @@ In AssetBench, face the bridge and turn left for the market or right for the gar
 | --- | --- | --- |
 | West | TeaCounter, HerbRack, RiceChest, CeramicStand | ScrollDesk, BookShelf, BellFrame, DrumStand |
 | East | StoneSeat, IncenseTable, LotusBasin, ScreenWall | BambooGrove, RockGarden, BannerPole, PathBeacon |
+| Outer west · Craft | DyeVat, SilkLoom, ThreadTree, ClothPress | PaperDryer, BrushPot, SealBench, PrintRack |
+| Outer east · River | FruitCart, SteamTower, SpiceBins, NoodleBar | WellHouse, WaterTrough, RainChain, FishDryer |
 
 These are static studies. The seat, bell, drum and stalls have no interaction scripts. Import only the models you need. Snap Origin to the floor, face +Z toward the viewer and leave 10 studs between centers on a straight grid. Keep a wider path for two players. Each prop has a simple solid Core. Decorative parts ignore queries, touch and collisions. Avoid using them as steps.
 
-[Shared component checks](https://github.com/fengie/Heaven_Gamedev/blob/e7dd4ef945edb4281811189d552b6dd0306151f8/research/component-lab.md) apply at export and receipt. The adjacent studio_cells.py is an exact copy from that revision. Review updates together. Build art in courtyard.py. Keep the inventory in Check.client.luau and the receiving verifier in sync.
+[Shared component checks](https://github.com/fengie/Heaven_Gamedev/blob/d618f550dd18f64abb077a7d504d06ca82894adc/research/component-lab.md) apply at export and receipt. The adjacent studio_cells.py is an exact copy from that revision. Review updates together. Build art in courtyard.py. Keep the inventory in Check.client.luau and the receiving verifier in sync.
 
 ## Repeat in Studio
 
-Press F5 in CheckBench. Look for 16 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
+Press F5 in CheckBench. Look for 32 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
+
+On a narrow viewport with chat open, ask a tester to find the loom from spawn. Record the first wrong turn and whether Back stays visible. With two players, keep one on Craft and the other on River. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 16-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-0d732df8dd99904d0859e435eb02be7f4e731f42) separately.
 
 ## Bridge and lights
 
@@ -59,4 +63,4 @@ The caller owns the state. Use a LocalScript for personal cues. Keep shared prog
 
 From the repository root run the normal game build and verify.py first, then run `python -B bench/kit.py rojo` and `python -B bench/package.py` with Rojo 7.7.1. The [workflow](../.github/workflows/place.yml) pins the tools and publishes the three places, archive and manifest together.
 
-Run `python -B tests/package.py` to test recovery. It changes desk touch, basin and lantern collision and adds an unintended object to the module in temporary copies. Each mismatch must name the file and leave the previous archive and checksums intact. Restoring the model must reproduce both files byte for byte. If packaging reports drift, keep your edits, update the source in `bench/kit.py` or `bench/Lantern.luau`, then rebuild both benches and the exports together.
+Run `python -B tests/package.py` to test recovery. It changes loom anchoring, fish rack queries, desk touch, basin and lantern collision and adds an unintended object to the module in temporary copies. Each mismatch must name the file and leave the previous archive and checksums intact. Restoring the model must reproduce both files byte for byte. If packaging reports drift, keep your edits, update the source in `bench/courtyard.py`, `bench/kit.py` or `bench/Lantern.luau`, then rebuild both benches and the exports together.
