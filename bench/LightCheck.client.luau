@@ -442,6 +442,16 @@ end)
 local run = game:GetService("RunService")
 if run:IsStudio() then
     local stats = game:GetService("Stats")
+    -- Studio can start in the background before either focus event fires.
+    local focused = nil
+    local entireWindow = false
+    local losses = 0
+    input.WindowFocused:Connect(function() focused = true end)
+    input.WindowFocusReleased:Connect(function()
+        focused = false
+        entireWindow = false
+        losses += 1
+    end)
     -- Half-millisecond bins. Report the true peak separately for long stalls.
     local bins = table.create(500,0)
     local elapsed, frames, slow, peak = 0, 0, 0, 0
@@ -461,9 +471,14 @@ if run:IsStudio() then
         peak = math.max(peak,dt)
         if dt > .05 then slow += 1 end
         if elapsed < 30 then return end
-        print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
-            elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
-            stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
+        if entireWindow then
+            print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
+                elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
+                stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
+        else
+            print("Kit client excluded. Focus the viewport for a full window.")
+        end
+        entireWindow = focused == true
         for i=1,#bins do bins[i]=0 end
         elapsed, frames, slow, peak = 0, 0, 0, 0
     end)
@@ -508,11 +523,18 @@ if run:IsStudio() then
         end
     end
     input.InputBegan:Connect(function(key,handled)
-        if handled or key.KeyCode ~= Enum.KeyCode.Y or testing or not player.Character then return end
+        if focused == nil then focused = true end
+        if not focused or handled or key.KeyCode ~= Enum.KeyCode.Y or testing or not player.Character then return end
         testing = true
+        local before = losses
         local ok,reason = pcall(exercise,player.Character)
         testing = false
-        if ok then print("Lake recovery complete")
-        else warn("Lake recovery interrupted. Check location and reset before retrying.",reason) end
+        if not ok then
+            warn("Lake recovery interrupted. Check location and reset before retrying.",reason)
+        elseif losses ~= before then
+            warn("Lake recovery interrupted. Focus changed during the run. Restart Play and repeat.")
+        else
+            print("Lake recovery complete")
+        end
     end)
 end
