@@ -3,6 +3,7 @@ local function signal()
     return {Connect=function(self,fn) self.fire=fn return {Disconnect=function() self.fire=nil end} end}
 end
 local players={PlayerAdded=signal(),PlayerRemoving=signal(),GetPlayers=function() return {} end}
+local lookups=0
 local pulse={OnServerEvent=signal(),FireClient=function(_,p,key,...) p[key]={...} end}
 local storage={Dao=D,Pulse=pulse}
 local game={GetService=function(_,name) return name=="Players" and players or storage end}
@@ -48,7 +49,7 @@ local function join(uid)
     local h={Health=100,TakeDamage=function(self,n) self.Health-=n end}
     local p={UserId=uid,CharacterAdded=signal(),Name="Test"..uid}
     players.PlayerAdded.fire(p)
-    p.Character={FindFirstChild=function() return root end,FindFirstChildOfClass=function() return h end}
+    p.Character={FindFirstChild=function() lookups+=1 return root end,FindFirstChildOfClass=function() return h end}
     return p,root,h
 end
 local p,r=join(1)
@@ -156,3 +157,94 @@ assert(seller.stock==0 and seller.coins==3 and online[buyer].ore==1)
 leave(buyer)
 leave(fresh)
 print("Bounded reconnect cache, escrow, quote isolation and teardown passed")
+
+-- Same-tick impacts. Count lookups separately from the unavoidable recipient pairs.
+for _,spacing in {0,200} do
+    local crowd={}
+    for i=1,128 do
+        local guest,root=join(900000+spacing+i)
+        root.Position=V(1000+i*spacing,3,1000)
+        crowd[i]=guest
+    end
+    for _,guest in crowd do send(guest,"Petal") end
+    local deliveries=0
+    local original=pulse.FireClient
+    pulse.FireClient=function(self,guest,key,...)
+        if key=="FX" then
+            local _,move,delay,id=...
+            assert(move=="Petal" and delay==0)
+            if spacing>0 then assert(id==guest.UserId) end
+            deliveries+=1
+        end
+        original(self,guest,key,...)
+    end
+    lookups=0
+    tick(now+.2)
+    pulse.FireClient=original
+    assert(deliveries==(spacing==0 and 128*128 or 128))
+    assert(lookups<=128*6) -- player step, viewers and four spirits
+    print("Impact spacing",spacing,"deliveries",deliveries,"root lookups",lookups)
+    for _,guest in crowd do leave(guest) end
+end
+
+do
+    local a,ra=join(912340)
+    local b,rb=join(912341)
+    local watcher,rw,hw=join(912342)
+    local edge,re=join(912343)
+    ra.Position=V(1500,3,1500)
+    rb.Position=ra.Position
+    send(a,"Petal")
+    send(b,"Petal")
+    local center=online[a].cast.center
+    rw.Position=center+V(84,0,0)
+    re.Position=center+V(85,0,0)
+    local original=pulse.FireClient
+    local seen=0
+    pulse.FireClient=function(self,guest,key,...)
+        if key=="FX" then
+            assert(guest~=edge)
+            if guest==watcher then
+                seen+=1
+                hw.Health=0
+            end
+        end
+        original(self,guest,key,...)
+    end
+    tick(now+.2)
+    pulse.FireClient=original
+    assert(seen==1)
+    for _,guest in {a,b,watcher,edge} do leave(guest) end
+end
+
+do
+    local rings,petals,expires=0,0,0
+    local Instance={new=function()
+        rings+=1
+        return {Clone=function() petals+=1 return {} end,Destroy=function() end}
+    end}
+    local debris={AddItem=function(_,_,duration) assert(duration>0) expires+=1 end}
+    local tween={Create=function() return {Play=function() end} end}
+    local TweenInfo={new=function() end}
+    local CFrame={new=function() return 1 end,Angles=function() return 1 end}
+    local Enum={PartType={},Material={}}
+    local Color3={fromHex=function() return 1 end}
+    local pending={}
+    local task={delay=function(_,fn) table.insert(pending,fn) end}
+    local workspace={}
+    -- EFFECT_SOURCE
+    for i=1,128 do effect(V(0,0,0),"Petal",.13,i) end
+    assert(rings==128 and petals==0)
+    for i=1,128 do effect(V(0,0,0),"Petal",0,i) end
+    for _,fn in pending do fn() end
+    assert(rings==256 and not next(warnings) and expires==rings+petals)
+    assert(petals==48)
+    print("Crowd rings",rings,"decorative petals",petals)
+    local before=petals
+    now+=.11
+    for i=1,2 do effect(V(0,0,0),"Petal",0,i) end
+    assert(petals==before+6)
+    now+=10
+    for i=1,12 do effect(V(0,0,0),"Petal",0,i) end
+    assert(petals==before+6+48 and rings==270 and expires==rings+petals)
+end

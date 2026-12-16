@@ -11,6 +11,11 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
         assert script.count(marker) == 1
         script = script.replace(marker, "inspect=function() return online,offline,order,bindings,vault,token end\n"+marker)
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
+    if case == "valley":
+        client = (here.parent / "src/Disciple.client.luau").read_text(encoding="utf8")
+        effect = client[client.index("local warnings={}"):client.index("local sequence=0")]
+        assert fixture.count("-- EFFECT_SOURCE") == 1
+        fixture = fixture.replace("-- EFFECT_SOURCE", effect)
     assert fixture.count("-- SERVER_SOURCE") == 1
     with tempfile.NamedTemporaryFile("w", dir=here, suffix=".luau", encoding="utf8", delete=False) as f:
         f.write(fixture.replace("-- SERVER_SOURCE", script))

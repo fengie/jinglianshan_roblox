@@ -136,6 +136,8 @@ player:GetAttributeChangedSignal("InkMode"):Connect(paint)
 paint()
 
 local warnings={}
+local burstLimit,burstsPerSecond=8,10
+local bursts,lastBurst=burstLimit,os.clock()
 local function effect(pos,key,delay,id)
     if id and warnings[id] then warnings[id]:Destroy() warnings[id]=nil end
     local radius=key=="Ember" and 12 or D.moves[key].radius or 4
@@ -160,6 +162,12 @@ local function effect(pos,key,delay,id)
         end
         return
     end
+    -- Only petals spend the budget. Rings and warning cleanup always run.
+    local now=os.clock()
+    bursts=math.min(burstLimit,bursts+(now-lastBurst)*burstsPerSecond)
+    lastBurst=now
+    if bursts<1 then return end
+    bursts-=1
     for i=1,6 do
         local petal=ring:Clone()
         petal.Shape=Enum.PartType.Ball

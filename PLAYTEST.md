@@ -32,6 +32,17 @@ crowd for 32 waves each. They check teardown after interrupted casts, storage bo
 reconnects and silver conservation. Compare timings only on the same runner.
 These numbers exclude Roblox physics, replication and rendering.
 
+Keep the warning, impact and timing readable first. Spend spare work on motion
+and color. For 128 simultaneous Petal strikes, CI compares a tight group with
+200-stud spacing. Count character lookups separately from deliveries. The
+85-stud cutoff still allows 16,384 impact messages in the group and 128 when
+spread out. Windups are separate and still scan online players.
+Each client shows every ring and up to eight immediate six-petal bursts,
+refilling ten bursts per second. Repeat after a quiet second to check recovery.
+In multiplayer compare the same scene, device and input schedule. Check that
+the first quiet cast still blooms, warnings disappear, and the busiest view
+stays legible. Profile network traffic before increasing the player limit.
+
 In KunlunKit, open Output before Play. Studio prints aggregate Kit client and Kit server
 lines every 30 seconds without uploading data. Client render intervals use 0.5 ms
 upper bins capped at 250 ms, plus the uncapped peak. Server steps use Heartbeat.

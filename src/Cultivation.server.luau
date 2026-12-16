@@ -50,10 +50,18 @@ end
 local function tell(p,text)
     pulse:FireClient(p,"Note",text)
 end
-local function fx(center,key,delay,id)
+local function fx(center,key,delay,id,viewers)
     for p in online do
-        local r=body(p)
-        if r and (r.Position-center).Magnitude<85 then
+        local known=viewers and viewers[p]
+        local r,h
+        if known then
+            r,h=known[1],known[2]
+        else
+            r,h=body(p)
+            if viewers then viewers[p]={r,h} end
+        end
+        -- A previous impact in this step may have killed a viewer.
+        if r and h.Health>0 and (r.Position-center).Magnitude<85 then
             pulse:FireClient(p,"FX",center,key,delay,id)
         end
     end
@@ -200,7 +208,7 @@ for _,item in {{world.Market,"Shop","Open exchange"},{world.Vein,"Gather","Gathe
     prompt.Parent=item[1]
 end
 
-local function resolve(p,a,r,h,t)
+local function resolve(p,a,r,h,t,viewers)
     local cast=a.cast
     local key,damage=D.resolve(a,t)
     if not key then return end
@@ -210,11 +218,11 @@ local function resolve(p,a,r,h,t)
     if key=="Leap" then
         if h.FloorMaterial~=Enum.Material.Air then
             r.AssemblyLinearVelocity=r.CFrame.LookVector*38+Vector3.new(0,84,0)
-            fx(r.Position,key,0)
+            fx(r.Position,key,0,nil,viewers)
         end
         return
     end
-    fx(cast.center,key,0,p.UserId)
+    fx(cast.center,key,0,p.UserId,viewers)
     if cast.combat and a.duel and court(r.Position) then
         for q,b in online do
             if p==q or not b.duel then continue end
@@ -242,12 +250,14 @@ end
 local last=os.clock()
 local nextSync=last
 while task.wait(.05) do
+    -- Share lookups only within this non-yielding step. Windups run independently.
+    local viewers={}
     local t=os.clock()
     for p,a in online do
         local r,h=body(p)
         if not r or not court(r.Position) then a.duel=false end
         if not r then a.cast=nil continue end
-        if a.cast then resolve(p,a,r,h,t) else a.qi=math.min(100,a.qi+12*(t-last)) end
+        if a.cast then resolve(p,a,r,h,t,viewers) else a.qi=math.min(100,a.qi+12*(t-last)) end
         if t>=a.nextTick then
             D.produce(a,vault)
             a.nextTick=t+30
@@ -265,7 +275,7 @@ while task.wait(.05) do
         end
         local pos=s.part.Position
         if s.attacking then
-            fx(pos,"Ember",0)
+            fx(pos,"Ember",0,nil,viewers)
             for p in online do
                 local r,h=body(p)
                 if r and (r.Position-pos).Magnitude<=12 then h:TakeDamage(18) end
@@ -279,7 +289,7 @@ while task.wait(.05) do
                 if r and (r.Position-pos).Magnitude<=16 then
                     s.attacking=true
                     s.ready=t+.95
-                    fx(pos,"Ember",.95)
+                    fx(pos,"Ember",.95,nil,viewers)
                     break
                 end
             end
