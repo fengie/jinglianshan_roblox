@@ -176,6 +176,8 @@ def build(rojo):
     starter=ET.SubElement(doc.getroot(),"Item",{"class":"StarterPlayer","referent":"KIT_SP"})
     scripts=ET.SubElement(starter,"Item",{"class":"StarterPlayerScripts","referent":"KIT_SPS"})
     script(scripts,"LocalScript","Check",(HERE/"Check.client.luau").read_text(encoding="utf-8"))
+    server=ET.SubElement(doc.getroot(),"Item",{"class":"ServerScriptService","referent":"KIT_SSS"})
+    script(server,"Script","Peers",(HERE/"Peers.server.luau").read_text(encoding="utf-8"))
     doc.write(OUT/"CheckBench.rbxlx",encoding="utf-8")
 
 if __name__=="__main__":

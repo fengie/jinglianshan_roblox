@@ -4,8 +4,8 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-for source, case in [("Pilgrimage","server"),("Cultivation","valley")]:
-    script = (here.parent / f"src/{source}.server.luau").read_text(encoding="utf8")
+for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers")]:
+    script = (here.parent / f"{source}.server.luau").read_text(encoding="utf8")
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
     assert fixture.count("-- SERVER_SOURCE") == 1
     with tempfile.NamedTemporaryFile("w", dir=here, suffix=".luau", encoding="utf8", delete=False) as f:
