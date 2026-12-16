@@ -1,7 +1,7 @@
 """Courtyard studies. Upright editable parts, local display face toward +Z."""
 from math import pi, sin, cos
 
-NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar".split()
+NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar LatticeWall MoonWindow CourtyardDoor CornerPost TileFence RainAwning HouseFront WatchTower RicePaddy TeaBush PersimmonTree Trellis GrainMill StrawStack SeedCart WindBell".split()
 
 INK, OAK, CEDAR, LACQUER = "242637", "64372d", "b97947", "ac342b"
 BRASS, IVORY, JADE, CELADON = "e5ad54", "fff0cf", "215659", "80bfab"
@@ -519,6 +519,165 @@ def collection(model, part):
         block(f"Bar{i}",x,6.9,z,2.28,.18,.28,OAK,"Wood",a)
         block(f"Silk{i}",1.94*x,5.1,1.94*z,.15,3.58,.82,JADE if i%2 else BLOOM,"Fabric",a)
         block(f"Hem{i}",1.94*x,3.32,1.94*z,.19,.19,.86,BRASS,"Metal",a)
+
+    # Village facades face +Z. Their solid cores are scenery, never door triggers.
+    def posts(tag, x, low, high, z, width=.36):
+        for side in (-1,1):
+            block(f"{tag}{side}",side*x,(low+high)/2,z,width,high-low,width,OAK)
+
+    def lattice(tag, x, y, z, width, height):
+        block(tag+"Paper",x,y,z,width,height,.1,IVORY,"Fabric")
+        for i in range(-2,3):
+            block(f"{tag}Bar{i}",x+width*i/5,y,z+.08,.09,height,.09,JADE)
+        for i in (-1,1):
+            block(f"{tag}Rail{i}",x,y+i*height*.32,z+.09,width,.09,.1,JADE)
+
+    start("LatticeWall",6.8,5.2,.68,ASH,"Slate")
+    posts("Pillar",3.22,0,5.6,.38)
+    lattice("Light",0,3,.38,5.9,3)
+    block("Sill",0,1.45,.48,6,.25,.68,OAK)
+    block("Eave",0,5.37,0,7.65,.4,1.85,JADE,"Slate")
+    block("Ridge",0,5.7,0,7.5,.3,.55,SLATE,"Slate")
+
+    start("MoonWindow",6.4,6,.7,IVORY,"Marble")
+    block("Sky",0,3,.39,3.5,3.5,.1,JADE)
+    for i in range(11):
+        y=(i-5)*.4
+        half=(4.84-y*y)**.5
+        block(f"Pane{i}",0,3+y,.48,2*half,.41,.14,CELADON,"Glass")
+        for side in (-1,1):
+            block(f"Arc{i}_{side}",side*half,3+y,.52,.26,.42,.3,OAK)
+    for side in (-1,1):
+        block(f"ArcCap{side}",0,3+side*2.2,.52,2,.22,.3,OAK)
+    block("Cap",0,6.12,0,7.15,.3,1.5,SLATE,"Slate")
+
+    start("CourtyardDoor",5.6,6.2,.8,LACQUER)
+    posts("Frame",2.84,0,6.6,.3,.52)
+    for i in range(-3,4):
+        block(f"Seam{i}",i*.73,3.1,.41,.06,6.2,.06,OAK)
+        for j in (1,3,5):
+            block(f"Stud{i}_{j}",i*.73,j,.49,.16,.16,.18,BRASS,"Metal")
+    for side in (-1,1):
+        block(f"Pull{side}",side*.4,2.7,.62,.16,.85,.48,INK,"Metal")
+    roof("Door",6.6,7.4)
+
+    start("CornerPost",1.8,1.2,1.8,SLATE,"Slate")
+    block("Column",0,4.1,0,1.04,5.9,1.04,LACQUER)
+    for i,y in enumerate((1.26,1.7,6.48,6.94)):
+        disc(f"Binding{i}",0,y,0,1.31,.22,BRASS)
+    for i in range(3):
+        block(f"Bracket{i}",0,7.19+i*.28,0,2.4+i,.32,.8,JADE,"Wood",i*pi/2)
+
+    start("TileFence",7,1.5,.9,SLATE,"Slate")
+    posts("End",3.31,0,3.55,0,.52)
+    for i in range(-5,6):
+        block(f"Picket{i}",i*.54,2.24,0,.26,1.6,.3,OAK)
+    block("Rail",0,3.05,0,7.3,.3,.6,LACQUER)
+    for i in range(-7,8):
+        block(f"Tile{i}",i*.5,3.37,0,.48,.4,1.55,JADE if i%2 else SLATE,"Slate")
+
+    start("RainAwning",5.5,.42,2.2,SLATE,"Slate")
+    posts("Frame",2.49,.4,5.55,0)
+    block("Beam",0,5.35,0,6.4,.4,.48,CEDAR)
+    for i in range(-4,5):
+        color=IVORY if i%2 else LACQUER
+        block(f"Canvas{i}",i*.78,5.61,0,.78,.19,4.7,color,"Fabric")
+        block(f"Fringe{i}",i*.78,5.24,2.31,.78,.65,.12,color,"Fabric")
+    block("Bench",0,1.46,0,5.2,.32,1.15,CEDAR)
+
+    start("HouseFront",6.4,5.9,3.8,IVORY,"Marble")
+    posts("Corner",3.12,0,6,1.9)
+    block("Door",0,2.2,1.98,2,4.4,.22,OAK)
+    for side in (-1,1):
+        lattice(f"Panel{side}",side*2,3,1.94,1.52,2.3)
+    block("Step",0,.2,2.46,3.4,.4,1.35,ASH,"Slate")
+    roof("House",6,7.9)
+
+    start("WatchTower",4.4,4.7,4.4,SLATE,"Slate")
+    for i in range(5):
+        block(f"Course{i}",0,.55+i*.92,0,4.55,.1,4.55,ASH,"Slate")
+    block("Deck",0,4.94,0,6,.5,6,OAK)
+    for side in (-1,1):
+        posts(f"Pier{side}",2.34,5.15,9,side*2.34,.52)
+        block(f"Guard{side}",0,6,side*2.34,5.6,.3,.3,LACQUER)
+        block(f"Side{side}",side*2.34,6,0,.3,.3,5.6,LACQUER)
+    block("Lamp",0,8.26,0,1,1.5,1,"ffb95b","Neon")
+    roof("Lookout",9,7.6)
+    disc("Finial",0,10.14,0,.62,.78,BRASS)
+
+    start("RicePaddy",6.8,.32,5.8,OAK)
+    block("Pool",0,.33,0,6.3,.14,5.3,CELADON,"Glass")
+    for i in range(-2,3):
+        for j in range(-2,3):
+            block(f"Rice{i}_{j}",i*1.21,.86,j, .27,1+.1*((i+j)%3),.48,MOSS,"Grass",i*j*.51)
+            block(f"Ear{i}_{j}",i*1.21,1.42,j,.48,.22,.26,BRASS,"Grass")
+
+    start("TeaBush",5.8,.64,3.8,OAK)
+    for side in (-1,1):
+        for i in range(-1,2):
+            x,z=i*1.85,side*.9
+            block(f"Stem{i}_{side}",x,1,z,.35,1,.35,CEDAR)
+            block(f"Leaf{i}_{side}",x,1.78,z,2.1,1.25,1.85,JADE,"Grass",i*.22)
+            block(f"Bud{i}_{side}",x,2.53,z,1.64,.48,1.35,MOSS,"Grass",-side*.26)
+
+    start("PersimmonTree",1.3,5.5,1.3,OAK)
+    for i in range(5):
+        a=i*2*pi/5
+        x,z=cos(a),-sin(a)
+        y=3.86+i*.59
+        block(f"Bough{i}",x,y,z,2.64,.42,.45,CEDAR,"Wood",a)
+        block(f"Leaves{i}",2*x,y+.55,2*z,2.42,1.18,2.32,MOSS if i%2 else JADE,"Grass",a)
+        for j in (-1,1):
+            disc(f"Fruit{i}_{j}",2*x+j*.58*z,y-.29,2*z-j*.58*x,.52,.55,"ed7834","SmoothPlastic")
+
+    start("Trellis",6.3,.86,1.7,CEDAR)
+    posts("Stake",2.7,.8,6.48,0)
+    for j in range(4):
+        block(f"Slat{j}",0,1.8+j*1.41,0,6.4,.22,.3,OAK)
+    for i in range(-2,3):
+        block(f"Vine{i}",i,3.45,.19,.14,5.48,.18,MOSS,"Grass")
+        for j in range(3):
+            block(f"Leaf{i}_{j}",i+.21,2.4+j*1.4,.21,.66,.36,.33,JADE,"Grass",.42)
+            block(f"Bloom{i}_{j}",i,2+j*1.4,.42,.42,.45,.42,BLOOM,"Fabric")
+
+    start("GrainMill",3.9,1.35,3.9,SLATE,"Slate")
+    disc("Basin",0,1.62,0,4.16,.56,ASH,"Slate")
+    disc("Stone",0,2.34,0,3.55,.89,SLATE,"Slate")
+    disc("Hopper",0,2.99,0,1.2,.5,CEDAR,"Wood")
+    disc("Grain",0,3.25,0,1,.06,BRASS,"Grass")
+    block("Arm",1.8,2.63,0,3.8,.24,.34,OAK)
+    block("Handle",3.48,3.15,0,.28,1.22,.28,CEDAR)
+    block("Chute",0,1.29,2.4,.86,.22,1.6,CEDAR)
+
+    start("StrawStack",5.4,.3,3.65,OAK)
+    for row in range(3):
+        for i in range(3-row):
+            x,y=(i-(2-row)/2)*1.68,.99+1.38*row
+            block(f"Bale{row}_{i}",x,y,0,1.65,1.39,3.45,"d8a24a","Grass")
+            for side in (-1,1):
+                block(f"Twine{row}_{i}_{side}",x,y,side,1.69,1.41,.1,OAK,"Fabric")
+
+    start("SeedCart",3.48,1.7,3.6,OAK)
+    block("Bed",0,1.87,0,4.4,.36,4.25,CEDAR)
+    for s in (-1,1):
+        block(f"Wheel{s}",s*2,.98,0,.64,1.94,1.94,INK)
+        block(f"Hub{s}",s*2.36,.98,0,.28,.6,.6,BRASS,"Metal")
+        block(f"Shaft{s}",s*1.45,1.8,2.61,.23,.29,2.65,OAK)
+        block(f"Side{s}",s*2,2.53,0,.26,1.12,4.2,LACQUER)
+        for t in (-1,1):
+            disc(f"Sack{s}_{t}",s*.88,2.7,t*.95,1.43,1.38,IVORY,"Fabric")
+            disc(f"Tie{s}_{t}",s*.88,3.47,t*.95,.51,.22,JADE,"Fabric")
+
+    start("WindBell",2.5,.57,2.5,SLATE,"Slate")
+    block("Spine",0,3.91,0,.44,6.75,.44,LACQUER)
+    block("Crossbar",0,7.18,0,6.64,.35,.59,OAK)
+    for i in (-3,-2,-1,1,2,3):
+        x,y=i*.98,4.5+abs(i)*.54
+        block(f"Cord{i}",x,(7.1+y)/2,0,.08,7.1-y,.08,BRASS,"Metal")
+        disc(f"Bell{i}",x,y,0,.64,.62,CELADON,"Glass")
+        disc(f"Lip{i}",x,y-.32,0,.74,.12,BRASS)
+        block(f"Paper{i}",x,y-1.12,0,.41,1.6,.08,BLOOM if i%2 else IVORY,"Fabric",i*.43)
+    disc("Crest",0,7.64,0,.76,.62,BRASS)
 
     assert set(result) == set(NAMES)
     return result

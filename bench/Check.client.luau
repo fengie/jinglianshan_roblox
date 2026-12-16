@@ -7,9 +7,9 @@ local function check(model, on)
     assert(part.Glow.Enabled == on)
     assert(part.Material == (if on then Enum.Material.Neon else Enum.Material.Fabric))
 end
-local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar"
+local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar LatticeWall MoonWindow CourtyardDoor CornerPost TileFence RainAwning HouseFront WatchTower RicePaddy TeaBush PersimmonTree Trellis GrainMill StrawStack SeedCart WindBell"
 local names = string.split(courtyard, " ")
-local groups = {"Market","Garden","Craft","River","Road","Shrine"}
+local groups = {"Market","Garden","Craft","River","Road","Shrine","Village","Farm"}
 local function run()
     assert(#names == #groups*8, "Gallery groups")
     for _,key in names do
@@ -292,7 +292,7 @@ control(4,"Back",function()
     browse.Visible = true
     label.Visible = true
 end)
--- Reserve 100 px for the model. On short screens put the controls beside it.
+-- Put controls beside the model on short screens. Wrap tabs below 48 px per group.
 title.TextScaled = true
 local titleLimit = Instance.new("UITextSizeConstraint",title)
 titleLimit.MaxTextSize = 16
@@ -300,17 +300,24 @@ local function layoutChoices()
     local size = panel.AbsoluteSize
     local wide = size.X >= 600 and size.Y < 420
     local split = size.X >= 420 and size.Y < (if wide then 304 else 352)
-    local rail = if split then math.clamp(math.floor(size.X/2),300,420) else 0
+    local rail = if split then math.clamp(size.X-120,300,384) else 0
     local columns = if wide and not split then 8 else 4
-    local bottom = if columns == 8 then 152 else 200
-    local caption = if split then 0 else bottom
+    local twoRows = (if split then rail else size.X) < 384
+    local extra = if twoRows then 48 else 0
+    local bottom = (if columns == 8 then 152 else 200) + extra
+    -- Five rows at 44 px with 2 px gutters leave room for a one-line caption.
+    local tight = twoRows and not split and size.Y < 400
+    local caption = if tight then 228 elseif split then 0 else bottom
+    local line = if tight then 20 else 48
     title.Position = UDim2.new(.5,-rail/2,1,-caption)
-    title.Size = UDim2.new(1,-rail,0,48)
-    view.Size = UDim2.new(1,-rail,1,-caption-52)
+    title.Size = UDim2.new(1,-rail,0,line)
+    view.Size = UDim2.new(1,-rail,1,-caption-line-4)
     local function place(items, count, offset, gap)
         for slot,item in items do
             local x = ((slot-1)%count+.5)/count
             local y = -offset+48*math.floor((slot-1)/count)
+            if tight then y = (y+8)/48*46 end
+            if split and twoRows then y += 4 end
             if split then
                 item.Position = UDim2.new(1,(x-1)*rail,1,y)
                 item.Size = UDim2.new(0,rail/count-gap,0,44)
@@ -321,7 +328,7 @@ local function layoutChoices()
         end
     end
     place(choices,columns,bottom-48,6)
-    place(tabs,#groups,56,4)
+    place(tabs,if twoRows then 4 else #groups,56+extra,4)
     place(controls,4,8,8)
 end
 panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutChoices)
