@@ -69,6 +69,7 @@ water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.W
 -- A client can only move itself to a fixed workshop landing.
 local visit = game.ReplicatedStorage.VisitCourt
 local moved = setmetatable({}, {__mode="k"})
+game:GetService("Players").PlayerRemoving:Connect(function(player) moved[player]=nil end)
 visit.OnServerEvent:Connect(function(player, destination)
     if destination ~= nil and destination ~= "Lake" then return end
     local avatar = player.Character
@@ -85,3 +86,22 @@ visit.OnServerEvent:Connect(function(player, destination)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
 end)
+
+-- Studio sample
+local run = game:GetService("RunService")
+if run:IsStudio() then
+    local stats = game:GetService("Stats")
+    local roster = game:GetService("Players")
+    local elapsed, samples, slow, peak = 0, 0, 0, 0
+    run.Heartbeat:Connect(function(dt)
+        elapsed += dt
+        samples += 1
+        peak = math.max(peak,dt)
+        if dt > .05 then slow += 1 end
+        if elapsed < 30 then return end
+        print(string.format("Kit server %.1fs players=%d steps=%d over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f sendKbps=%.1f",
+            elapsed,#roster:GetPlayers(),samples,slow,peak*1000,stats.InstanceCount,
+            gcinfo(),stats:GetTotalMemoryUsageMb(),stats.DataSendKbps))
+        elapsed, samples, slow, peak = 0, 0, 0, 0
+    end)
+end

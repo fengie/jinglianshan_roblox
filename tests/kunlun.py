@@ -207,6 +207,10 @@ def check(folder):
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
     assert (folder/files[0]).stat().st_size <= 4*1024*1024
+    # Count all packaged objects, including offstage and storage content.
+    instances = sum(1 for _ in doc.iter("Item"))
+    print("Workshop instances",instances,"of 4600")
+    assert instances <= 4600, "Review the full workshop cost before adding more instances"
     check_lake(doc)
     check_river(doc)
     check_light(doc)

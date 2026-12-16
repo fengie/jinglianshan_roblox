@@ -1,6 +1,6 @@
 local D=require("../src/Dao")
 local function signal()
-    return {Connect=function(self,fn) self.fire=fn end}
+    return {Connect=function(self,fn) self.fire=fn return {Disconnect=function() self.fire=nil end} end}
 end
 local players={PlayerAdded=signal(),PlayerRemoving=signal(),GetPlayers=function() return {} end}
 local pulse={OnServerEvent=signal(),FireClient=function(_,p,key,...) p[key]={...} end}
@@ -28,10 +28,12 @@ end
 zone.Wisp0.Position=V(54,3,-39)
 zone.Market.Position=V(61,3,-7)
 local workspace={Valley=zone}
+local clock=os.clock
 local now=0
 local os={clock=function() return now end}
 local task={wait=coroutine.yield}
 local require=function(m) return m end
+local inspect
 local loop=coroutine.create(function()
 -- SERVER_SOURCE
 end)
@@ -85,3 +87,72 @@ tick(7)
 assert(h.Health==87)
 players.PlayerRemoving.fire(p)
 print("Actual server callbacks under doubles: spirit, reward, exchange distance, consent and court exit passed")
+
+local online,offline,order,bindings,vault,token=inspect()
+local leave=players.PlayerRemoving.fire
+assert(not p.CharacterAdded.fire and not offline[1].cast and not offline[1].host)
+local first=offline[1]
+local oldToken=token(first)
+local oldVersion=first.quote
+local returned=join(1)
+assert(online[returned]==first and first.coins==2 and #order==0)
+leave(returned)
+leave(q)
+local function count(t)
+    local n=0
+    for _ in t do n+=1 end
+    return n
+end
+-- Test the live callbacks at multiple occupancies, then remove every participant.
+for _,size in {1,16,64,128} do
+    local start=clock()
+    for wave=1,32 do
+        local batch={}
+        for i=1,size do
+            local guest=join(size*100000+wave*1000+i)
+            table.insert(batch,guest)
+            send(guest,"Petal")
+            assert(online[guest].cast)
+        end
+        assert(count(online)==size and count(bindings)==size)
+        tick(now+.7)
+        tick(now+.4)
+        for _,guest in batch do
+            local state=online[guest]
+            assert(guest.Stats and not state.cast and not state.host)
+            send(guest,"Lotus")
+            assert(state.cast)
+            leave(guest)
+            assert(not guest.CharacterAdded.fire and not state.cast and not state.host)
+        end
+        assert(not next(online) and not next(bindings))
+        assert(#order<=256 and count(offline)==#order)
+    end
+    print("Churn",size,"concurrent doubles x 32 waves",math.round((clock()-start)*1000),"ms")
+end
+local silver=vault.coins
+for _,state in offline do silver+=state.coins end
+assert(#order==256 and not offline[1] and silver==1200)
+local fresh,shopRoot=join(1)
+online[fresh].quote=oldVersion
+assert(online[fresh].coins==0 and token(online[fresh])~=oldToken)
+shopRoot.Position=zone.Market.Position
+local buyer,buyerRoot=join(2)
+buyerRoot.Position=zone.Market.Position
+local seller=online[fresh]
+seller.ore=1
+seller.quote=oldVersion-1
+online[buyer].coins=5
+vault.coins-=5
+send(fresh,"List",3)
+send(buyer,"Buy",1,oldToken)
+assert(seller.stock==1 and online[buyer].coins==5)
+tick(now+.1)
+send(buyer,"Shop")
+local offer=buyer.Market[1][1]
+tick(now+.1)
+send(buyer,"Buy",offer[2],offer[4])
+assert(seller.stock==0 and seller.coins==3 and online[buyer].ore==1)
+leave(buyer)
+leave(fresh)
+print("Bounded reconnect cache, escrow, quote isolation and teardown passed")

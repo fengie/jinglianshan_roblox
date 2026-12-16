@@ -1,7 +1,7 @@
 local Players = game:GetService("Players")
 local Trial = require(game.ReplicatedStorage.Trial)
 local anchors = workspace:WaitForChild("Stations")
-local states, last = {}, {}
+local states, last, bindings = {}, {}, {}
 
 local function move(player, character)
     local state = states[player]
@@ -23,13 +23,14 @@ local function join(player)
         end
         move(player, character)
     end
-    player.CharacterAdded:Connect(loaded)
+    bindings[player] = player.CharacterAdded:Connect(loaded)
     if player.Character then task.spawn(loaded, player.Character) end
 end
 Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do join(player) end
 Players.PlayerRemoving:Connect(function(player)
-    states[player], last[player] = nil, nil
+    if bindings[player] then bindings[player]:Disconnect() end
+    states[player], last[player], bindings[player] = nil, nil, nil
 end)
 
 for name, info in Trial.prompts do

@@ -404,9 +404,15 @@ refresh = function()
     peaks.Text = if ward.Visible then "G  Return" else "G  Sect"
     ward.Text = if formation.Parent == court then "F  Hide array" else "F  Show array"
 end
+local observers = {}
+local function unbind()
+    for _,connection in observers do connection:Disconnect() end
+    table.clear(observers)
+end
 local function bind(avatar)
-    avatar:GetAttributeChangedSignal("AtLake"):Connect(enterLake)
-    avatar:GetAttributeChangedSignal("InCourt"):Connect(refresh)
+    unbind()
+    observers[1] = avatar:GetAttributeChangedSignal("AtLake"):Connect(enterLake)
+    observers[2] = avatar:GetAttributeChangedSignal("InCourt"):Connect(refresh)
     enterLake()
 end
 player.CharacterAdded:Connect(bind)
@@ -415,8 +421,40 @@ input.InputBegan:Connect(function(key, handled)
     if not handled then selectView(key.KeyCode) end
 end)
 player.CharacterRemoving:Connect(function()
+    unbind()
     stopWalk()
     restore()
     stopRipples()
     if effects then effects:Destroy() effects = nil end
 end)
+
+-- Studio sample
+local run = game:GetService("RunService")
+if run:IsStudio() then
+    local stats = game:GetService("Stats")
+    -- Half-millisecond bins. Report the true peak separately for long stalls.
+    local bins = table.create(500,0)
+    local elapsed, frames, slow, peak = 0, 0, 0, 0
+    local function percentile(fraction)
+        local target = math.ceil(frames*fraction)
+        for i,n in bins do
+            target -= n
+            if target <= 0 then return i/2 end
+        end
+        error("Missing frame samples")
+    end
+    run.PreRender:Connect(function(dt)
+        local bin = math.clamp(math.ceil(dt*2000),1,#bins)
+        bins[bin] += 1
+        elapsed += dt
+        frames += 1
+        peak = math.max(peak,dt)
+        if dt > .05 then slow += 1 end
+        if elapsed < 30 then return end
+        print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
+            elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
+            stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
+        for i=1,#bins do bins[i]=0 end
+        elapsed, frames, slow, peak = 0, 0, 0, 0
+    end)
+end
