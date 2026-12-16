@@ -6,7 +6,11 @@ Open the downloaded place in [Roblox Studio](https://create.roblox.com/docs/stud
 
 One flame buys a swift ascent, or enough light to cross the ridge. Listen for what the mountain has to say at the summit. Each player chooses independently. A fall returns you to the last checkpoint. Return at the summit to try the other route. Leaving ends the session. No purchases, saves or external assets.
 
-This is an original Studio prototype. The download is an editable local place. No Roblox experience has been published. [Playtest checklist](PLAYTEST.md)
+This is an original Studio prototype. The download is an editable local place. The game has no public Roblox launch. [Playtest checklist](PLAYTEST.md)
+
+## Component lab
+
+[Press Play to run checks](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/CheckBench.rbxlx) · [Script-free map](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/AssetBench.rbxlx) · [Editable models](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Models.zip) · [Assembly and playtesting](bench/README.md)
 
 ## East bank · cultivation RPG
 
