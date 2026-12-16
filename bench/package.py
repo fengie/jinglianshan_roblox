@@ -7,6 +7,7 @@ from zipfile import ZipFile, ZipInfo
 from kit import standalone_tree
 from courtyard import NAMES
 from studio_cells import check_cell
+from studio_terraces import check_terraces, cell_center
 
 out = Path("dist")
 here = Path(__file__).resolve().parent
@@ -69,14 +70,18 @@ if scripts(lab) != [module, check, peers] or len(lab.findall("Item[@class='Serve
 assert all(s[2] not in (module[2], check[2], peers[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
 workspace = "Item[@class='Workspace']"
 scene = static.find(workspace)
-assert ET.tostring(scene) == ET.tostring(lab.find(workspace))
+if ET.tostring(scene) != ET.tostring(lab.find(workspace)):
+    raise SystemExit("AssetBench.rbxlx and CheckBench.rbxlx disagree. Rebuild with bench/kit.py.")
+try:
+    check_terraces(scene, len(NAMES))
+except ValueError as error:
+    raise SystemExit(f"AssetBench.rbxlx and CheckBench.rbxlx. {error}. Rebuild with bench/kit.py.") from error
 expected = {}
 for key in names:
     placed = child(scene, key)
     model(placed)
     if key in NAMES:
-        i = NAMES.index(key)
-        check_cell(placed, ((32+40*(i//16)+i%4*10)*(-1 if i%16<8 else 1),0,5 if i%8<4 else 19))
+        check_cell(placed, cell_center(NAMES.index(key)))
         try:
             check_cell(ET.parse(out/(key+".rbxmx")).find("Item"), (0,0,0))
         except ValueError as error:
