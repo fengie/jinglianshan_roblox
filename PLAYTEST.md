@@ -101,5 +101,13 @@ Any interrupted run is incomplete. Stop Play before retrying. A slow server
 may miss the 1.5 second check. Inspect the destination before blaming cleanup.
 This checks one client's local effects. Keep the longer server test above.
 
+For an idle control start fresh with the same build, graphics, occupancy,
+camera and warmup. Press U at spawn instead of Y. The client stays at spawn
+through the same 48 waits and nine samples. Confirm both runs show the
+expected avatars and textures. Discard both if occupancy changes or either
+run loses focus. Compare first-to-last cycle minima within each run before
+comparing the two changes. If both climb, repeat in reverse order before
+attributing growth to visits. Keep each complete 11-line block separate.
+
 Stop Play to reset. For rollback reopen the preceding workshop and game release.
 Record aggregate outcomes only. Never attach raw logs or player identifiers.

@@ -485,8 +485,15 @@ if run:IsStudio() then
 
     -- Optional Studio exercise. Never retry an unconfirmed server move.
     local testing = false
-    local function exercise(avatar)
+    local players = game:GetService("Players")
+    local changes = 0
+    local function changed() changes += 1 end
+    players.PlayerAdded:Connect(changed)
+    players.PlayerRemoving:Connect(changed)
+    local function exercise(avatar, idle, label)
+        local occupancy = changes
         local function check(here)
+            assert(changes == occupancy, "Players changed")
             assert(player.Character == avatar and not avatar:GetAttribute("InCourt") and not view and not walking)
             assert(inLake() == here and atLake == here)
             local folder = workspace:FindFirstChild("LakeActivity")
@@ -503,38 +510,40 @@ if run:IsStudio() then
             end
         end
         check(false)
-        print("Lake recovery started")
+        print(label .. " started")
         for cycle = 1,3 do
             for _ = 1,8 do
                 for _,here in {true,false} do
-                    check(not here)
-                    selectView(Enum.KeyCode.K)
+                    check(not idle and not here)
+                    if not idle then selectView(Enum.KeyCode.K) end
                     task.wait(1.5)
-                    check(here)
+                    check(not idle and here)
                 end
             end
             task.wait(60)
             for point = 1,3 do
                 if point > 1 then task.wait(5) end
                 check(false)
-                print(string.format("Lake recovery cycle=%d point=%d instances=%d heapKB=%.0f processMB=%.1f",
-                    cycle,point,stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
+                print(string.format("%s cycle=%d point=%d instances=%d heapKB=%.0f processMB=%.1f",
+                    label,cycle,point,stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
             end
         end
     end
     input.InputBegan:Connect(function(key,handled)
         if focused == nil then focused = true end
-        if not focused or handled or key.KeyCode ~= Enum.KeyCode.Y or testing or not player.Character then return end
+        local idle = key.KeyCode == Enum.KeyCode.U
+        if not focused or handled or (not idle and key.KeyCode ~= Enum.KeyCode.Y) or testing or not player.Character then return end
+        local label = if idle then "Lake idle" else "Lake recovery"
         testing = true
         local before = losses
-        local ok,reason = pcall(exercise,player.Character)
+        local ok,reason = pcall(exercise,player.Character,idle,label)
         testing = false
         if not ok then
-            warn("Lake recovery interrupted. Check location and reset before retrying.",reason)
+            warn(label .. " interrupted. Check location and reset before retrying.",reason)
         elseif losses ~= before then
-            warn("Lake recovery interrupted. Focus changed during the run. Restart Play and repeat.")
+            warn(label .. " interrupted. Focus changed during the run. Restart Play and repeat.")
         else
-            print("Lake recovery complete")
+            print(label .. " complete")
         end
     end)
 end
