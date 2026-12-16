@@ -5,11 +5,12 @@ end
 local studio=false
 local run={Heartbeat=signal(),PreRender=signal(),IsStudio=function() return studio end}
 local services={RunService=run,Stats={InstanceCount=99,DataSendKbps=17,
-    GetTotalMemoryUsageMb=function() return 128 end},Players={GetPlayers=function() return {1,2} end}}
+    GetTotalMemoryUsageMb=function() return 128 end},Players={GetPlayers=function() return {1,2} end,
+        PlayerAdded=signal(),PlayerRemoving=signal()}}
 local game={GetService=function(_,name) return services[name] end}
 local count,report=0,nil
 local input = {InputBegan=signal(),WindowFocused=signal(),WindowFocusReleased=signal()}
-local Enum = {KeyCode={K="K",Y="Y"}}
+local Enum = {KeyCode={K="K",Y="Y",U="U"}}
 local player = {Character={GetAttribute=function() return false end}}
 local effects,rippleConnection,atLake = nil,nil,false
 local motions = {}
@@ -32,7 +33,13 @@ local function selectView(key)
         if fail~="motion" then table.clear(motions) end
     end
 end
-local task = {wait=function()
+local elapsed, samples = 0, {}
+local task = {wait=function(seconds)
+    elapsed+=seconds
+    if fail=="departure" and seconds==60 then
+        services.Players.PlayerRemoving.fire()
+        services.Players.PlayerAdded.fire()
+    end
     if fail=="focus" then
         input.WindowFocusReleased.fire()
         input.WindowFocused.fire()
@@ -40,9 +47,13 @@ local task = {wait=function()
     end
     -- Starting a second exercise while one is active must do nothing.
     input.InputBegan.fire({KeyCode="Y"},false)
+    input.InputBegan.fire({KeyCode="U"},false)
 end}
 local function start()
-    local print=function(line) report=line count+=1 end
+    local print=function(line)
+        report=line count+=1
+        if line:find("^Lake .* cycle=") then table.insert(samples,elapsed) end
+    end
     -- SAMPLE
 end
 start()
@@ -113,7 +124,24 @@ if run.PreRender.fire then
     assert(warnings==4 and count==10 and calls==48 and not atLake and not effects)
     fail=nil
     calls,count=0,0
+    elapsed,samples=0,{}
     fire({KeyCode="Y"},false)
     assert(report=="Lake recovery complete" and count==11 and warnings==4 and calls==48)
+    assert(elapsed==282 and #samples==9)
+    local active=table.clone(samples)
+    fail="departure"
+    fire({KeyCode="U"},false)
+    assert(warnings==5 and report=="Lake idle started")
+    fail="focus"
+    calls,count=0,0
+    fire({KeyCode="U"},false)
+    assert(warnings==6 and count==10 and calls==0)
+    fail=nil
+    elapsed,samples,count=0,{},0
+    fire({KeyCode="U"},false)
+    assert(report=="Lake idle complete" and count==11 and warnings==6 and calls==0)
+    assert(elapsed==282 and #samples==9)
+    for i,t in active do assert(samples[i]==t) end
+    print("Idle and active schedules matched at nine samples, departure and focus loss rejected")
     print("24 round trips, interrupted requests, retained motion and callback rejection, restart passed")
 end
