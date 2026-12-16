@@ -21,6 +21,10 @@ inventory = client[client.index("local courtyard ="):client.index("local functio
 handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
+    fit = Path(directory) / "snap.luau"
+    source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
+    fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fit)],check=True)
     case_path = Path(directory) / "gallery.luau"
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)

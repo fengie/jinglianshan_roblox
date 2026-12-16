@@ -8,6 +8,12 @@ One flame buys a swift ascent, or enough light to cross the ridge. Listen for wh
 
 This is an original Studio prototype. The download is an editable local place. The game has no public Roblox launch. [Playtest checklist](PLAYTEST.md)
 
+## Kunlun construction kit
+
+[Workshop](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunKit.rbxlx) · [29 pieces](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunPieces.zip) · [Grid, assembly tool and seeded patches](bench/CONSTRUCTION.md)
+
+Press Play and hold Swap assembly at spawn. Stop to return to the editable kit.
+
 ## Component lab
 
 The [courtyard kit](bench/README.md#courtyard-kit) adds 64 editable market, garden, craft, riverside, road, shrine, village and farm props to the seven bridge, lighting and landscape models. The main game stays separate.

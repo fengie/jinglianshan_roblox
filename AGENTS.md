@@ -2,4 +2,6 @@ This public repo owns an original Roblox Studio prototype. Keep source material,
 
 Read README.md, PLAYTEST.md and the reviewed pins in .heaven. Use research-preflight.mjs at the subscribed Toolbox revision for tools and findings. Check the live source and current work before edits. Report missing access. Reuse the game development parent's playtest contract. Return sanitized gameplay findings to that parent and cross-product gaps through the existing shared feedback route.
 
+For world design, consult the authorized game development parent’s research/setting.md before making setting claims. Keep private references in the parent. If unavailable, mark design studies provisional.
+
 Run both routes and test invalid ordering. Verify the actual release from a fresh download. Keep the server authoritative, test return after a fall and compare two clients in Studio. Separate compiler, package, Studio and player feedback evidence. A clean build alone cannot show how a game feels.
