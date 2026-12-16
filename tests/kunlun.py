@@ -54,8 +54,22 @@ def check_light(doc):
     assert 1 <= float(mist.findtext("Properties/float[@name='Haze']")) <= 2.5
     grade = light.find("Item[@class='ColorCorrectionEffect']")
     assert name(grade) == "RicePaper" and grade.findtext("Properties/bool[@name='Enabled']") == "true"
+    cloud, = doc.findall(".//Item[@class='Clouds']")
+    assert cloud in doc.findall("./Item[@class='Workspace']/Item[@class='Terrain']/Item")
+    assert name(cloud) == "HighCloud" and cloud.findtext("Properties/bool[@name='Enabled']") == "true"
+    for key,cap in (("CloudPass",130),("Festival",75)):
+        folder, = [i for i in doc.findall("./Item[@class='ServerStorage']/Item") if name(i)==key]
+        pieces = folder.findall("Item")
+        assert 0 < len(pieces) <= cap
+        for piece in pieces:
+            assert piece.get("class") in ("Part","WedgePart")
+            props = piece.find("Properties")
+            assert props.findtext("bool[@name='Anchored']") == "true"
+            for flag in ("CanCollide","CanTouch","CanQuery","CastShadow"):
+                assert props.findtext(f"bool[@name='{flag}']") == "false"
+        print(key,len(pieces),"static pieces")
     assert not any(i.get("class") in {"ParticleEmitter", "Beam", "SunRaysEffect", "DepthOfFieldEffect",
-                                       "BloomEffect", "BlurEffect", "Clouds"} for i in doc.iter("Item"))
+                                       "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
 def check(folder):

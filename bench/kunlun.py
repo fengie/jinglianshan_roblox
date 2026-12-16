@@ -9,6 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
+from clouds import landscape, festival
 from morning import morning
 from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
 
@@ -176,6 +177,8 @@ def build(rojo, seed):
     out.mkdir(exist_ok=True)
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
+    terrain = w["Terrain"] = node("Terrain")
+    terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("fff3e3"))
     rack = w["Kit"] = node("Folder")
     for i,(key,m) in enumerate(models.items()):
         x,z = (i%5-2)*64,-64*(i//5)
@@ -192,7 +195,8 @@ def build(rojo, seed):
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
-            "ServerStorage":{"$className":"ServerStorage","Snap":{"$path":"../bench/Snap.luau"}},
+            "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
+                             "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
     project = out/"kunlun.project.json"
     project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
