@@ -20,7 +20,7 @@ local Vector3 = {zero=vector.zero}
 local CFrame = {new=vector.create}
 for i, name in {"Take","Fork","Spend","Carry","Pines","Falls","Summit","Bell","Return"} do
     local p = vector.create(i*30,0,0)
-    anchors[name] = {Position=p, CFrame=setmetatable({}, {__mul=function(_, offset) return p+offset end})}
+    anchors[name] = {Position=p, CFrame=setmetatable({}, {__mul=function(_, offset) return {Position=p+offset} end})}
 end
 local prompts = {}
 local Instance = {new=function(kind)
@@ -47,7 +47,7 @@ local function join()
     local character = {
         FindFirstChild=function() return root end, WaitForChild=function() return root end,
         FindFirstChildOfClass=function() return {Health=100} end,
-        PivotTo=function(_, position) root.Position=position end,
+        PivotTo=function(_, position) root.Position=position.Position end,
     }
     local player = {CharacterAdded=signal(), Character=character, root=root,
         SetAttribute=function(self,key,value) self[key]=value end}
@@ -67,10 +67,23 @@ local function act(player, name, expected, remote, rapid)
     error("No prompt " .. name)
 end
 local function at(player, name)
-    assert(player.root.Position==anchors[name].Position+vector.create(0,4,3), name)
+    local delta=player.root.Position-anchors[name].Position
+    assert(delta.Y==4 and delta.Magnitude<10, name)
+    assert(player.root.AssemblyLinearVelocity==vector.zero)
+end
+local function apart(a,b)
+    local d=a.root.Position-b.root.Position
+    assert(d.X*d.X+d.Z*d.Z>=25,"stacked arrivals")
 end
 local a,b = join(),join()
 at(a,"Take")
+at(b,"Take")
+apart(a,b)
+local first=a.root.Position
+a.root.Position=first-vector.create(0,4,0)
+b.CharacterAdded.fire(b.Character)
+apart(a,b)
+assert(a.root.Position==first-vector.create(0,4,0))
 act(a,"Take","fork")
 act(a,"Carry","fork",false,true)
 a.root.Position=anchors.Take.Position
@@ -97,7 +110,22 @@ at(a,"Falls")
 act(a,"Bell","bloom")
 act(a,"Return","shore")
 at(a,"Take")
+apart(a,b)
+a.root.Position=vector.create(0,-20,0)
+tick()
+apart(a,b)
 players.PlayerRemoving.fire(b)
 assert(not b.CharacterAdded.fire)
 act(b,"Take","shore")
 print("Offline server callbacks passed: two players, range, rate, fall, reset, endings and exit")
+
+players.PlayerRemoving.fire(a)
+local group={}
+for i=1,16 do
+    local guest=join()
+    if i==1 then assert(guest.root.Position==first) end
+    for _,other in group do apart(guest,other) end
+    table.insert(group,guest)
+end
+for _,guest in group do players.PlayerRemoving.fire(guest) end
+print("Shared court arrival, settled reset, fall, return and vacancy reuse passed")

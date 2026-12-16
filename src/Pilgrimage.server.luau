@@ -3,11 +3,41 @@ local Trial = require(game.ReplicatedStorage.Trial)
 local anchors = workspace:WaitForChild("Stations")
 local states, last, bindings = {}, {}, {}
 
+-- Check occupancy only on arrival. Keep the first pair in prompt range.
+-- Rows are court-relative because the summit anchor sits six studs forward.
+local function arrival(player, checkpoint)
+    local part = anchors[checkpoint]
+    local occupied = {}
+    for other in states do
+        local c = other ~= player and other.Character
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if root and (root.Position - part.Position).Magnitude < 32 then
+            table.insert(occupied, root.Position)
+        end
+    end
+    local best, clearance = nil, -1
+    local summit = checkpoint == "Summit"
+    for _, z in {4, 9, -4, -9} do
+        for _, x in {-3, 3, -8, 8} do
+            -- Keep clear of the return lantern.
+            if summit and x == 8 and z == 4 then continue end
+            local target = part.CFrame * CFrame.new(x, 4, z - (summit and 6 or 0))
+            local nearest = math.huge
+            for _, position in occupied do
+                local delta = target.Position - position
+                nearest = math.min(nearest, delta.X^2 + delta.Z^2)
+            end
+            if nearest >= 25 then return target end
+            if nearest > clearance then best, clearance = target, nearest end
+        end
+    end
+    return best
+end
+
 local function move(player, character)
     local state = states[player]
     if not state or character ~= player.Character then return end
-    local part = anchors[Trial.checkpoints[state]]
-    character:PivotTo(part.CFrame * CFrame.new(0, 4, 3))
+    character:PivotTo(arrival(player, Trial.checkpoints[state]))
     local root = character:FindFirstChild("HumanoidRootPart")
     if root then root.AssemblyLinearVelocity = Vector3.zero end
 end
