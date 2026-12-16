@@ -93,6 +93,38 @@ for _,size in {{X=640,Y=310},{X=300,Y=480}} do
     assert((buttons.Choice1.Position[4]==-104)==(size.X==640))
     assert(preview.Name=="StonePagoda" and live==1)
 end
+-- Exercise the actual bounds across switches in both directions.
+local trials = 0
+for _,width in {520,420,460,599,600,640,800,1024,300,375} do
+    for _,height in {240,280,303,304,351,352,419,420,540} do
+        if width < 420 and height < 352 then continue end
+        panel.AbsoluteSize = {X=width,Y=height}
+        resize()
+        local function pixels(pair)
+            return pair[1]*width+pair[2], pair[3]*height+pair[4]
+        end
+        local vw,vh = pixels(view.Size)
+        assert(vw>=110 and vh>=100, string.format("%dx%d preview %dx%d",width,height,vw,vh))
+        local boxes = {{0,4,vw,4+vh}}
+        local function check(b,minWidth,minHeight)
+            local x,y = pixels(b.Position)
+            local w,h = pixels(b.Size)
+            local left,top,right = x-w/2,y-h,x+w/2
+            assert(w>=minWidth and h>=minHeight and left>=0 and top>=0 and right<=width and y<=height)
+            for _,box in boxes do
+                assert(right<=box[1] or y<=box[2] or left>=box[3] or top>=box[4])
+            end
+            table.insert(boxes,{left,top,right,y})
+        end
+        check(title,110,48)
+        for _,b in buttons do
+            if b.Parent == panel then check(b,44,44) end
+        end
+        assert(#boxes==20 and preview.Name=="StonePagoda" and live==1)
+        trials += 1
+    end
+end
+print("Gallery layouts",trials)
 actions.Market()
 actions.Prev()
 assert(preview.Name == "RibbonPillar")
