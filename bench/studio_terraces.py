@@ -8,11 +8,11 @@ def cell_center(index):
 
 
 def check_terraces(workspace, count):
-    if count not in (16, 32, 48):
+    if count not in (16, 32, 48, 64):
         raise ValueError("Review courtyard layout")
     for ring in range(count // 16):
         for side in (-1, 1):
-            name = ("", "Outer", "Far")[ring] + f"Terrace{side}"
+            name = ("", "Outer", "Far", "Village")[ring] + f"Terrace{side}"
             parts = [p for p in workspace.findall("Item")
                      if p.findtext("Properties/string[@name='Name']") == name]
             if len(parts) != 1 or parts[0].get("class") != "Part":
