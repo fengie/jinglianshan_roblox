@@ -72,6 +72,17 @@ The Luau heap fluctuates with collection. A single increase does not establish a
    raising capacity. Studio probes are off there. Include crowded activity and dispersed
    exploration. Keep the last proven cap if any tier fails or has no measurements.
 
+Before comparing performance, start Server & Clients with two players.
+Check both cameras after physics settles. Each avatar should stand on the
+floor, at least five studs apart horizontally, with the full swap key visible
+above the travel controls. Keep one at spawn and use K twice on the other.
+Repeat with M and after reset. Check the idle avatar stayed put. Try both
+at the same destination, then disconnect one and check the remaining player
+can still return. Twelve candidate spots are a spacing aid, not a capacity
+claim. When all are occupied the server takes the spot with most clearance.
+Record which window has focus. Background Studio clients can run at a
+different cadence. Never use the inactive window to classify the device.
+
 For a shorter Studio-only cleanup test, stand at the workshop spawn after
 warmup and press Y once in Play. Leave controls alone for about five minutes.
 Each of three cycles visits and leaves the lake eight times through K, then

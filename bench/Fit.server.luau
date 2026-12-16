@@ -66,10 +66,64 @@ water.WaterWaveSize = .09
 water.WaterWaveSpeed = 5
 water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.Water)
 
+-- Workshop arrivals. Use floor distance so a player on another's head counts as occupied.
+local players = game:GetService("Players")
+local start = CFrame.new(0,4,96)
+local function land(player, avatar, center)
+    local occupied = {}
+    for _, other in players:GetPlayers() do
+        local c = other ~= player and other.Character
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if root then table.insert(occupied,root.Position) end
+    end
+    local best, clearance = center, -1
+    for _, z in {0,6,-6} do
+        for _, x in {-3,3,-9,9} do
+            local target = center * CFrame.new(x,0,z)
+            local nearest = math.huge
+            for _, pos in occupied do
+                local delta = target.Position - pos
+                nearest = math.min(nearest,delta.X^2 + delta.Z^2)
+            end
+            if nearest > clearance then best, clearance = target, nearest end
+            if clearance >= 25 then break end
+        end
+        if clearance >= 25 then break end
+    end
+    avatar:PivotTo(best)
+    avatar.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+end
+
+local bindings = {}
+local function join(player)
+    if bindings[player] then return end
+    local function spawnAtGate(avatar)
+        if not avatar:WaitForChild("HumanoidRootPart",12) then return end
+        local deadline = os.clock()+12
+        while not avatar:IsDescendantOf(workspace) do
+            if not bindings[player] or player.Character ~= avatar or os.clock() >= deadline then return end
+            task.wait()
+        end
+        task.wait() -- The engine can place both characters on Start after CharacterAdded.
+        if bindings[player] and player.Character == avatar and avatar:IsDescendantOf(workspace)
+            and avatar:FindFirstChild("HumanoidRootPart") and not avatar:GetAttribute("AtLake")
+            and not avatar:GetAttribute("InCourt") then
+            land(player,avatar,start)
+        end
+    end
+    bindings[player] = player.CharacterAdded:Connect(spawnAtGate)
+    if player.Character then task.spawn(spawnAtGate,player.Character) end
+end
+players.PlayerAdded:Connect(join)
+for _, player in players:GetPlayers() do join(player) end
+
 -- A client can only move itself to a fixed workshop landing.
 local visit = game.ReplicatedStorage.VisitCourt
 local moved = setmetatable({}, {__mode="k"})
-game:GetService("Players").PlayerRemoving:Connect(function(player) moved[player]=nil end)
+players.PlayerRemoving:Connect(function(player)
+    if bindings[player] then bindings[player]:Disconnect() end
+    bindings[player], moved[player] = nil, nil
+end)
 visit.OnServerEvent:Connect(function(player, destination)
     if destination ~= nil and destination ~= "Lake" then return end
     local avatar = player.Character
@@ -81,8 +135,7 @@ visit.OnServerEvent:Connect(function(player, destination)
     moved[player] = now
     local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
     local visiting = destination == nil and not avatar:GetAttribute("InCourt")
-    root.AssemblyLinearVelocity = Vector3.zero
-    avatar:PivotTo(if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else CFrame.new(0,4,96))
+    land(player,avatar,if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
 end)
