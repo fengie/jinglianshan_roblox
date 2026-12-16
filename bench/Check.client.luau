@@ -86,6 +86,7 @@ local function cross(character, humanoid, root)
     local first,last = workspace.BridgeSpan.Deck,workspace.BridgeEnd.Deck
     local params = RaycastParams.new()
     params.FilterDescendantsInstances = {character}
+    params.CollisionGroup = root.CollisionGroup
     params.RespectCanCollide = true
     local function floor()
         local hit = workspace:Raycast(root.Position,Vector3.new(0,-10,0),params)
@@ -96,7 +97,7 @@ local function cross(character, humanoid, root)
     if Vector2.new(delta.X,delta.Z).Magnitude > 7 or math.abs(delta.Y) > 12 then
         return false,"Stand near spawn and retry"
     end
-    -- Studio may stack two avatars on the same spawn. Step off before scoring.
+    -- Both avatars may share spawn. Step into a separate lane before scoring.
     -- Capture the lane once so a disconnect cannot change the return path.
     local players = game.Players:GetPlayers()
     local offset = Vector3.zero

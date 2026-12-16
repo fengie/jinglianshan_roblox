@@ -62,8 +62,11 @@ for key in names:
 
 static = ET.parse(out/"AssetBench.rbxlx")
 lab = ET.parse(out/"CheckBench.rbxlx")
-assert not scripts(static) and scripts(lab) == [module, check]
-assert all(s[2] not in (module[2], check[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
+peers = ("Script", "Peers", (here/"Peers.server.luau").read_text(encoding="utf8"))
+assert not scripts(static), "AssetBench.rbxlx contains scripts"
+if scripts(lab) != [module, check, peers] or len(lab.findall("Item[@class='ServerScriptService']/Item[@class='Script']")) != 1:
+    raise SystemExit("CheckBench.rbxlx script mismatch. Rebuild with bench/kit.py.")
+assert all(s[2] not in (module[2], check[2], peers[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
 workspace = "Item[@class='Workspace']"
 scene = static.find(workspace)
 assert ET.tostring(scene) == ET.tostring(lab.find(workspace))
