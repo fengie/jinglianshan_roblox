@@ -12,7 +12,9 @@ This is an original Studio prototype. The download is an editable local place. T
 
 [Workshop](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunKit.rbxlx) · [29 pieces](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunPieces.zip) · [Grid, assembly tool and seeded patches](bench/CONSTRUCTION.md)
 
-Press Play and select **M Court** for the [river district](bench/CONSTRUCTION.md#river-court). Use **B Walk** to cross the bridge and climb the stairs, then **B** again to walk back. **H Vista** toggles the overview. **M** returns to the workshop.
+Press Play and select **K Lake** for the [immortal court](bench/CONSTRUCTION.md#mirror-lake). **B** walks to the water, **H** frames the reflections, **T** changes the light and **K** returns.
+
+Select **M Court** for the [river district](bench/CONSTRUCTION.md#river-court). Use **B Walk** to cross the bridge and climb the stairs, then **B** again to walk back. **H Vista** toggles the overview. **M** returns to the workshop.
 
 Select **G Sect** for the [five summit courts](bench/CONSTRUCTION.md#five-peaks-and-the-protective-formation).
 Toggle the formation with **F** and the clouds with **C**. Return with **G** and tap **E** to swap the assembly at spawn. Stop to return to the editable kit.

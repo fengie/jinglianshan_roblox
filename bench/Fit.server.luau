@@ -57,10 +57,20 @@ end)
 
 game.ServerStorage.CloudPass.Parent = workspace
 
--- Only move the requesting avatar between two fixed workshop landings.
+-- The workshop is a fresh play session. Keep terrain writes inside its empty basin.
+local water = workspace.Terrain
+water.WaterColor = Color3.fromRGB(26,95,131)
+water.WaterTransparency = .42
+water.WaterReflectance = .86
+water.WaterWaveSize = .09
+water.WaterWaveSpeed = 5
+water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.Water)
+
+-- A client can only move itself to a fixed workshop landing.
 local visit = game.ReplicatedStorage.VisitCourt
 local moved = setmetatable({}, {__mode="k"})
-visit.OnServerEvent:Connect(function(player)
+visit.OnServerEvent:Connect(function(player, destination)
+    if destination ~= nil and destination ~= "Lake" then return end
     local avatar = player.Character
     local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
     local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
@@ -68,8 +78,10 @@ visit.OnServerEvent:Connect(function(player)
     if not body or not root or body.Health <= 0 or body.SeatPart
         or now - (moved[player] or -math.huge) < .75 then return end
     moved[player] = now
-    local visiting = not avatar:GetAttribute("InCourt")
+    local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
+    local visiting = destination == nil and not avatar:GetAttribute("InCourt")
     root.AssemblyLinearVelocity = Vector3.zero
-    avatar:PivotTo(if visiting then CFrame.new(-640,4,183) else CFrame.new(0,4,96))
+    avatar:PivotTo(if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else CFrame.new(0,4,96))
     avatar:SetAttribute("InCourt",visiting)
+    avatar:SetAttribute("AtLake",lake)
 end)

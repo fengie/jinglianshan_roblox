@@ -11,8 +11,9 @@ local flat = {
 local morning = {}
 for key in flat do morning[key] = lighting[key] end
 local active = true
+local atLake = false
 input.InputBegan:Connect(function(key, handled)
-    if handled or key.KeyCode ~= Enum.KeyCode.L then return end
+    if atLake or handled or key.KeyCode ~= Enum.KeyCode.L then return end
     active = not active
     mist.Parent = if active then lighting else script
     grade.Enabled = active
@@ -33,8 +34,10 @@ local prompts = game:GetService("ProximityPromptService")
 local saved
 local view
 local refresh
+local mirror
 local function restore()
     if not saved then return end
+    if mirror then mirror:Destroy() mirror = nil end
     court.Parent = storage
     formation.Parent = court
     sea.Parent = if clouds.Enabled then court else storage
@@ -48,33 +51,211 @@ local function restore()
 end
 
 local walking
+local walkGeneration = 0
 local function stopWalk()
     if walking then
+        walkGeneration += 1
         walking:Move(Vector3.zero)
         walking = nil
         refresh()
     end
 end
 
+-- A small, client-only procession. No server AI or avatar assets.
+local tweens = game:GetService("TweenService")
+local lake = workspace:WaitForChild("MirrorLake")
+local effects
+local dusk = false
+local function inLake()
+    return player.Character and player.Character:GetAttribute("AtLake") == true
+end
+
+local function procession(folder, side, lane)
+    local z = -31 + lane*44
+    local root
+    local function robe(name, offset, size, tint)
+        local piece = Instance.new("Part")
+        piece.Name = name
+        piece.Anchored = not root
+        piece.CanCollide, piece.CanTouch, piece.CanQuery = false,false,false
+        piece.Massless = true
+        piece.Size = size
+        piece.Color = Color3.fromHex(tint)
+        piece.CFrame = CFrame.new(3072+side*68,260.5,z)*CFrame.new(offset)
+        piece.Parent = folder
+        if root then
+            local joint = Instance.new("WeldConstraint")
+            joint.Part0, joint.Part1 = root,piece
+            joint.Parent = piece
+        end
+        return piece
+    end
+    root = robe("Disciple",Vector3.zero,Vector3.new(2,4.8,1.4),if lane==1 then "195666" else "fff0cf")
+    robe("Sash",Vector3.new(0,.4,0),Vector3.new(2.2,.4,1.6),"cd8e37")
+    robe("Head",Vector3.new(0,3,0),Vector3.new(1.4,1.4,1.4),"dbab80")
+    robe("Hair",Vector3.new(0,3.7,0),Vector3.new(1.5,.7,1.5),"1f2234")
+    robe("Bun",Vector3.new(0,4.3,0),Vector3.new(.7,.7,.7),"232332")
+    for _,s in {-1,1} do
+        robe("Sleeve",Vector3.new(s*1.3,1,0),Vector3.new(.8,2,1.5),"659ba1")
+    end
+    tweens:Create(root,TweenInfo.new(6+lane+side,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,1),
+        {CFrame=root.CFrame+Vector3.new(0,0,24)}):Play()
+end
+
+local function veil(folder,x,y,z,width)
+    local anchor = Instance.new("Part")
+    anchor.Name = "Spray"
+    anchor.Size = Vector3.new(width,1,4)
+    anchor.Anchored, anchor.Transparency = true,1
+    anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false,false,false
+    anchor.Position = Vector3.new(3072+x,258+y,z)
+    anchor.Parent = folder
+    local fog = Instance.new("ParticleEmitter")
+    fog.Texture = "rbxasset://textures/particles/smoke_main.dds"
+    fog.Color = ColorSequence.new(Color3.fromRGB(220,244,255))
+    fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+        NumberSequenceKeypoint.new(.35,.57),NumberSequenceKeypoint.new(1,1)})
+    fog.Size = NumberSequence.new(width*.46,width*.92)
+    fog.LightInfluence = .15
+    fog.Lifetime = NumberRange.new(4,6)
+    fog.Rate = 3
+    fog.Speed = NumberRange.new(1,3)
+    fog.Acceleration = Vector3.new(1,0,0)
+    fog.RotSpeed = NumberRange.new(-9,9)
+    fog.Parent = anchor
+end
+
+-- Intersect the eye-to-reflected-silhouette rays with the water plane.
+-- Split the reflection into short horizontal strokes, only from this eye.
+local shoreEye = Vector3.new(3072,300,10)
+local function glints()
+    mirror = Instance.new("Folder")
+    mirror.Name = "ShoreReflection"
+    mirror.Parent = workspace
+    for _,piece in lake.Horizon:GetChildren() do
+        local band = piece.Name:match("^%a+")
+        if band ~= "Screen" and band ~= "Eave" and band ~= "Cascade" and band ~= "Court" then continue end
+        local h = piece.Size.Y
+        local count = math.clamp(math.ceil(h/3),1,8)
+        for i = 1,count do
+            local y = piece.Position.Y+h*((i-.5)/count-.5)
+            local scale = (shoreEye.Y-256)/(shoreEye.Y+y-512)
+            local point = shoreEye:Lerp(Vector3.new(piece.Position.X,512-y,piece.Position.Z),scale)
+            if point.Z < -161 or point.Z > -55 then continue end
+            local line = Instance.new("Part")
+            line.Name = "Ripple"
+            line.Anchored, line.CastShadow = true,false
+            line.CanCollide, line.CanTouch, line.CanQuery = false,false,false
+            line.Size = Vector3.new(piece.Size.X*scale*(.87+.11*math.sin(i*5)),.045,
+                math.clamp((shoreEye.Z-point.Z)*scale*h/(44*count)*.68,.22,1.75))
+            line.Position = point+Vector3.new(math.sin(y)*1.35,.12,0)
+            line.Color = piece.Color
+            line.Material = if band=="Screen" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+            line.Transparency = if band=="Screen" then .68 else .59
+            line.Parent = mirror
+        end
+    end
+end
+
+local function skyLight()
+    local here = inLake()
+    local sunset = here and dusk
+    lighting.ClockTime = if here then (if sunset then 17.45 else 8) else morning.ClockTime
+    lighting.EnvironmentSpecularScale = if here then .88 else morning.EnvironmentSpecularScale
+    lighting.OutdoorAmbient = if sunset then Color3.fromRGB(161,129,139) else morning.OutdoorAmbient
+    mist.Color = if sunset then Color3.fromRGB(255,211,155) else Color3.fromRGB(210,229,234)
+    mist.Haze = if here then 2.9 else 2.05
+    mist.Glare = if here then .34 else .12
+    grade.TintColor = if sunset then Color3.fromRGB(255,213,180) else Color3.fromRGB(255,248,238)
+end
+
+local previousClouds
+local function enterLake()
+    if atLake then
+        clouds.Enabled = previousClouds
+    end
+    atLake = inLake() == true
+    if atLake then
+        previousClouds = clouds.Enabled
+        clouds.Enabled = true
+    end
+    if atLake and not active then
+        active = true
+        mist.Parent, grade.Enabled = lighting,true
+        for key,value in morning do lighting[key] = value end
+    end
+    if storage:FindFirstChild("Mists") then storage.Mists.Parent = lake end
+    if storage:FindFirstChild("Mandala") then storage.Mandala.Parent = lake end
+    if effects then effects:Destroy() effects = nil end
+    if inLake() then
+        effects = Instance.new("Folder")
+        effects.Name = "LakeActivity"
+        effects.Parent = workspace
+        for _,side in {-1,1} do
+            for lane = 0,2 do procession(effects,side,lane) end
+            veil(effects,side*38,1,-158,28)
+            veil(effects,side*135,4,-88,60)
+            veil(effects,side*76,25,-174,59)
+            veil(effects,side*120,61,-205,86)
+            veil(effects,side*94,-6,104,65)
+        end
+    end
+    if active then skyLight() end
+    refresh()
+end
+
 local function selectView(code)
+    if code == Enum.KeyCode.K then
+        stopWalk()
+        restore()
+        visit:FireServer("Lake")
+        return
+    end
+    if inLake() then
+        if code == Enum.KeyCode.T then
+            dusk = not dusk
+            skyLight()
+            refresh()
+            return
+        elseif code == Enum.KeyCode.C then
+            clouds.Enabled = not clouds.Enabled
+            local banks = lake:FindFirstChild("Mists") or storage:FindFirstChild("Mists")
+            banks.Parent = if clouds.Enabled then lake else storage
+            for _,item in effects:GetDescendants() do
+                if item:IsA("ParticleEmitter") then
+                    item.Enabled = clouds.Enabled
+                    if not clouds.Enabled then item:Clear() end
+                end
+            end
+            return
+        elseif code == Enum.KeyCode.F then
+            local ring = lake:FindFirstChild("Mandala") or storage:FindFirstChild("Mandala")
+            ring.Parent = if ring.Parent == lake then storage else lake
+            return
+        elseif code ~= Enum.KeyCode.H and code ~= Enum.KeyCode.B then
+            return
+        end
+    end
     if code == Enum.KeyCode.B then
         if walking then stopWalk() return end
         local avatar = player.Character
-        if saved or not avatar or not avatar:GetAttribute("InCourt") then return end
+        if saved or not avatar or not (avatar:GetAttribute("InCourt") or inLake()) then return end
         local root = avatar:FindFirstChild("HumanoidRootPart")
         local humanoid = avatar:FindFirstChildOfClass("Humanoid")
-        if not root or not humanoid or math.abs(root.Position.X+640)>10 then return end
+        if not root or not humanoid or math.abs(root.Position.X-(if inLake() then 3072 else -640))>10 then return end
+        local generation = walkGeneration
         walking = humanoid
         refresh()
         local returning = root.Position.Z < 30
         local targets = if returning then {0,80,183} else {100,15,-65,-106}
+        if inLake() then targets = if returning then {54,138} else {60,-38} end
         for _,z in targets do
             if (z-root.Position.Z)*(if returning then 1 else -1)>0 then
-                humanoid:MoveTo(Vector3.new(-640,if z < -100 then 12 elseif z==100 then 8 else 0,z))
-                if not humanoid.MoveToFinished:Wait() or walking ~= humanoid then break end
+                humanoid:MoveTo(if inLake() then Vector3.new(3072,258,z) else Vector3.new(-640,if z < -100 then 12 elseif z==100 then 8 else 0,z))
+                if not humanoid.MoveToFinished:Wait() or generation ~= walkGeneration then break end
             end
         end
-        if walking == humanoid then stopWalk() end
+        if generation == walkGeneration then stopWalk() end
         return
     end
     if code == Enum.KeyCode.M or code == Enum.KeyCode.H or code == Enum.KeyCode.G or code == Enum.KeyCode.V then
@@ -108,6 +289,13 @@ local function selectView(code)
         refresh()
         camera.CameraType = Enum.CameraType.Scriptable
         if view == Enum.KeyCode.H then
+            if inLake() then
+                camera.FieldOfView = 72
+                camera.Focus = CFrame.new(3072,290,-185)
+                camera.CFrame = CFrame.lookAt(shoreEye,camera.Focus.Position)
+                glints()
+                return
+            end
             camera.FieldOfView = 62
             camera.Focus = CFrame.new(-640,18,-20)
             camera.CFrame = CFrame.lookAt(Vector3.new(-640,121,226),camera.Focus.Position)
@@ -146,6 +334,9 @@ local function button(label, offset, code)
     b.Activated:Connect(function() selectView(code) end)
     return b
 end
+local gate = button("K  Lake",0,Enum.KeyCode.K)
+gate.Position = UDim2.new(.5,-96,1,-42)
+local sun = button("T  Dusk",-96,Enum.KeyCode.T)
 local tour = button("B  Walk",-96,Enum.KeyCode.B)
 local peaks = button("G  Sect",-96,Enum.KeyCode.G)
 local ward = button("F  Array",96,Enum.KeyCode.F)
@@ -153,6 +344,21 @@ local walk = button("M  Court",0,Enum.KeyCode.M)
 local weather = button("C  Clouds",0,Enum.KeyCode.C)
 local high = button("H  Vista",96,Enum.KeyCode.H)
 refresh = function()
+    tour.Position = UDim2.new(.5,-96,1,-6)
+    gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
+    sun.Visible = inLake() == true
+    sun.Text = if dusk then "T  Dawn" else "T  Dusk"
+    if inLake() then
+        peaks.Visible, ward.Visible, weather.Visible, walk.Visible, tour.Visible = false,false,false,false,false
+        tour.Visible = not view
+        tour.Position = UDim2.new(.5,0,1,-42)
+        tour.Text = if walking then "B  Stop" else "B  Walk"
+        high.Visible, gate.Visible = true,true
+        gate.Position, gate.Text = UDim2.new(.5,0,1,-6),"K  Return"
+        high.Text = if view then "H  Return" else "H  Shore"
+        return
+    end
+    gate.Position, gate.Text = UDim2.new(.5,-96,1,-42),"K  Lake"
     tour.Visible = not view and player.Character ~= nil and player.Character:GetAttribute("InCourt") == true
     tour.Text = if walking then "B  Stop" else "B  Walk"
     peaks.Visible = not tour.Visible
@@ -166,8 +372,9 @@ refresh = function()
     ward.Text = if formation.Parent == court then "F  Hide array" else "F  Show array"
 end
 local function bind(avatar)
+    avatar:GetAttributeChangedSignal("AtLake"):Connect(enterLake)
     avatar:GetAttributeChangedSignal("InCourt"):Connect(refresh)
-    refresh()
+    enterLake()
 end
 player.CharacterAdded:Connect(bind)
 if player.Character then bind(player.Character) else refresh() end

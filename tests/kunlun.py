@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
+from lake import lake
 from river import study, peak_plan, house_plan
 from variety import Scope
 from kunlun import BIOMES, assemble, patch, catalogue, patch_plan, standalone_tree
@@ -100,6 +101,51 @@ def check_sect(doc):
     print("PeakCourt",len(pieces),"static parts offstage")
 
 
+def check_lake(doc):
+    scene, = [p for p in doc.findall("./Item[@class='Workspace']/Item") if name(p)=="MirrorLake"]
+    parts = scene.findall(".//Item[@class='Part']")
+    assert 500 < len(parts) < 850
+    for family,n in {"Seal":48,"Orbit":48,"Cascade":8,"Pine":16,"Cumulus":42,"Landing":6}.items():
+        assert sum(name(item).startswith(family) for item in parts)==n
+    def walkable():
+        supports = {}
+        for item in parts:
+            props = item.find("Properties")
+            assert props.findtext("bool[@name='Anchored']")=="true"
+            if props.findtext("bool[@name='CanCollide']")!="true":
+                continue
+            pos = tuple(float(props.findtext("CoordinateFrame/"+a)) for a in "XYZ")
+            size = tuple(float(props.findtext("Vector3/"+a)) for a in "XYZ")
+            x,y,z = pos
+            w,h,d = size
+            assert float(props.findtext("CoordinateFrame/R00"))==1
+            if name(item).startswith(("Plaza","Causeway")):
+                supports[name(item).rstrip("0123456789")] = pos,size
+            elif y+h/2>258:
+                # Reserve the plaza center and both procession lanes.
+                assert abs(x-3072)-w/2 >= (70 if z-d/2<92 else 24),name(item)
+        assert supports=={"Plaza":((3072,256,20),(192,4,144)),
+                          "Causeway":((3072,256,134),(56,4,84))}
+    walkable()
+    pillar = next(p for p in parts if name(p).startswith("Pillar"))
+    x = pillar.find("Properties/CoordinateFrame/X")
+    old,x.text = x.text,"3072"
+    try:
+        walkable()
+    except AssertionError:
+        x.text = old
+    else:
+        raise AssertionError("pillar inside clear court accepted")
+    walkable()
+    base = lake(7319)
+    for seed in range(16):
+        other = lake(seed)
+        assert other["Ground"]==base["Ground"] and other["Mandala"]==base["Mandala"]
+        assert other["Mists"]!=base["Mists"] and other["Horizon"]!=base["Horizon"]
+    assert base==lake(7319)
+    print("MirrorLake",len(parts),"parts. 16 seeded skylines, clearance, intrusion rejection and recovery passed.")
+
+
 def check_river(doc):
     court, = [i for i in doc.findall("./Item[@class='Workspace']/Item") if name(i)=="RiverCourt"]
     parts = court.findall(".//Item[@class='Part']")
@@ -160,6 +206,8 @@ def check(folder):
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
+    assert (folder/files[0]).stat().st_size <= 4*1024*1024
+    check_lake(doc)
     check_river(doc)
     check_light(doc)
     check_sect(doc)
