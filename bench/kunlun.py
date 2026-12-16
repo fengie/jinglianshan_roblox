@@ -9,6 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
+from morning import morning
 from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
 
 TILE, LEVEL = 32, 16
@@ -188,7 +189,9 @@ def build(rojo, seed):
     w["Start"] = node("SpawnLocation",Anchored=True,Neutral=True,Duration=0,Size=[6,.2,6],
                       CFrame=pose(0,.2,96),Transparency=1,CanCollide=False)
     tree = {"$className":"DataModel","Workspace":w,
-            "Lighting":node("Lighting",Technology="Voxel",ClockTime=14.5,Brightness=2,OutdoorAmbient=RGB("aca7b0")),
+            "Lighting":morning(),
+            "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
+                "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
             "ServerStorage":{"$className":"ServerStorage","Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
     project = out/"kunlun.project.json"

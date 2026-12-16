@@ -71,3 +71,25 @@ only to the target patch. Do not derive IDs from generation order.
 Use the matching Kunlun.sha256 for these two artifacts. Keep the original
 game and prop manifests separate. To recover, open the prior verified
 kit or rebuild with the same seed and source revision.
+
+## Mountain morning
+
+Press **L** during Play to compare the morning with a flat daylight
+reference, then press **L** again to restore it. This changes only your
+client. **E** still swaps the assembly. Stop returns to the editable rack.
+
+The reusable builder in [morning.py](morning.py) provides the Lighting
+node. Use it once per place. Warm sun separates vermilion from blue-gray
+shade. A single [Atmosphere](https://create.roblox.com/docs/environment/atmosphere)
+gives distance haze and one mild color correction softens saturation.
+This approximates valley mist without local fog volumes, stacked transparent
+planes, animated particles or a per-frame lighting script. Leave rendering
+quality to the player. Shadows and haze vary with graphics settings.
+
+The two Play-only ridges are sightline targets for the spawn view. Their
+28 opaque wedges have no collision, touch, queries or shadows. They are
+scaled for short draw distances and should stay out of playable terrain.
+Check both layers through the open Gallery and the strip of light through
+Portal. Inspect the eave shadow on the rack in Edit. Compare at a fixed
+camera on target hardware before adopting the preset in a game. Record
+frame times separately from visual observations.
