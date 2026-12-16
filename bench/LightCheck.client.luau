@@ -67,6 +67,16 @@ end
 local tweens = game:GetService("TweenService")
 local lake = workspace:WaitForChild("MirrorLake")
 local effects
+local motions = {}
+local function clearActivity()
+    stopRipples()
+    for _,motion in motions do
+        motion:Cancel()
+        motion:Destroy()
+    end
+    table.clear(motions)
+    if effects then effects:Destroy() effects = nil end
+end
 local dusk = false
 local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
@@ -100,8 +110,10 @@ local function procession(folder, side, lane)
     for _,s in {-1,1} do
         robe("Sleeve",Vector3.new(s*1.3,1,0),Vector3.new(.8,2,1.5),"659ba1")
     end
-    tweens:Create(root,TweenInfo.new(6+lane+side,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,1),
-        {CFrame=root.CFrame+Vector3.new(0,0,24)}):Play()
+    local motion = tweens:Create(root,TweenInfo.new(6+lane+side,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,1),
+        {CFrame=root.CFrame+Vector3.new(0,0,24)})
+    table.insert(motions,motion)
+    motion:Play()
 end
 
 local function veil(folder,x,y,z,width)
@@ -218,8 +230,7 @@ local function enterLake()
     end
     if storage:FindFirstChild("Mists") then storage.Mists.Parent = lake end
     if storage:FindFirstChild("Mandala") then storage.Mandala.Parent = lake end
-    stopRipples()
-    if effects then effects:Destroy() effects = nil end
+    clearActivity()
     if inLake() then
         effects = Instance.new("Folder")
         effects.Name = "LakeActivity"
@@ -424,8 +435,7 @@ player.CharacterRemoving:Connect(function()
     unbind()
     stopWalk()
     restore()
-    stopRipples()
-    if effects then effects:Destroy() effects = nil end
+    clearActivity()
 end)
 
 -- Studio sample
@@ -456,5 +466,53 @@ if run:IsStudio() then
             stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
         for i=1,#bins do bins[i]=0 end
         elapsed, frames, slow, peak = 0, 0, 0, 0
+    end)
+
+    -- Optional Studio exercise. Never retry an unconfirmed server move.
+    local testing = false
+    local function exercise(avatar)
+        local function check(here)
+            assert(player.Character == avatar and not avatar:GetAttribute("InCourt") and not view and not walking)
+            assert(inLake() == here and atLake == here)
+            local folder = workspace:FindFirstChild("LakeActivity")
+            assert(folder == effects)
+            if here then
+                assert(folder and rippleConnection and rippleConnection.Connected and #motions == 6)
+                local actors = 0
+                for _,item in folder:GetChildren() do
+                    if item.Name == "Disciple" then actors += 1 end
+                end
+                assert(actors == 6)
+            else
+                assert(not folder and not rippleConnection and #motions == 0)
+            end
+        end
+        check(false)
+        print("Lake recovery started")
+        for cycle = 1,3 do
+            for _ = 1,8 do
+                for _,here in {true,false} do
+                    check(not here)
+                    selectView(Enum.KeyCode.K)
+                    task.wait(1.5)
+                    check(here)
+                end
+            end
+            task.wait(60)
+            for point = 1,3 do
+                if point > 1 then task.wait(5) end
+                check(false)
+                print(string.format("Lake recovery cycle=%d point=%d instances=%d heapKB=%.0f processMB=%.1f",
+                    cycle,point,stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
+            end
+        end
+    end
+    input.InputBegan:Connect(function(key,handled)
+        if handled or key.KeyCode ~= Enum.KeyCode.Y or testing or not player.Character then return end
+        testing = true
+        local ok,reason = pcall(exercise,player.Character)
+        testing = false
+        if ok then print("Lake recovery complete")
+        else warn("Lake recovery interrupted. Check location and reset before retrying.",reason) end
     end)
 end

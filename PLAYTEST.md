@@ -72,5 +72,14 @@ The Luau heap fluctuates with collection. A single increase does not establish a
    raising capacity. Studio probes are off there. Include crowded activity and dispersed
    exploration. Keep the last proven cap if any tier fails or has no measurements.
 
+For a shorter Studio-only cleanup test, stand at the workshop spawn after
+warmup and press Y once in Play. Leave controls alone for about five minutes.
+Each of three cycles visits and leaves the lake eight times through K, then
+rests for 60 seconds and prints three aggregate samples five seconds apart.
+Keep the player count fixed. Compare the minimum of each metric per cycle.
+Any interrupted run is incomplete. Stop Play before retrying. A slow server
+may miss the 1.5 second check. Inspect the destination before blaming cleanup.
+This checks one client's local effects. Keep the longer server test above.
+
 Stop Play to reset. For rollback reopen the preceding workshop and game release.
 Record aggregate outcomes only. Never attach raw logs or player identifiers.
