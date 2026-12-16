@@ -34,10 +34,12 @@ local prompts = game:GetService("ProximityPromptService")
 local saved
 local view
 local refresh
-local mirror
+local rippleConnection
+local function stopRipples()
+    if rippleConnection then rippleConnection:Disconnect() rippleConnection = nil end
+end
 local function restore()
     if not saved then return end
-    if mirror then mirror:Destroy() mirror = nil end
     court.Parent = storage
     formation.Parent = court
     sea.Parent = if clouds.Enabled then court else storage
@@ -126,35 +128,65 @@ local function veil(folder,x,y,z,width)
 end
 
 -- Intersect the eye-to-reflected-silhouette rays with the water plane.
--- Split the reflection into short horizontal strokes, only from this eye.
 local shoreEye = Vector3.new(3072,300,10)
-local function glints()
-    mirror = Instance.new("Folder")
-    mirror.Name = "ShoreReflection"
-    mirror.Parent = workspace
+local function project(eye, stroke)
+    local height = eye.Y-256
+    if height < .5 or eye.Z < -150 then return nil end
+    local scale = height/(height+stroke.depth)
+    local z = eye.Z+(stroke.z-eye.Z)*scale
+    if z < -161 or z > -55 then return nil end
+    local x = eye.X+(stroke.x-eye.X)*scale+stroke.offset
+    local width = stroke.width*scale
+    if math.abs(x-3072)+width*.5 > 123 then return nil end
+    return Vector3.new(x,256.12,z), Vector3.new(width,.045,
+        math.clamp((eye.Z-z)*scale*stroke.step/height*.68,.22,1.75))
+end
+
+local function glints(folder)
+    local strokes = {}
     for _,piece in lake.Horizon:GetChildren() do
         local band = piece.Name:match("^%a+")
-        if band ~= "Screen" and band ~= "Eave" and band ~= "Cascade" and band ~= "Court" then continue end
+        if band ~= "Screen" and band ~= "Eave" and band ~= "Cascade" and band ~= "Court" and band ~= "Beacon" then continue end
+        if math.abs(piece.Position.X-3072)>36 then continue end
         local h = piece.Size.Y
-        local count = math.clamp(math.ceil(h/3),1,8)
+        local count = math.clamp(math.ceil(h/3),1,6)
         for i = 1,count do
+            if #strokes >= 48 then break end
             local y = piece.Position.Y+h*((i-.5)/count-.5)
-            local scale = (shoreEye.Y-256)/(shoreEye.Y+y-512)
-            local point = shoreEye:Lerp(Vector3.new(piece.Position.X,512-y,piece.Position.Z),scale)
-            if point.Z < -161 or point.Z > -55 then continue end
             local line = Instance.new("Part")
             line.Name = "Ripple"
             line.Anchored, line.CastShadow = true,false
             line.CanCollide, line.CanTouch, line.CanQuery = false,false,false
-            line.Size = Vector3.new(piece.Size.X*scale*(.87+.11*math.sin(i*5)),.045,
-                math.clamp((shoreEye.Z-point.Z)*scale*h/(44*count)*.68,.22,1.75))
-            line.Position = point+Vector3.new(math.sin(y)*1.35,.12,0)
             line.Color = piece.Color
-            line.Material = if band=="Screen" then Enum.Material.Neon else Enum.Material.SmoothPlastic
-            line.Transparency = if band=="Screen" then .68 else .59
-            line.Parent = mirror
+            line.Material = if band=="Screen" or band=="Beacon" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+            line.Transparency = 1
+            line.Parent = folder
+            table.insert(strokes,{line=line,x=piece.Position.X,z=piece.Position.Z,depth=y-256,
+                width=piece.Size.X*(.87+.11*math.sin(i*5)),offset=math.sin(y)*.55,
+                step=h/count,fade=if band=="Beacon" then .32 elseif band=="Screen" then .68 else .59})
         end
     end
+    local elapsed, last = 1, nil
+    rippleConnection = game:GetService("RunService").Heartbeat:Connect(function(dt)
+        elapsed += dt
+        if elapsed < 1/24 or not workspace.CurrentCamera then return end
+        elapsed = 0
+        local eye = workspace.CurrentCamera.CFrame.Position
+        if last then
+            local delta = eye-last
+            if delta.X^2+delta.Y^2+delta.Z^2 < .035^2 then return end
+        end
+        last = eye
+        for _,stroke in strokes do
+            local pos, size = project(eye,stroke)
+            local line = stroke.line
+            if pos then
+                line.Size, line.Position, line.Transparency = size, pos, stroke.fade
+            elseif line.Transparency ~= 1 then
+                line.Transparency = 1
+            end
+        end
+    end)
 end
 
 local function skyLight()
@@ -186,11 +218,13 @@ local function enterLake()
     end
     if storage:FindFirstChild("Mists") then storage.Mists.Parent = lake end
     if storage:FindFirstChild("Mandala") then storage.Mandala.Parent = lake end
+    stopRipples()
     if effects then effects:Destroy() effects = nil end
     if inLake() then
         effects = Instance.new("Folder")
         effects.Name = "LakeActivity"
         effects.Parent = workspace
+        glints(effects)
         for _,side in {-1,1} do
             for lane = 0,2 do procession(effects,side,lane) end
             veil(effects,side*38,1,-158,28)
@@ -248,7 +282,7 @@ local function selectView(code)
         refresh()
         local returning = root.Position.Z < 30
         local targets = if returning then {0,80,183} else {100,15,-65,-106}
-        if inLake() then targets = if returning then {54,138} else {60,-38} end
+        if inLake() then targets = if returning then {54,138} else {60,-48} end
         for _,z in targets do
             if (z-root.Position.Z)*(if returning then 1 else -1)>0 then
                 humanoid:MoveTo(if inLake() then Vector3.new(3072,258,z) else Vector3.new(-640,if z < -100 then 12 elseif z==100 then 8 else 0,z))
@@ -293,7 +327,6 @@ local function selectView(code)
                 camera.FieldOfView = 72
                 camera.Focus = CFrame.new(3072,290,-185)
                 camera.CFrame = CFrame.lookAt(shoreEye,camera.Focus.Position)
-                glints()
                 return
             end
             camera.FieldOfView = 62
@@ -381,4 +414,9 @@ if player.Character then bind(player.Character) else refresh() end
 input.InputBegan:Connect(function(key, handled)
     if not handled then selectView(key.KeyCode) end
 end)
-player.CharacterRemoving:Connect(function() stopWalk() restore() end)
+player.CharacterRemoving:Connect(function()
+    stopWalk()
+    restore()
+    stopRipples()
+    if effects then effects:Destroy() effects = nil end
+end)

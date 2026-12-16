@@ -21,6 +21,12 @@ inventory = client[client.index("local courtyard ="):client.index("local functio
 handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
+    light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
+    mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
+    mirror += light[light.index("local function project("):light.index("local function skyLight()")]
+    ripple = Path(directory) / "ripples.luau"
+    ripple.write_text((here/"ripples.luau").read_text(encoding="utf8").replace("-- MIRROR",mirror),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(ripple)],check=True)
     fit = Path(directory) / "snap.luau"
     source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
     fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
