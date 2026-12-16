@@ -23,3 +23,36 @@ Buy the last ore from two clients against the same listing. Only one sale should
 Capture frame times and memory at idle and under overlapping effects using [MicroProfiler](https://create.roblox.com/docs/performance-optimization/microprofiler). Compare the same devices and player counts before adding terrain. Follow [Roblox performance guidance](https://create.roblox.com/docs/performance-optimization/improve). No frame budget has been verified.
 
 Reference study. [Odyssey guidebook](https://roblox-arcane-odyssey.fandom.com/wiki/Guidebook) and [techniques](https://roblox-arcane-odyssey.fandom.com/wiki/Techniques) informed the T traversal input and tradeoffs between reach, speed and recovery. [Arcane Reborn](https://www.rolimons.com/game/3099809263) is indirect context for Adventures. No original timing table assumed. Test these original values against player decisions.
+
+## Performance and cleanup
+
+Run `python -B tests/server.py` with Luau on PATH. CI already runs this on each build.
+The four loads (1, 16, 64, 128) exercise real server callbacks against doubles in one
+crowd for 32 waves each. They check teardown after interrupted casts, storage bounds,
+reconnects and silver conservation. Compare timings only on the same runner.
+These numbers exclude Roblox physics, replication and rendering.
+
+In KunlunKit, open Output before Play. Studio prints aggregate Kit client and Kit server
+lines every 30 seconds without uploading data. Client render intervals use 0.5 ms
+upper bins capped at 250 ms, plus the uncapped peak. Server steps use Heartbeat.
+Process memory can include Studio and both sides of a solo test. Never add their MB.
+The Luau heap fluctuates with collection. A single increase does not establish a leak.
+
+1. Record build, device class, resolution, graphics quality and actual client count.
+   Start with low graphics on the weakest available machine, then repeat on a faster one.
+   Use separate Studio clients for multiplayer. Discard the first two windows.
+2. Compare three windows each at spawn, K then B through the plaza, and H at shore.
+   Repeat with clouds and effects toggled, keeping the camera and route identical.
+   Compare p50 and p95, frames over 50 ms, server steps, outbound rate and peak.
+   Initially investigate sustained p95 over 34 ms on low or 17 ms on fast hardware.
+3. Repeat K return, swaps, respawn and staggered departures for an hour.
+   Hold one client connected. Every ten minutes restore the same occupancy and camera,
+   allow 60 seconds idle and compare instances, heap and process memory at that point.
+   Investigate repeated rising floors across three recoveries, lingering effects,
+   duplicate callbacks or lost controls. Profile the responsible phase before scaling.
+4. Repeat on a private server with real clients and the Developer Console before
+   raising capacity. Studio probes are off there. Include crowded activity and dispersed
+   exploration. Keep the last proven cap if any tier fails or has no measurements.
+
+Stop Play to reset. For rollback reopen the preceding workshop and game release.
+Record aggregate outcomes only. Never attach raw logs or player identifiers.

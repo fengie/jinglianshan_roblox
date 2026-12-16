@@ -1,7 +1,7 @@
 -- Offline double for the server's Roblox callbacks. The runner inserts the actual script.
 local TrialModule = require("../src/Trial")
 local function signal()
-    return {Connect=function(self, fn) self.fire=fn end}
+    return {Connect=function(self, fn) self.fire=fn return {Disconnect=function() self.fire=nil end} end}
 end
 local players = {PlayerAdded=signal(), PlayerRemoving=signal(), GetPlayers=function() return {} end}
 local game = {GetService=function() return players end, ReplicatedStorage={Trial=TrialModule}}
@@ -98,5 +98,6 @@ act(a,"Bell","bloom")
 act(a,"Return","shore")
 at(a,"Take")
 players.PlayerRemoving.fire(b)
+assert(not b.CharacterAdded.fire)
 act(b,"Take","shore")
 print("Offline server callbacks passed: two players, range, rate, fall, reset, endings and exit")

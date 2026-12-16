@@ -50,3 +50,16 @@ stopRipples()
 stopRipples()
 assert(not tick)
 print("Mirror projection, lateral motion, update cap, clipping, reuse and disconnect passed")
+
+for visit=1,256 do
+    table.clear(lines)
+    glints({})
+    for frame=1,60 do
+        eye.Position=vector.create(3072+frame,300,10)
+        tick(1/60)
+    end
+    assert(#lines==48)
+    stopRipples()
+    assert(not tick)
+end
+print("256 lake visits, 15360 moving frames, no surviving heartbeat callbacks")
