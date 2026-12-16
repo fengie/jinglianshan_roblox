@@ -18,7 +18,7 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
 # Exercise the local gallery callbacks in the same offline Luau run.
 client = (here.parent / "bench/Check.client.luau").read_text(encoding="utf8")
 inventory = client[client.index("local courtyard ="):client.index("local function run()")]
-handlers = client[client.index("local function show(step)"):client.index("button.Activated:Connect")]
+handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
     case_path = Path(directory) / "gallery.luau"
