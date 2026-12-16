@@ -171,13 +171,14 @@ panel.Visible = false
 Instance.new("UICorner",panel)
 panel.Parent = gui
 local title = label:Clone()
-title.Position = UDim2.new(.5,0,0,48)
+-- Keep labels and touch targets together below the preview, clear of top overlays.
+title.Position = UDim2.new(.5,0,1,-104)
 title.Size = UDim2.new(1,0,0,48)
 title.BackgroundTransparency = 1
 title.Parent = panel
 
 local view = Instance.new("ViewportFrame")
-view.Position = UDim2.fromOffset(0,96)
+view.Position = UDim2.fromOffset(0,4)
 view.Size = UDim2.new(1,0,1,-156)
 view.BackgroundColor3 = Color3.fromHex("334659")
 view.Ambient = Color3.fromRGB(164,158,159)
@@ -221,7 +222,7 @@ for slot,group in groups do
     local tab = button:Clone()
     tab.Text = group
     tab.TextSize = 14
-    tab.Position = UDim2.new((slot-.5)/4,0,0,92)
+    tab.Position = UDim2.new((slot-.5)/4,0,1,-56)
     tab.Size = UDim2.new(.25,-6,0,44)
     tab.Visible = true
     tab.Parent = panel
