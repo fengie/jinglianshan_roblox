@@ -2,7 +2,7 @@
 
 ## Courtyard kit
 
-In CheckBench press F5 and select **Inspect 48 props** from spawn. Use **Prev** from TeaCounter to wrap to RibbonPillar, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat, **River** for FruitCart, **Road** for Waystone or **Shrine** for ShrineRoof. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
+In CheckBench press F5 and select **Inspect 48 props** from spawn. Use **Prev** from TeaCounter to wrap to RibbonPillar, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat, **River** for FruitCart, **Road** for Waystone or **Shrine** for ShrineRoof. Select a name above the group tabs to jump straight to that prop. For example, choose **Shrine → Stone Pagoda**. The highlighted name tracks the preview. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
 
 In AssetBench, face the bridge and turn left for the market or right for the garden. Follow the brass inlays. In Explorer select a model and press F to frame it. Walk around the far side to see the second row from the front.
 
@@ -23,7 +23,7 @@ These are static studies. The seat, bell, drum and stalls have no interaction sc
 
 Press F5 in CheckBench. Look for 48 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
 
-On a narrow viewport with chat open, ask a tester to find the pagoda from spawn. Record the first wrong turn. With chat and player list visible, check the title, all six group buttons and Back for overlap. Try the entire Shrine button, including its top edge. With two players, keep one on Road and the other on Shrine. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 32-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-eb76da2e549bf063e234e488fc5e44b3dfae762f) separately.
+On a narrow viewport with chat open, ask a tester to find the pagoda from spawn. Count presses and record the first wrong turn. Try a short landscape window and a narrow portrait window. Changing the window should keep the same model. In a disposable local test, remove StonePagoda after startup and select its name. Expect a retry message with the previous model intact. Restore the model, retry and check that Back preserves the last walk result. With chat and player list visible, check the title, all six group buttons and Back for overlap. Try the entire Shrine button, including its top edge. With two players, keep one on Road and the other on Shrine. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 48-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-d865eb812c754fd4de32bac988a10241250d6ed6) separately.
 
 ## Bridge and lights
 

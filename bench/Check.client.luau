@@ -173,14 +173,12 @@ Instance.new("UICorner",panel)
 panel.Parent = gui
 local title = label:Clone()
 -- Keep labels and touch targets together below the preview, clear of top overlays.
-title.Position = UDim2.new(.5,0,1,-104)
 title.Size = UDim2.new(1,0,0,48)
 title.BackgroundTransparency = 1
 title.Parent = panel
 
 local view = Instance.new("ViewportFrame")
 view.Position = UDim2.fromOffset(0,4)
-view.Size = UDim2.new(1,0,1,-156)
 view.BackgroundColor3 = Color3.fromHex("334659")
 view.Ambient = Color3.fromRGB(164,158,159)
 view.LightColor = Color3.fromRGB(255,231,192)
@@ -203,15 +201,36 @@ local function frame()
 end
 view:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
 
+-- One preview and eight reusable name buttons. Keep walking controls in place.
+local inspectText = browse.Text
+browse.TextWrapped = true
+local choices, tabs = {}, {}
 local function show(step)
-    index = (index-1+step)%#names+1
+    local target = (index-1+step)%#names+1
+    local source = workspace:FindFirstChild(names[target])
+    if not source or not source:IsA("Model") or not source.Archivable then
+        local message = names[target].." unavailable. Restore it and retry."
+        if panel.Visible then title.Text = message else browse.Text = message end
+        return
+    end
     if preview then preview:Destroy() end
-    preview = workspace[names[index]]:Clone()
+    index = target
+    preview = source:Clone()
     preview:PivotTo(CFrame.identity)
     preview.Parent = view
     angle = math.rad(23)
-    title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],
-        groups[math.ceil(index/8)])
+    local group = math.ceil(index/8)
+    title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],groups[group])
+    for slot,tab in tabs do
+        tab.BackgroundColor3 = Color3.fromHex(if slot == group then "ffce73" else "d9c9b3")
+    end
+    for slot,choice in choices do
+        local item = (group-1)*8+slot
+        choice.Text = string.gsub(names[item],"(%l)(%u)","%1 %2")
+        choice.BackgroundColor3 = Color3.fromHex(if item == index then "b1e2cf" else "29435a")
+        choice.TextColor3 = Color3.fromHex(if item == index then "152939" else "fff0cf")
+    end
+    browse.Text = inspectText
     panel.Visible = true
     button.Visible = false
     browse.Visible = false
@@ -219,8 +238,41 @@ local function show(step)
     frame()
 end
 
+for slot = 1,8 do
+    local choice = button:Clone()
+    choice.Name = "Choice"..slot
+    choice.TextWrapped = true
+    choice.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint",choice)
+    limit.MaxTextSize = 15
+    choice.Visible = true
+    choice.Parent = panel
+    choices[slot] = choice
+    choice.Activated:Connect(function()
+        show(slot-1-(index-1)%8)
+    end)
+end
+
+-- In short landscape views reclaim a row for the model when eight targets fit.
+local function layoutChoices()
+    local size = panel.AbsoluteSize
+    local columns = if size.Y < 420 and size.X >= 600 then 8 else 4
+    local bottom = if columns == 8 then 152 else 200
+    title.Position = UDim2.new(.5,0,1,-bottom)
+    view.Size = UDim2.new(1,0,1,-bottom-52)
+    for slot,choice in choices do
+        local column = (slot-1)%columns
+        local row = math.floor((slot-1)/columns)
+        choice.Position = UDim2.new((column+.5)/columns,0,1,-bottom+48*(row+1))
+        choice.Size = UDim2.new(1/columns,-6,0,44)
+    end
+end
+panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutChoices)
+layoutChoices()
+
 for slot,group in groups do
     local tab = button:Clone()
+    tabs[slot] = tab
     tab.Text = group
     tab.TextSize = 14
     tab.Position = UDim2.new((slot-.5)/#groups,0,1,-56)
