@@ -51,7 +51,14 @@ local function join(player)
             warn("ERROR Character root unavailable. Reset character to retry.")
             return
         end
-        move(player, character)
+        -- CharacterAdded can precede engine placement on the spawn pad.
+        local deadline = os.clock() + 12
+        while not character:IsDescendantOf(workspace) do
+            if player.Character ~= character or not states[player] or os.clock() >= deadline then return end
+            task.wait()
+        end
+        task.wait()
+        if character:IsDescendantOf(workspace) then move(player, character) end
     end
     bindings[player] = player.CharacterAdded:Connect(loaded)
     if player.Character then task.spawn(loaded, player.Character) end
