@@ -31,7 +31,17 @@ local Instance = {new=function(kind)
 end}
 local now = 0
 local os = {clock=function() return now end}
-local task = {spawn=function(fn, ...) fn(...) end, wait=coroutine.yield}
+local pending={}
+local task = {spawn=function(fn, ...) fn(...) end, wait=function(delay)
+    if delay then return coroutine.yield(delay) end
+    table.insert(pending,coroutine.running())
+    return coroutine.yield()
+end}
+local function step()
+    local jobs=pending
+    pending={}
+    for _,thread in jobs do assert(coroutine.resume(thread)) end
+end
 local require = function(module) return module end
 local loop = coroutine.create(function()
 -- SERVER_SOURCE
@@ -45,13 +55,20 @@ tick()
 local function join()
     local root = {Position=vector.zero}
     local character = {
+        IsDescendantOf=function(self,parent) return self.Parent==parent end,
         FindFirstChild=function() return root end, WaitForChild=function() return root end,
         FindFirstChildOfClass=function() return {Health=100} end,
         PivotTo=function(_, position) root.Position=position.Position end,
     }
     local player = {CharacterAdded=signal(), Character=character, root=root,
         SetAttribute=function(self,key,value) self[key]=value end}
-    players.PlayerAdded.fire(player)
+    -- Roblox may place the character on the default pad after CharacterAdded.
+    coroutine.wrap(players.PlayerAdded.fire)(player)
+    step()
+    character.Parent=workspace
+    root.Position=anchors.Take.Position+vector.create(0,0,7)
+    step()
+    step()
     return player
 end
 local function act(player, name, expected, remote, rapid)
@@ -81,7 +98,8 @@ at(b,"Take")
 apart(a,b)
 local first=a.root.Position
 a.root.Position=first-vector.create(0,4,0)
-b.CharacterAdded.fire(b.Character)
+coroutine.wrap(b.CharacterAdded.fire)(b.Character)
+step()
 apart(a,b)
 assert(a.root.Position==first-vector.create(0,4,0))
 act(a,"Take","fork")
@@ -105,7 +123,8 @@ tick()
 at(a,"Pines")
 assert(a.Trial=="falls" and b.Trial=="shore")
 act(a,"Falls","together")
-a.CharacterAdded.fire(a.Character)
+coroutine.wrap(a.CharacterAdded.fire)(a.Character)
+step()
 at(a,"Falls")
 act(a,"Bell","bloom")
 act(a,"Return","shore")
@@ -119,7 +138,11 @@ assert(not b.CharacterAdded.fire)
 act(b,"Take","shore")
 print("Offline server callbacks passed: two players, range, rate, fall, reset, endings and exit")
 
+local old=a.root.Position
+coroutine.wrap(a.CharacterAdded.fire)(a.Character)
 players.PlayerRemoving.fire(a)
+step()
+assert(a.root.Position==old and #pending==0)
 local group={}
 for i=1,16 do
     local guest=join()
