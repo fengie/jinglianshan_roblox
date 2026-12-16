@@ -1,0 +1,76 @@
+"""Validate Studio exports before adding them to the release manifest."""
+from hashlib import sha256
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile, ZipInfo
+
+out = Path("dist")
+here = Path(__file__).resolve().parent
+names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split()
+
+
+def name(item):
+    return item.findtext("Properties/string[@name='Name']")
+
+
+def child(parent, key):
+    result, = [p for p in parent.findall("Item") if name(p) == key]
+    return result
+
+
+def vector(part, field="CFrame"):
+    prop = part.find(f"Properties/*[@name='{field}']")
+    return tuple(float(prop.findtext(axis)) for axis in "XYZ")
+
+
+def scripts(root):
+    return [(i.get("class"), name(i), i.findtext("Properties/*[@name='Source']"))
+            for i in root.iter("Item") if i.get("class").endswith("Script")]
+
+
+def model(item):
+    assert item.get("class") == "Model"
+    origin = child(item, "Origin")
+    assert item.findtext("Properties/Ref[@name='PrimaryPart']") == origin.attrib["referent"]
+    for part in item.iter("Item"):
+        if part.get("class") == "Part":
+            assert part.findtext("Properties/bool[@name='Anchored']") == "true"
+    if name(item).startswith("Bridge"):
+        deck = child(item, "Deck")
+        assert vector(deck, "size") == (10, .8, 12)
+        assert deck.findtext("Properties/bool[@name='CanCollide']") == "true"
+    return vector(origin)
+
+
+module = ("ModuleScript", "Lantern", (here/"Lantern.luau").read_text(encoding="utf8"))
+check = ("LocalScript", "Check", (here/"Check.client.luau").read_text(encoding="utf8"))
+assert scripts(ET.parse(out/"Lantern.rbxmx")) == [module]
+for key in names:
+    root = ET.parse(out/(key+".rbxmx")).getroot()
+    item, = root.findall("Item")
+    assert name(item) == key and not scripts(root) and model(item) == (0, 0, 0)
+
+static = ET.parse(out/"AssetBench.rbxlx")
+lab = ET.parse(out/"CheckBench.rbxlx")
+assert not scripts(static) and scripts(lab) == [module, check]
+assert all(s[2] not in (module[2], check[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
+workspace = "Item[@class='Workspace']"
+scene = static.find(workspace)
+assert ET.tostring(scene) == ET.tostring(lab.find(workspace))
+for key in names:
+    model(child(scene, key))
+for key, z in (("BridgeSpan", -6), ("BridgeEnd", -18)):
+    assert vector(child(child(scene, key), "Deck")) == (0, -.4, z)
+
+files = [key+".rbxmx" for key in names + ["Lantern"]]
+with ZipFile(out/"Models.zip", "w") as archive:
+    for file in files:
+        archive.writestr(ZipInfo(file), (out/file).read_bytes())
+with ZipFile(out/"Models.zip") as archive:
+    assert archive.namelist() == files and archive.testzip() is None
+paths = ["Jinglianshan.rbxlx", "AssetBench.rbxlx", "CheckBench.rbxlx", "Models.zip"]
+lines = [sha256((out/file).read_bytes()).hexdigest()+"  "+file for file in paths]
+manifest = out/"SHA256SUMS.txt"
+assert manifest.read_text().splitlines()[0] == lines[0]
+manifest.write_text("\n".join(lines)+"\n", encoding="ascii", newline="\n")
+print("Verified seven models, optional module, playtest isolation and bridge joints.")
