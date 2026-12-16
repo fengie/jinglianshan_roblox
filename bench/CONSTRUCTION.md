@@ -189,3 +189,37 @@ Generate just the requested slots with house_plan and peak_plan for previews.
 Before scaling a family, test bounds across seeds, reordering, independent
 rerolls, replay, exported collision and a real walk both ways. Measure client
 cost before loading multiple districts together. The workshop loads one.
+
+## Mirror lake
+
+The river study verified clearance but its solid canal cannot test ripples.
+Use a shallow [terrain water](https://create.roblox.com/docs/reference/engine/classes/Terrain#WaterReflectance)
+basin for this independent study. Compare it from shore and above at low
+and high graphics. Water reflectance is a rendering input, with no guarantee
+that nearby buildings appear as exact mirror images.
+
+Reuse the summit and hall builders, seeded scopes and a single
+[atmosphere](https://create.roblox.com/docs/environment/atmosphere).
+Keep the clear fighting floor separate from edge traffic. Layer opaque
+cloud banks with sparse local mist at waterfall feet and cliff breaks.
+[Overdraw guidance](https://create.roblox.com/docs/performance-optimization/improve)
+motivates a bounded effect count and no stacked transparent floor sheets.
+Use a fixed shore camera to compare the amber and blue light on identical
+geometry. Verify the walk separately from the composition.
+
+In Play, K visits the causeway. B from the center walks to the water,
+stops a walk in progress or walks back from shore. H toggles a fixed view
+with stylized reflections. Each ripple projects a band of architecture
+through a single eye onto the lake. Returning to free movement removes
+those strokes. T switches dawn and dusk. C switches the cloud banks and
+spray. F switches the floor seal and halo. K returns to the workshop.
+Stop Play to discard the temporary water, effects and figures.
+
+Keep 128 by 128 studs clear inside the plaza. Disciple lanes run 68 studs
+either side of center. These six local figures are ambient animation only.
+They have no collision, dialogue or shared behavior. Ten localized emitters
+run during a visit with a nominal ceiling of 180 live particles. Compare
+the formation with C and F off, check the gallery sightlines, walk both
+ways, then check K restores the workbench prompt. Test two real clients
+before accepting movement comfort for a group. Static geometry still
+replicates. Profile before repeating the district in a larger map.

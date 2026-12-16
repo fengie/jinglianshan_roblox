@@ -12,6 +12,7 @@ from zipfile import ZipFile, ZipInfo
 from clouds import landscape, festival
 from sect import precinct
 from river import study
+from lake import lake
 from variety import Scope
 from morning import morning
 from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
@@ -175,6 +176,7 @@ def build(rojo, seed):
     out.mkdir(exist_ok=True)
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
+    w["MirrorLake"] = lake(seed)
     w["RiverCourt"] = study(seed)
     terrain = w["Terrain"] = node("Terrain")
     terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("fff3e3"))
