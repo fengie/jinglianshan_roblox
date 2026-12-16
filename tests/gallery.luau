@@ -1,0 +1,146 @@
+-- Drive the real gallery handlers with local doubles. No rendering or replication claims.
+-- INVENTORY
+local live, turns = 0, 0
+local workspace = {}
+function workspace:FindFirstChild(name) return self[name] end
+for _,name in names do
+    workspace[name] = {Archivable = true, IsA = function(_,kind) return kind=="Model" end, Clone = function()
+        live += 1
+        assert(live == 1)
+        return {Name = name, PivotTo = function() end, Destroy = function() live -= 1 end}
+    end}
+end
+local Instance = {new = function() return {} end}
+local actions, buttons = {}, {}
+local function newButton(text)
+    local b = {Text = text, Visible = true, Activated = {}}
+    function b:Clone() return newButton(self.Text) end
+    function b.Activated:Connect(callback) local key = b.Name or b.Text actions[key] = callback buttons[key] = b end
+    return b
+end
+local button, browse = newButton("Walk"), newButton("Inspect")
+local label, title, view, panel = {Text="PASS"}, {}, {}, {Visible=false}
+local resize
+panel.AbsoluteSize = {X=580,Y=670}
+function panel:GetPropertyChangedSignal()
+    return {Connect=function(_,fn) resize=fn end}
+end
+local CFrame, UDim2, Color3 = {}, {new = function(...) return {...} end}, {fromHex = function(color) return color end}
+local index, angle, preview, busy = 1, 0, nil, false
+local function frame() turns += 1 end
+-- HANDLERS
+local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart", Road="Waystone", Shrine="ShrineRoof", Village="LatticeWall", Farm="RicePaddy"}
+assert(#names == 64)
+for group,expected in first do
+    local tab = buttons[group]
+    assert(tab.Position[3] == 1 and tab.Size[4] >= 44)
+    assert(tab.Position[4] < buttons.Back.Position[4] - buttons.Back.Size[4])
+    for _,width in {384, 640, 1024} do
+        local w = tab.Size[1]*width + tab.Size[2]
+        local x = tab.Position[1]*width
+        assert(w >= 44 and x-w/2 >= 0 and x+w/2 <= width)
+        for other in first do
+            if other ~= group then
+                assert(math.abs(x-buttons[other].Position[1]*width) > w)
+            end
+        end
+    end
+    for i = 1,#names do
+        index = i
+        actions[group]()
+        assert(preview.Name == expected and string.find(title.Text, group))
+        assert(panel.Visible and not button.Visible and not browse.Visible)
+    end
+end
+local reached = {}
+for g,group in groups do
+    actions[group]()
+    for slot=1,8 do
+        local key = "Choice"..slot
+        local name = names[(g-1)*8+slot]
+        local cell = buttons[key]
+        assert(cell.Text:gsub(" ","")==name and cell.Size[4]>=44)
+        assert(cell.Position[4] == (if slot<=4 then -152 else -104))
+        assert(cell.Position[1] == ((slot-1)%4+.5)/4)
+        actions[key]()
+        assert(preview.Name==name and cell.BackgroundColor3=="b1e2cf")
+        assert(not reached[name])
+        reached[name]=true
+    end
+end
+actions.Shrine()
+local saved = workspace.StonePagoda
+workspace.StonePagoda = nil
+actions.Choice6()
+assert(title.Text:find("StonePagoda unavailable") and preview.Name=="ShrineRoof" and live==1)
+workspace.StonePagoda = saved
+actions.Choice6()
+assert(preview.Name=="StonePagoda" and title.Text:find("46 / 64"))
+actions.Back()
+label.Text = "FAIL / walk"
+saved.Archivable = false
+actions.Inspect()
+assert(browse.Text:find("StonePagoda unavailable") and not panel.Visible and live==0)
+saved.Archivable = true
+actions.Inspect()
+assert(label.Text=="FAIL / walk" and browse.Text=="Inspect" and preview.Name=="StonePagoda")
+for _,size in {{X=640,Y=310},{X=300,Y=480}} do
+    panel.AbsoluteSize = size
+    resize()
+    local last = buttons.Choice8
+    assert(last.Position[4]==(if size.X==300 then -152 else -104) and last.Size[1]*size.X+last.Size[2]>=44)
+    assert(size.Y+view.Size[4]>=100 and title.Position[4]==view.Size[4]+52)
+    assert((buttons.Choice1.Position[4]==-104)==(size.X==640))
+    assert(preview.Name=="StonePagoda" and live==1)
+end
+-- Exercise the actual bounds across switches in both directions.
+local trials = 0
+for _,width in {520,420,460,503,504,599,600,640,800,1024,300,375,383,384} do
+    for _,height in {240,280,303,304,351,352,399,400,419,420,540} do
+        if width < 420 and height < 352 then continue end
+        panel.AbsoluteSize = {X=width,Y=height}
+        resize()
+        local function pixels(pair)
+            return pair[1]*width+pair[2], pair[3]*height+pair[4]
+        end
+        local vw,vh = pixels(view.Size)
+        assert(vw>=110 and vh>=100, string.format("%dx%d preview %dx%d",width,height,vw,vh))
+        local boxes = {{0,4,vw,4+vh}}
+        local function check(b,minWidth,minHeight)
+            local x,y = pixels(b.Position)
+            local w,h = pixels(b.Size)
+            local left,top,right = x-w/2,y-h,x+w/2
+            assert(w>=minWidth and h>=minHeight and left>=0 and top>=0 and right<=width and y<=height)
+            for _,box in boxes do
+                assert(right<=box[1] or y<=box[2] or left>=box[3] or top>=box[4])
+            end
+            table.insert(boxes,{left,top,right,y})
+        end
+        check(title,110,if width<384 and height<400 then 20 else 48)
+        for _,b in buttons do
+            if b.Parent == panel then check(b,44,44) end
+        end
+        assert(#boxes==22 and preview.Name=="StonePagoda" and live==1)
+        trials += 1
+    end
+end
+print("Gallery layouts",trials)
+actions.Market()
+actions.Prev()
+assert(preview.Name == "WindBell")
+local before, start = turns, angle
+actions.Turn()
+assert(turns == before+1 and angle > start)
+actions.Back()
+assert(live == 0 and not panel.Visible and browse.Visible and button.Visible and label.Visible)
+actions.Inspect()
+assert(preview.Name == "WindBell")
+for _,name in names do
+    actions.Next()
+    assert(preview.Name == name)
+end
+actions.Back()
+busy = true
+actions.Inspect()
+assert(live == 0 and not panel.Visible)
+print("64 direct selections, missing prop and reopen recovery, 512 gallery jumps, wrap, turn, resume, every model, exit and walk lock passed")

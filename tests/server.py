@@ -4,8 +4,8 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-for source, case in [("Pilgrimage","server"),("Cultivation","valley")]:
-    script = (here.parent / f"src/{source}.server.luau").read_text(encoding="utf8")
+for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers")]:
+    script = (here.parent / f"{source}.server.luau").read_text(encoding="utf8")
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
     assert fixture.count("-- SERVER_SOURCE") == 1
     with tempfile.NamedTemporaryFile("w", dir=here, suffix=".luau", encoding="utf8", delete=False) as f:
@@ -14,3 +14,17 @@ for source, case in [("Pilgrimage","server"),("Cultivation","valley")]:
         subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", f.name], check=True)
     finally:
         Path(f.name).unlink()
+
+# Exercise the local gallery callbacks in the same offline Luau run.
+client = (here.parent / "bench/Check.client.luau").read_text(encoding="utf8")
+inventory = client[client.index("local courtyard ="):client.index("local function run()")]
+handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
+fixture = (here / "gallery.luau").read_text(encoding="utf8")
+with tempfile.TemporaryDirectory() as directory:
+    fit = Path(directory) / "snap.luau"
+    source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
+    fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fit)],check=True)
+    case_path = Path(directory) / "gallery.luau"
+    case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)

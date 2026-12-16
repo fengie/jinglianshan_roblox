@@ -5,10 +5,13 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
 from kit import standalone_tree
+from courtyard import NAMES
+from studio_cells import check_cell
+from studio_terraces import check_terraces, cell_center, check_connections
 
 out = Path("dist")
 here = Path(__file__).resolve().parent
-names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split()
+names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split() + NAMES
 
 
 def name(item):
@@ -36,7 +39,8 @@ def model(item):
     assert item.findtext("Properties/Ref[@name='PrimaryPart']") == origin.attrib["referent"]
     for part in item.iter("Item"):
         if part.get("class") == "Part":
-            assert part.findtext("Properties/bool[@name='Anchored']") == "true"
+            if part.findtext("Properties/bool[@name='Anchored']") != "true":
+                raise ValueError(f"Anchor {name(item)} / {name(part)}")
     if name(item).startswith("Bridge"):
         deck = child(item, "Deck")
         assert vector(deck, "size") == (10, .8, 12)
@@ -48,21 +52,42 @@ module = ("ModuleScript", "Lantern", (here/"Lantern.luau").read_text(encoding="u
 check = ("LocalScript", "Check", (here/"Check.client.luau").read_text(encoding="utf8"))
 assert scripts(ET.parse(out/"Lantern.rbxmx")) == [module]
 for key in names:
-    root = ET.parse(out/(key+".rbxmx")).getroot()
-    item, = root.findall("Item")
-    assert name(item) == key and not scripts(root) and model(item) == (0, 0, 0)
+    filename = key + ".rbxmx"
+    try:
+        root = ET.parse(out/filename).getroot()
+        item, = root.findall("Item")
+        if name(item) != key or scripts(root) or model(item) != (0, 0, 0):
+            raise ValueError("check name, scripts and pivot")
+    except (AssertionError, ET.ParseError, ValueError, KeyError, AttributeError, TypeError) as error:
+        raise SystemExit(f"{filename} failed inspection. {error}. Rebuild with bench/kit.py.") from error
 
 static = ET.parse(out/"AssetBench.rbxlx")
 lab = ET.parse(out/"CheckBench.rbxlx")
-assert not scripts(static) and scripts(lab) == [module, check]
-assert all(s[2] not in (module[2], check[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
+peers = ("Script", "Peers", (here/"Peers.server.luau").read_text(encoding="utf8"))
+assert not scripts(static), "AssetBench.rbxlx contains scripts"
+if scripts(lab) != [module, check, peers] or len(lab.findall("Item[@class='ServerScriptService']/Item[@class='Script']")) != 1:
+    raise SystemExit("CheckBench.rbxlx script mismatch. Rebuild with bench/kit.py.")
+assert all(s[2] not in (module[2], check[2], peers[2]) for s in scripts(ET.parse(out/"Jinglianshan.rbxlx")))
 workspace = "Item[@class='Workspace']"
 scene = static.find(workspace)
-assert ET.tostring(scene) == ET.tostring(lab.find(workspace))
+if ET.tostring(scene) != ET.tostring(lab.find(workspace)):
+    raise SystemExit("AssetBench.rbxlx and CheckBench.rbxlx disagree. Rebuild with bench/kit.py.")
+try:
+    check_terraces(scene, len(NAMES))
+except ValueError as error:
+    raise SystemExit(f"AssetBench.rbxlx and CheckBench.rbxlx. {error}. Rebuild with bench/kit.py.") from error
 expected = {}
 for key in names:
     placed = child(scene, key)
     model(placed)
+    if key in NAMES:
+        check_cell(placed, cell_center(NAMES.index(key)))
+        try:
+            exported = ET.parse(out/(key+".rbxmx")).find("Item")
+            check_cell(exported, (0,0,0))
+            check_connections(exported)
+        except ValueError as error:
+            raise SystemExit(f"{key}.rbxmx failed inspection. {error}. Rebuild with bench/kit.py.") from error
     expected[key+".rbxmx"] = standalone_tree(placed, child(placed, "Origin"))
 expected["Lantern.rbxmx"] = standalone_tree(lab.find(".//Item[@class='ModuleScript']"))
 exports = {file: (out/file).read_bytes() for file in expected}
@@ -83,4 +108,4 @@ lines = [sha256((out/file).read_bytes()).hexdigest()+"  "+file for file in paths
 manifest = out/"SHA256SUMS.txt"
 assert manifest.read_text().splitlines()[0] == lines[0]
 manifest.write_text("\n".join(lines)+"\n", encoding="ascii", newline="\n")
-print("Verified seven models, optional module, playtest isolation and bridge joints.")
+print(f"Verified {len(names)} models, optional module, playtest isolation and bridge joints.")

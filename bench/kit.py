@@ -3,6 +3,7 @@ from pathlib import Path
 import json, math, subprocess, sys
 import xml.etree.ElementTree as ET
 from copy import deepcopy
+import courtyard
 
 INK, GOLD, RED, PAPER, WOOD = "242637", "e5ad54", "ad3930", "fff0cf", "552d2a"
 STONE, JADE = "807675", "215659"
@@ -90,6 +91,7 @@ def tree(autumn):
 def assemble():
     models={"LanternLit":lantern(True),"LanternUnlit":lantern(False),"MountainGate":gate(),
             "BridgeSpan":span(False),"BridgeEnd":span(True),"Pine":tree(False),"Maple":tree(True)}
+    models.update(courtyard.collection(model, part))
     w=node("Workspace",StreamingEnabled=False)
     def place(name,key,x,z,angle=0):
         obj=deepcopy(models[key])
@@ -100,6 +102,15 @@ def assemble():
             a,b,c,*r=props["CFrame"]
             props["CFrame"]=pose(x+a*math.cos(angle)+c*math.sin(angle),b,
                                  z-a*math.sin(angle)+c*math.cos(angle),angle+math.atan2(r[2],r[0]))
+    for side in (-1,1):
+        for ring,prefix in enumerate(("", "Outer", "Far", "Village")):
+            x = (47+40*ring)*side
+            part(w, f"{prefix}Terrace{side}", (x,-.6,12), (40,1.2,32), "695f63", "Slate", solid=True)
+            part(w, f"{prefix}Aisle{side}", (x,.015,12), (40,.03,5), "a39888", "Slate")
+            for z in (9.45,14.55):
+                part(w, f"{prefix}Inlay{side}_{z}", (x,.02,z), (40,.04,.12), GOLD, "Metal")
+    for i,key in enumerate(courtyard.NAMES):
+        place(key,key,(-1 if i%16<8 else 1)*(32+40*(i//16)+i%4*10),5 if i%8<4 else 19)
     # One connected crossing, duplicated lights and a rotated second gate.
     place("MountainGate","MountainGate",0,-27)
     place("BridgeSpan","BridgeSpan",0,-6)
@@ -124,6 +135,8 @@ def standalone_tree(item, origin=None):
     standalone=deepcopy(item)
     if origin is not None:
         for p in standalone.findall("Item"):
+            if p.get("class") == "StringValue":
+                continue
             cf=p.find("Properties/CoordinateFrame[@name='CFrame']")
             for axis in "XYZ":
                 base=origin.findtext("Properties/CoordinateFrame[@name='CFrame']/"+axis)
@@ -163,6 +176,8 @@ def build(rojo):
     starter=ET.SubElement(doc.getroot(),"Item",{"class":"StarterPlayer","referent":"KIT_SP"})
     scripts=ET.SubElement(starter,"Item",{"class":"StarterPlayerScripts","referent":"KIT_SPS"})
     script(scripts,"LocalScript","Check",(HERE/"Check.client.luau").read_text(encoding="utf-8"))
+    server=ET.SubElement(doc.getroot(),"Item",{"class":"ServerScriptService","referent":"KIT_SSS"})
+    script(server,"Script","Peers",(HERE/"Peers.server.luau").read_text(encoding="utf-8"))
     doc.write(OUT/"CheckBench.rbxlx",encoding="utf-8")
 
 if __name__=="__main__":

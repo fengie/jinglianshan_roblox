@@ -1,0 +1,131 @@
+# Kunlun construction kit
+
+This is a kit of interchangeable pieces and a sizing experiment. Districts,
+ecology and layouts are provisional. No settlement, story, combat or rank
+progression is installed in the main game.
+
+## Try it in Studio
+
+Open **KunlunKit**. In Edit, expand Workspace → Kit. Duplicate entire Models.
+Set Move to 16 studs and Rotate to 90 degrees. Move **two** increments to the
+next cell, **one** increment up per floor. Pivots sit at the walking surface.
+The separate ZIP contains 29 script-free models at the origin.
+
+Play near the spawn and tap E or click **Swap assembly**. Compare three
+heights, check the center opening, then cycle back. Stop to discard the
+preview and restore the rack. Swaps are shared within a test server. Use a separate local Play
+session for independent previews. No persistent writes.
+
+## Build rules
+
+| Layer | Contract |
+| --- | --- |
+| Cell | 32 × 32 studs, +Z facade. Quarter turns. Floor occupies the two studs below the pivot. |
+| Circulation | Two courts and five roads. Road letters give exits before rotation. N points toward −Z. Match the exits manually. |
+| Structure | Eight bays. Gallery is open, Gate and Portal have a 16-stud opening. Door is closed scenery. Bay height is 14 plus two studs for the next slab. |
+| Cap | Five terminal roofs fit over bays. Stack bays first, cap last. |
+| Patch | Nine examples across three palettes. Keep a quadrant free. Use at grade outside protected cells. |
+| Assembly | Reserve circulation first, place supports, then add roofs and decoration. One assembly owns one empty work area. |
+
+The 96 × 96 test square fits three 30-stud diameters with six studs left.
+This is a starting scale for testing, not proof of good combat spacing.
+Walk a diagonal, turn the camera at the gate and compare a 160 × 160
+reservation before choosing city dimensions. Try two clients at opposite
+edges. Record obstruction, traversal time and apparent emptiness separately.
+
+## Reusable builder
+
+Use in Studio Edit in an **empty** area. This example creates one removable
+Assembly outside the sample rack. Do not run twice at the same origin.
+The tool tracks its own placements only. It cannot detect manually moved
+pieces or other assemblies. Delete the generated Assembly to roll back.
+
+```lua
+local kit = workspace.Kit
+local plan = require(game.ServerStorage.Snap).new(workspace,CFrame.new(512,0,0))
+assert(plan.reserve(0,0,1))
+for x=-1,1 do
+    for z=-1,1 do assert(plan.put(kit.Court,x,z)) end
+end
+assert(plan.put(kit.Portal,0,-2))
+assert(plan.put(kit.Gallery,0,-2,1))
+assert(plan.put(kit.Hip,0,-2,2))
+assert(plan.put(kit.Tea0,2,0,0,1))
+```
+
+The last two arguments are level and quarter turns. Check the returned
+model or failure reason. No automatic replacement. Keep the previous
+assembly until its replacement passes.
+
+## Reproduce or vary
+
+Run `python -B bench/kunlun.py rojo 7319` then `python -B tests/kunlun.py`.
+The optional integer is the world seed. Keep stable district, cluster and
+slot IDs. Each child uses the first 64 bits of SHA-256 over compact JSON
+[parent seed, layer name, local identifiers...]. The biome restricts goods
+and trees, district biases orientation, cluster chooses handedness and a
+starting trade, consecutive slots cycle complementary trades, and the
+patch revision changes detail offsets and turns. Pass a different revision
+only to the target patch. Do not derive IDs from generation order.
+
+Use the matching Kunlun.sha256 for these two artifacts. Keep the original
+game and prop manifests separate. To recover, open the prior verified
+kit or rebuild with the same seed and source revision.
+
+## Mountain morning
+
+Press **L** during Play to compare the morning with a flat daylight
+reference, then press **L** again to restore it. This changes only your
+client. **E** still swaps the assembly. Stop returns to the editable rack.
+
+The reusable builder in [morning.py](morning.py) provides the Lighting
+node. Use it once per place. Warm sun separates vermilion from blue-gray
+shade. A single [Atmosphere](https://create.roblox.com/docs/environment/atmosphere)
+gives distance haze and one mild color correction softens saturation.
+This approximates valley mist without local fog volumes, stacked transparent
+planes, animated particles or a per-frame lighting script. Leave rendering
+quality to the player. Shadows and haze vary with graphics settings.
+
+The two Play-only ridges are sightline targets for the spawn view. Their
+28 opaque wedges have no collision, touch, queries or shadows. They are
+scaled for short draw distances and should stay out of playable terrain.
+Check both layers through the open Gallery and the strip of light through
+Portal. Inspect the eave shadow on the rack in Edit. Compare at a fixed
+camera on target hardware before adopting the preset in a game. Record
+frame times separately from visual observations.
+
+## Cloud pass and festival gate
+
+Start Play at the Portal. Press **V** for the framed vista. Use **C** to
+remove both the high cloud deck and low ribbons, then restore them. **L**
+isolates the morning treatment. Press **V** again to regain the walk
+camera before **E** swaps the gate. Check that the lanterns disappear
+with the Portal and return when it cycles back. Stop restores the rack.
+
+The portal is an isolated study of a prosperous mortal town. The approach
+should feel generous enough for a procession, with a strong central roof
+and smaller lived-in edges. Vary the trade, textiles and lantern rhythm
+along the edges. Keep the center open. Reserve the impossible scale for
+the landscape beyond the town. This is original fantasy art direction.
+It does not specify a historical dynasty, a ruler or a canonical town.
+
+| Reference | Decision and check |
+| --- | --- |
+| [Fan Kuan and the scale of a mountain](https://smarthistory.org/neo-confucianism-fan-kuan-travelers-by-streams-and-mountains/) | Separate the foreground, pine ridge and distant summits. Remove clouds to check that the mountain profile stands on its own. |
+| [The Met on realms of immortals](https://www.metmuseum.org/exhibitions/listings/2017/streams-and-mountains/exhibition-themes) | Push blue-green stone into pale sky. Hide sections of peaks with long curling bands of white so they appear to continue far below. |
+| [Ceremonial architecture](https://smarthistory.org/the-forbidden-city/) | Borrow the axial approach and strong color hierarchy. Give this civic landmark vermilion posts, teal swept eaves and a thin gold edge. Keep full gilding exceptional. |
+| [Commerce in the Qingming scroll](https://video.afe.easia.columbia.edu/teaching-guides/song-dynasty-module-guide-teaching-guide/) | Give ordinary streets equal attention. Pair shop light and hanging silk at the gate. Later test varied trades beside the approach without occupying the court. |
+
+Use [one sky layer under Terrain](https://create.roblox.com/docs/environment/clouds).
+The seven fixed banks in CloudPass are opaque stylized scenery for a
+single sightline. They do not simulate local volumetric scattering or
+support flight through them. No added fog particles, local lights or
+continuous camera updates. Festival is a detachable Portal overlay
+authored for this assembly origin. It is excluded from standalone models.
+Keep unrelated lighting and cloud controls independent.
+
+The [lighting study](#mountain-morning) above describes the preceding
+two-ridge baseline. CloudPass replaces those targets with three depth
+bands. Compare the same vista with and without clouds on a short viewport.
+Check the actual walk camera as well. For rollback reopen the
+[previous workshop](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-4e1a4cc16470cab21278b850adb76dd4156005b5).

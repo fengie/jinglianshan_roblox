@@ -7,7 +7,24 @@ local function check(model, on)
     assert(part.Glow.Enabled == on)
     assert(part.Material == (if on then Enum.Material.Neon else Enum.Material.Fabric))
 end
+local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar LatticeWall MoonWindow CourtyardDoor CornerPost TileFence RainAwning HouseFront WatchTower RicePaddy TeaBush PersimmonTree Trellis GrainMill StrawStack SeedCart WindBell"
+local names = string.split(courtyard, " ")
+local groups = {"Market","Garden","Craft","River","Road","Shrine","Village","Farm"}
 local function run()
+    assert(#names == #groups*8, "Gallery groups")
+    for _,key in names do
+        local prop = assert(workspace:WaitForChild(key,5),key)
+        assert(prop.PrimaryPart == prop.Origin and prop.Core.CanCollide,key)
+        for _,detail in prop:GetChildren() do
+            assert(detail.Anchored and detail.CanCollide == (detail == prop.Core),key.." / "..detail.Name)
+        end
+        local copy = prop:Clone()
+        local target = prop:GetPivot() * CFrame.Angles(0,math.pi/2,0)
+        copy:PivotTo(target)
+        local ok = copy:GetPivot():FuzzyEq(target) and copy.PrimaryPart == copy.Origin
+        copy:Destroy()
+        assert(ok,key.." pivot")
+    end
     check(left,true)
     check(right,false)
     Lantern.setLit(left,false)
@@ -45,7 +62,7 @@ label.TextColor3 = Color3.fromHex("fff0cf")
 label.TextSize = 16
 label.Font = Enum.Font.GothamMedium
 label.TextWrapped = true
-label.Text = if pass then "PASS   /   Independent lights, reset, pivots and bridge join" else "FAIL   /   "..tostring(reason)
+label.Text = if pass then "PASS   /   "..#names.." props, lights, reset and bridge join" else "FAIL   /   "..tostring(reason)
 label.Parent = gui
 if not pass then return end
 
@@ -69,6 +86,7 @@ local function cross(character, humanoid, root)
     local first,last = workspace.BridgeSpan.Deck,workspace.BridgeEnd.Deck
     local params = RaycastParams.new()
     params.FilterDescendantsInstances = {character}
+    params.CollisionGroup = root.CollisionGroup
     params.RespectCanCollide = true
     local function floor()
         local hit = workspace:Raycast(root.Position,Vector3.new(0,-10,0),params)
@@ -79,7 +97,7 @@ local function cross(character, humanoid, root)
     if Vector2.new(delta.X,delta.Z).Magnitude > 7 or math.abs(delta.Y) > 12 then
         return false,"Stand near spawn and retry"
     end
-    -- Studio may stack two avatars on the same spawn. Step off before scoring.
+    -- Both avatars may share spawn. Step into a separate lane before scoring.
     -- Capture the lane once so a disconnect cannot change the return path.
     local players = game.Players:GetPlayers()
     local offset = Vector3.zero
@@ -137,9 +155,190 @@ local function cross(character, humanoid, root)
     return leg("Return",{far,last,first,near},start)
 end
 
+-- Preview one disposable clone per player. Leave the character and world camera alone.
 local busy = false
+local browse = button:Clone()
+browse.Text = "Inspect "..#names.." props"
+browse.BackgroundColor3 = Color3.fromHex("b1e2cf")
+browse.Position = UDim2.new(.5,0,1,-142)
+browse.Parent = gui
+
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(.5,.5)
+panel.Position = UDim2.fromScale(.5,.5)
+panel.Size = UDim2.new(.94,0,1,-16)
+panel.BackgroundColor3 = Color3.fromHex("152939")
+panel.Visible = false
+Instance.new("UICorner",panel)
+panel.Parent = gui
+local title = label:Clone()
+-- Keep labels and touch targets together below the preview, clear of top overlays.
+title.Size = UDim2.new(1,0,0,48)
+title.BackgroundTransparency = 1
+title.Parent = panel
+
+local view = Instance.new("ViewportFrame")
+view.Position = UDim2.fromOffset(0,4)
+view.BackgroundColor3 = Color3.fromHex("334659")
+view.Ambient = Color3.fromRGB(164,158,159)
+view.LightColor = Color3.fromRGB(255,231,192)
+view.LightDirection = Vector3.new(-1,-1,-1)
+view.Parent = panel
+local camera = Instance.new("Camera")
+camera.FieldOfView = 36
+camera.Parent = view
+view.CurrentCamera = camera
+local index,angle = 1,math.rad(23)
+local preview
+local function frame()
+    if not preview then return end
+    local bounds,size = preview:GetBoundingBox()
+    local pixels = view.AbsoluteSize
+    local ratio = math.clamp(pixels.X/math.max(1,pixels.Y),.1,1)
+    local distance = size.Magnitude*.53 / math.sin(math.rad(camera.FieldOfView/2)*ratio)
+    local direction = Vector3.new(math.sin(angle),.38,math.cos(angle)).Unit
+    camera.CFrame = CFrame.lookAt(bounds.Position + direction*distance,bounds.Position)
+end
+view:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
+
+-- One preview and eight reusable name buttons. Keep walking controls in place.
+local inspectText = browse.Text
+browse.TextWrapped = true
+local choices, tabs = {}, {}
+local function show(step)
+    local target = (index-1+step)%#names+1
+    local source = workspace:FindFirstChild(names[target])
+    if not source or not source:IsA("Model") or not source.Archivable then
+        local message = names[target].." unavailable. Restore it and retry."
+        if panel.Visible then title.Text = message else browse.Text = message end
+        return
+    end
+    if preview then preview:Destroy() end
+    index = target
+    preview = source:Clone()
+    preview:PivotTo(CFrame.identity)
+    preview.Parent = view
+    angle = math.rad(23)
+    local group = math.ceil(index/8)
+    title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],groups[group])
+    for slot,tab in tabs do
+        tab.BackgroundColor3 = Color3.fromHex(if slot == group then "ffce73" else "d9c9b3")
+    end
+    for slot,choice in choices do
+        local item = (group-1)*8+slot
+        choice.Text = string.gsub(names[item],"(%l)(%u)","%1 %2")
+        choice.BackgroundColor3 = Color3.fromHex(if item == index then "b1e2cf" else "29435a")
+        choice.TextColor3 = Color3.fromHex(if item == index then "152939" else "fff0cf")
+    end
+    browse.Text = inspectText
+    panel.Visible = true
+    button.Visible = false
+    browse.Visible = false
+    label.Visible = false
+    frame()
+end
+
+for slot = 1,8 do
+    local choice = button:Clone()
+    choice.Name = "Choice"..slot
+    choice.TextWrapped = true
+    choice.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint",choice)
+    limit.MaxTextSize = 15
+    choice.Visible = true
+    choice.Parent = panel
+    choices[slot] = choice
+    choice.Activated:Connect(function()
+        show(slot-1-(index-1)%8)
+    end)
+end
+
+for slot,group in groups do
+    local tab = button:Clone()
+    tabs[slot] = tab
+    tab.Text = group
+    tab.TextSize = 14
+    tab.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint",tab)
+    limit.MaxTextSize = 14
+    tab.Visible = true
+    tab.Parent = panel
+    tab.Activated:Connect(function()
+        show((slot-1)*8+1-index)
+    end)
+end
+
+local controls = {}
+local function control(slot, text, callback)
+    local action = button:Clone()
+    action.Text = text
+    controls[slot] = action
+    action.TextSize = 14
+    if slot ~= 3 then action.BackgroundColor3 = Color3.fromHex("b1e2cf") end
+    action.Parent = panel
+    action.Activated:Connect(callback)
+end
+control(1,"Prev",function() show(-1) end)
+control(2,"Turn",function()
+    angle += math.pi/4
+    frame()
+end)
+control(3,"Next",function() show(1) end)
+control(4,"Back",function()
+    panel.Visible = false
+    if preview then preview:Destroy() end
+    preview = nil
+    button.Visible = true
+    browse.Visible = true
+    label.Visible = true
+end)
+-- Put controls beside the model on short screens. Wrap tabs below 48 px per group.
+title.TextScaled = true
+local titleLimit = Instance.new("UITextSizeConstraint",title)
+titleLimit.MaxTextSize = 16
+local function layoutChoices()
+    local size = panel.AbsoluteSize
+    local wide = size.X >= 600 and size.Y < 420
+    local split = size.X >= 420 and size.Y < (if wide then 304 else 352)
+    local rail = if split then math.clamp(size.X-120,300,384) else 0
+    local columns = if wide and not split then 8 else 4
+    local twoRows = (if split then rail else size.X) < 384
+    local extra = if twoRows then 48 else 0
+    local bottom = (if columns == 8 then 152 else 200) + extra
+    -- Five rows at 44 px with 2 px gutters leave room for a one-line caption.
+    local tight = twoRows and not split and size.Y < 400
+    local caption = if tight then 228 elseif split then 0 else bottom
+    local line = if tight then 20 else 48
+    title.Position = UDim2.new(.5,-rail/2,1,-caption)
+    title.Size = UDim2.new(1,-rail,0,line)
+    view.Size = UDim2.new(1,-rail,1,-caption-line-4)
+    local function place(items, count, offset, gap)
+        for slot,item in items do
+            local x = ((slot-1)%count+.5)/count
+            local y = -offset+48*math.floor((slot-1)/count)
+            if tight then y = (y+8)/48*46 end
+            if split and twoRows then y += 4 end
+            if split then
+                item.Position = UDim2.new(1,(x-1)*rail,1,y)
+                item.Size = UDim2.new(0,rail/count-gap,0,44)
+            else
+                item.Position = UDim2.new(x,0,1,y)
+                item.Size = UDim2.new(1/count,-gap,0,44)
+            end
+        end
+    end
+    place(choices,columns,bottom-48,6)
+    place(tabs,if twoRows then 4 else #groups,56+extra,4)
+    place(controls,4,8,8)
+end
+panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutChoices)
+layoutChoices()
+
+browse.Activated:Connect(function()
+    if not busy then show(0) end
+end)
 button.Activated:Connect(function()
-    if busy then return end
+    if busy or panel.Visible then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -148,6 +347,7 @@ button.Activated:Connect(function()
         return
     end
     busy = true
+    browse.Visible = false
     button.Visible = false
     label.BackgroundColor3 = Color3.fromHex("233349")
     local ok,complete,message = pcall(cross,character,humanoid,root)
@@ -159,4 +359,5 @@ button.Activated:Connect(function()
     button.Text = if success then "Walk again" else "Retry from spawn"
     button.Visible = true
     busy = false
+    browse.Visible = true
 end)
