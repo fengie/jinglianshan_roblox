@@ -74,10 +74,38 @@ local function cross(character, humanoid, root)
         local hit = workspace:Raycast(root.Position,Vector3.new(0,-10,0),params)
         return hit and hit.Instance
     end
-    local start = workspace.Start.Position
-    if floor() ~= near or (root.Position-start).Magnitude > 7 then
-        return false,"Stand near spawn or restart with Shift+F5, then F5"
+    local spawnPoint = workspace.Start.Position
+    local delta = root.Position-spawnPoint
+    if Vector2.new(delta.X,delta.Z).Magnitude > 7 or math.abs(delta.Y) > 12 then
+        return false,"Stand near spawn and retry"
     end
+    -- Studio may stack two avatars on the same spawn. Step off before scoring.
+    -- Capture the lane once so a disconnect cannot change the return path.
+    local players = game.Players:GetPlayers()
+    local offset = Vector3.zero
+    if #players == 2 then
+        local other = if players[1] == player then players[2] else players[1]
+        offset = Vector3.new(if player.UserId < other.UserId then -2.6 else 2.6,0,0)
+    end
+    local start = spawnPoint+offset
+    if #players == 2 then
+        label.Text = "Moving to your lane"
+        humanoid:MoveTo(start)
+        local elapsed = 0
+        while elapsed < 4 do
+            elapsed += heartbeat:Wait()
+            if character ~= player.Character or humanoid.Health <= 0 then
+                return false,"Respawn and retry"
+            end
+            local distance = root.Position-start
+            if Vector2.new(distance.X,distance.Z).Magnitude <= 1.5 and floor() == near
+                and humanoid:GetState() == Enum.HumanoidStateType.Running
+                and math.abs(root.AssemblyLinearVelocity.Y) < 1
+                and root.Position.Y < near.Position.Y + near.Size.Y/2 + 5 then break end
+        end
+        if elapsed >= 4 then return false,"Clear the spawn area and retry" end
+    end
+    if floor() ~= near then return false,"Stand on the starting court and retry" end
     local function leg(title, surfaces, target)
         local index = 1
         local elapsed = 0
@@ -88,7 +116,7 @@ local function cross(character, humanoid, root)
                 return false,"Respawn and retry"
             end
             if humanoid.FloorMaterial == Enum.Material.Air then
-                return false,title.." / lost footing"
+                return false,string.format("%s / lost footing on surface %d (%.1f, %.1f, %.1f)",title,index,root.Position.X,root.Position.Y,root.Position.Z)
             end
             local part = floor()
             if index < #surfaces and part == surfaces[index+1] then
@@ -104,7 +132,7 @@ local function cross(character, humanoid, root)
         end
         return false,title.." / stalled on surface "..index
     end
-    local reached,message = leg("Outbound",{near,first,last,far},far.Position)
+    local reached,message = leg("Outbound",{near,first,last,far},far.Position+offset)
     if not reached then return false,message end
     return leg("Return",{far,last,first,near},start)
 end
