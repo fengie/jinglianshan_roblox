@@ -7,9 +7,9 @@ local function check(model, on)
     assert(part.Glow.Enabled == on)
     assert(part.Material == (if on then Enum.Material.Neon else Enum.Material.Fabric))
 end
-local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer"
+local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar"
 local names = string.split(courtyard, " ")
-local groups = {"Market","Garden","Craft","River"}
+local groups = {"Market","Garden","Craft","River","Road","Shrine"}
 local function run()
     assert(#names == #groups*8, "Gallery groups")
     for _,key in names do
@@ -223,8 +223,11 @@ for slot,group in groups do
     local tab = button:Clone()
     tab.Text = group
     tab.TextSize = 14
-    tab.Position = UDim2.new((slot-.5)/4,0,1,-56)
-    tab.Size = UDim2.new(.25,-6,0,44)
+    tab.Position = UDim2.new((slot-.5)/#groups,0,1,-56)
+    tab.Size = UDim2.new(1/#groups,-4,0,44)
+    tab.TextScaled = true
+    local limit = Instance.new("UITextSizeConstraint",tab)
+    limit.MaxTextSize = 14
     tab.Visible = true
     tab.Parent = panel
     tab.Activated:Connect(function()

@@ -1,7 +1,7 @@
 """Courtyard studies. Upright editable parts, local display face toward +Z."""
 from math import pi, sin, cos
 
-NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer".split()
+NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar".split()
 
 INK, OAK, CEDAR, LACQUER = "242637", "64372d", "b97947", "ac342b"
 BRASS, IVORY, JADE, CELADON = "e5ad54", "fff0cf", "215659", "80bfab"
@@ -101,7 +101,7 @@ def collection(model, part):
         block(f"Shoe{side}",side*2.4,.7,0,.78,.54,.78,BRASS,"Metal")
     block("Beam",0,6,0,6.8,.45,.88,OAK)
     for i in range(3):
-        block(f"Tile{i}",0,6.49+i*.46,0,7.6-i*.88,.5,3.6-i*.98,INK if i!=1 else JADE,"Slate")
+        block(f"Tile{i}",0,6.46+i*.46,0,7.6-i*.88,.5,3.6-i*.98,INK if i!=1 else JADE,"Slate")
     for i,(y,w,h) in enumerate(((5.41,.35,.76),(4.85,1.48,.4),(3.74,2,1.84),(2.71,2.5,.24),(2.28,.45,.65))):
         disc(f"Bell{i}",0,y,0,w,h,BRASS if i%2 else "977044")
 
@@ -157,7 +157,7 @@ def collection(model, part):
         block(f"Panel{i}",0,1.02,i*.26,6.5,1.18,.07,JADE)
 
     start("BambooGrove", 4.8,.92,2.3,SLATE,"Slate")
-    rim(.93,5,2.5,ASH)
+    rim(.96,5,2.5,ASH)
     for i,h in enumerate((5,8,6,9,6.5)):
         x,z = (i-2)*.92,(-1)**i*.48
         block(f"Cane{i}",x,1+h/2,z,.31,h,.31,MOSS,"Wood",i*.4)
@@ -247,7 +247,7 @@ def collection(model, part):
     posts(2.74,6.3)
     for row in range(2):
         y = 3.5+row*2.5
-        block(f"Rail{row}",0,y,0,5.56,.14,.16,CEDAR)
+        block(f"Rail{row}",0,y,0,5.56,.14,.24,CEDAR)
         for col in range(3):
             x = (col-1)*1.66
             block(f"Page{row}_{col}",x,y-1,.12,1.46,2,.06,IVORY,"Fabric")
@@ -289,6 +289,7 @@ def collection(model, part):
     start("FruitCart",5.3,2.3,2.5)
     worktop()
     for side in (-1,1):
+        block(f"Axle{side}",side*1.74,1.1,1.3,.48,.48,.6,BRASS,"Metal")
         block(f"Wheel{side}",side*1.74,1.1,1.54,2.2,2.2,.32,INK)
         block(f"Hub{side}",side*1.74,1.1,1.75,.57,.57,.14,BRASS,"Metal")
     for i,color in enumerate((BLOOM,"f59732",MOSS)):
@@ -302,7 +303,7 @@ def collection(model, part):
     for i in range(3):
         block(f"Coal{i}",(i-1)*.46,.7,1.7,.38,.35+i*.2,.14,"ff8742","Neon")
     for i in range(4):
-        disc(f"Basket{i}",0,2.81+i,0,3.44,.98,CEDAR,"Wood")
+        disc(f"Basket{i}",0,2.81+i,0,3.44,1.04,CEDAR,"Wood")
         disc(f"Rim{i}",0,3.24+i,0,3.58,.15,OAK,"Wood")
     disc("Lid",0,6.44,0,3.16,.27,IVORY,"Wood")
     disc("Handle",0,6.76,0,.76,.38,INK)
@@ -329,7 +330,7 @@ def collection(model, part):
         disc(f"Bowl{i}",i*1.64,2.88,0,1.12,.72,IVORY,"Marble")
         disc(f"Soup{i}",i*1.64,3.25,0,.93,.04,BRASS)
         for j in (-1,1):
-            block(f"Stick{i}_{j}",i*1.64,3.35,.13*j,1.46,.08,.08,OAK,"Wood",.32)
+            block(f"Stick{i}_{j}",i*1.64,3.28,.13*j,1.46,.08,.08,OAK,"Wood",.32)
 
     start("WellHouse",4.3,2.42,4.3,SLATE,"Slate")
     posts(2.4,7.3)
@@ -372,6 +373,152 @@ def collection(model, part):
         block(f"Eye{i}",x+.14,y+.65,.24,.13,.13,.07,INK)
         for side in (-1,1):
             block(f"Fin{i}_{side}",x+side*.23,y-1.23,0,.36,.6,.26,JADE)
+
+    # Road. Brass route marks and jade travel gear.
+    start("Waystone",3,.65,2,SLATE,"Slate")
+    block("Tablet",0,2.4,0,2.36,3.6,1.34,ASH,"Slate")
+    block("Crown",0,4.36,0,2.7,.36,1.6,SLATE,"Slate")
+    for i,w in enumerate((1.25,.65,1)):
+        block(f"Mark{i}",0,3.36-.65*i,.71,w,.22,.12,BRASS,"Metal")
+    block("Moss",-.86,.77,.69,1.1,.29,.45,MOSS,"Grass")
+
+    start("TrailSign",1.8,.54,1.8,SLATE,"Slate")
+    block("Pole",0,3.36,0,.45,5.9,.45,OAK)
+    disc("Finial",0,6.4,0,.55,.4,BRASS)
+    for i,s in enumerate((-1,1)):
+        y = 5.35-1.45*i
+        block(f"Board{i}",s*.6,y,.3,4.5,1,.36,JADE if i else LACQUER)
+        for j in (-1,0,1):
+            block(f"Step{i}_{j}",s*(2.4-.34*abs(j)),y+.27*j,.52,.36,.25,.1,IVORY)
+
+    start("PackFrame",2.65,2.9,1.65,CEDAR)
+    posts(1.37,4,-.65)
+    for i in range(4):
+        block(f"Weave{i}",0,.36+.66*i,0,2.8,.26,1.8,OAK)
+    block("Blanket",0,3.28,0,3.65,.8,1.48,JADE,"Fabric")
+    for s in (-1,1):
+        block(f"Strap{s}",s*.92,1.92,0,.18,3.84,1.94,IVORY,"Fabric")
+
+    start("TravelChest",4.6,2.1,2.7,LACQUER)
+    block("Lid",0,2.37,0,4.78,.54,2.86,OAK)
+    rim(2.13,4.85,2.91,BRASS)
+    for s in (-1,1):
+        block(f"Brace{s}",1.68*s,1.36,0,.28,2.72,2.94,INK,"Metal")
+    block("Clasp",0,1.94,1.5,.74,.91,.18,BRASS,"Metal")
+    block("Lock",0,1.86,1.61,.16,.3,.07,INK)
+
+    start("TeaFlask",1.6,.4,1.6,OAK)
+    for i,(y,w,h,color) in enumerate(((1.28,1.7,1.76,JADE),(2.23,1.1,.25,BRASS),
+                                      (2.94,1.34,1.2,CELADON),(3.73,.68,.42,OAK))):
+        disc(f"Gourd{i}",0,y,0,w,h,color,"SmoothPlastic")
+    block("Cord",1.31,1.6,0,.1,2,.14,LACQUER,"Fabric")
+    block("Knot",.94,2.5,0,.86,.16,.14,LACQUER,"Fabric")
+    block("Tassel",1.31,.58,0,.34,.65,.34,BRASS,"Fabric")
+
+    start("RainCape",3.6,.38,1.86,OAK)
+    block("Hanger",0,2.83,-.4,.32,5,.38,OAK)
+    for i in range(5):
+        block(f"Reed{i}",0,1.43+i*.68,0,4.5-i*.56,.78,1.65-i*.18,
+              BRASS if i%2 else CEDAR,"Fabric")
+    block("Sash",0,3.04,.15,3.54,.27,1.4,JADE,"Fabric")
+    disc("Hat",0,4.85,-.18,2.14,.22,CEDAR,"Wood")
+    disc("Top",0,5.15,-.18,1.15,.4,BRASS,"Wood")
+
+    start("MapBoard",5.7,.52,1.64,SLATE,"Slate")
+    posts(2.57,5.78)
+    block("Frame",0,3.54,0,5.16,3.55,.26,OAK)
+    block("Chart",0,3.54,.18,4.68,3.1,.14,IVORY,"Fabric")
+    for i,x in enumerate((-1.6,-.82,-.82,.12,.12,1,1.67)):
+        block(f"Route{i}",x,2.48+.34*i,.29,.85,.36,.11,JADE)
+    for s in (-1,1):
+        block(f"Pin{s}",1.64*s,3.5+s,.38,.44,.44,.18,LACQUER)
+
+    start("RestBench",5.96,1.48,1.85,OAK)
+    for i in range(3):
+        block(f"Seat{i}",0,1.6,(i-1)*.72,6.5,.27,.66,CEDAR)
+    posts(2.74,3.3,-.92)
+    block("Back",0,2.7,-.92,6.3,.8,.28,JADE)
+    block("Inset",0,2.7,-.75,2,.12,.12,BRASS)
+
+    # Shrine. Layered roofs, bells and cloth tied to lacquered wood.
+    def roof(tag,y,width):
+        for i in range(3):
+            block(f"{tag}Tile{i}",0,y+.32*i,0,width-i*1.2,.35,width*.64-i*.72,JADE if i else SLATE,"Slate")
+        for s in (-1,1):
+            block(f"{tag}Tip{s}",s*(width/2-.28),y+.28,0,.56,.46,width*.64,BRASS,"Metal")
+
+    start("ShrineRoof",5.25,.84,3.9,SLATE,"Slate")
+    for s in (-1,1):
+        for t in (-1,1):
+            block(f"Column{s}_{t}",s*2,3.05,t*1.43,.48,4.45,.48,LACQUER)
+    block("Altar",0,1.63,0,3.46,1.58,2.32,OAK)
+    block("Lintel",0,5.12,0,5.86,.56,3.86,LACQUER)
+    roof("Eave",5.54,7.32)
+    disc("Light",0,3.01,0,.88,1.2,BRASS,"Neon")
+
+    start("OfferingTray",3.65,.65,2.4,OAK)
+    rim(.70,4.24,2.9,LACQUER)
+    for i in range(3):
+        for j in range(2):
+            disc(f"Fruit{i}_{j}",(i-1)*1.23,1.21,j-.5,.78,.94,
+                 (BRASS,BLOOM,MOSS)[(i+j)%3],"SmoothPlastic")
+    disc("Pear",0,1.98,0,.82,.76,CELADON,"SmoothPlastic")
+
+    start("VotiveWall",6.1,.62,1.68,SLATE,"Slate")
+    posts(2.84,5.4)
+    for j in range(3):
+        y=1.95+1.47*j
+        block(f"Beam{j}",0,y,0,5.76,.22,.33,LACQUER)
+        for i in range(5):
+            x=(i-2)*1.03
+            block(f"Tie{i}_{j}",x,y-.25,0,.1,.6,.1,BRASS,"Fabric")
+            block(f"Plaque{i}_{j}",x,y-.79,0,.76,.88,.18,CEDAR if (i+j)%2 else IVORY)
+            block(f"Seal{i}_{j}",x,y-.81,.12,.25,.3,.1,LACQUER)
+
+    start("BronzeUrn",2.35,.64,2.35,SLATE,"Slate")
+    for i,(y,w,h) in enumerate(((1,1.6,.8),(2.23,2.66,1.66),(3.3,2,.5),(3.73,2.96,.36))):
+        disc(f"Band{i}",0,y,0,w,h,BRASS if i%2 else JADE)
+    for s in (-1,1):
+        block(f"Handle{s}",s*1.86,2.89,0,.48,1.71,.6,BRASS,"Metal")
+        block(f"Link{s}",s*1.6,2.28,0,1.04,.35,.6,BRASS,"Metal")
+
+    start("PrayerTree",2.36,.83,2.36,SLATE,"Slate")
+    block("Trunk",0,3.88,0,.77,6.25,.74,OAK)
+    for i in range(6):
+        a=i*pi/3
+        x,z=cos(a),-sin(a)
+        y=4.6+.65*i
+        block(f"Bough{i}",1.27*x,y,1.27*z,2.88,.36,.42,OAK,"Wood",a)
+        block(f"Leaves{i}",2*x,y+.46,2*z,2.5,.82,1.54,MOSS if i%2 else JADE,"Grass",a)
+        block(f"Wish{i}",2.41*x,y-1,2.41*z,.4,2,.17,LACQUER if i%2 else BRASS,"Fabric",a)
+
+    start("StonePagoda",3.94,.82,3.94,SLATE,"Slate")
+    for i in range(3):
+        y=.82+2.81*i
+        block(f"Tower{i}",0,y+.94,0,3.28-.5*i,1.9,2.36-.42*i,ASH,"Slate")
+        block(f"Window{i}",0,y+.92,1.18-.21*i,.83,1.14,.14,INK)
+        roof(f"Tier{i}",y+2,5.86-.74*i)
+    disc("Spire",0,9.84,0,.67,1.4,BRASS)
+
+    start("TempleGong",6.34,.54,2.06,SLATE,"Slate")
+    posts(2.88,6.52)
+    block("Top",0,6.34,0,6.55,.46,.56,LACQUER)
+    for s in (-1,1):
+        block(f"Cord{s}",s,5.62,0,.16,1.52,.16,JADE,"Fabric")
+    for i,w in enumerate((2.52,3.76,4.32,4.58,4.32,3.76,2.52)):
+        block(f"Plate{i}",0,3.36+.61*(i-3),0,w,.61,.36,BRASS,"Metal")
+    block("Boss",0,3.36,.25,1.34,1.34,.4,OAK,"Metal")
+
+    start("RibbonPillar",2.52,.81,2.52,SLATE,"Slate")
+    block("Shaft",0,4.36,0,1.18,7.14,1.18,LACQUER)
+    disc("Collar",0,7.72,0,1.5,.39,BRASS)
+    roof("Crown",8.06,4.2)
+    for i in range(4):
+        a=i*pi/2
+        x,z=cos(a),-sin(a)
+        block(f"Bar{i}",x,6.9,z,2.28,.18,.28,OAK,"Wood",a)
+        block(f"Silk{i}",1.94*x,5.1,1.94*z,.15,3.58,.82,JADE if i%2 else BLOOM,"Fabric",a)
+        block(f"Hem{i}",1.94*x,3.32,1.94*z,.19,.19,.86,BRASS,"Metal",a)
 
     assert set(result) == set(NAMES)
     return result

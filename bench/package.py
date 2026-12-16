@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZipInfo
 from kit import standalone_tree
 from courtyard import NAMES
 from studio_cells import check_cell
-from studio_terraces import check_terraces, cell_center
+from studio_terraces import check_terraces, cell_center, check_connections
 
 out = Path("dist")
 here = Path(__file__).resolve().parent
@@ -83,7 +83,9 @@ for key in names:
     if key in NAMES:
         check_cell(placed, cell_center(NAMES.index(key)))
         try:
-            check_cell(ET.parse(out/(key+".rbxmx")).find("Item"), (0,0,0))
+            exported = ET.parse(out/(key+".rbxmx")).find("Item")
+            check_cell(exported, (0,0,0))
+            check_connections(exported)
         except ValueError as error:
             raise SystemExit(f"{key}.rbxmx failed inspection. {error}. Rebuild with bench/kit.py.") from error
     expected[key+".rbxmx"] = standalone_tree(placed, child(placed, "Origin"))
