@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
+from river import study, peak_plan, house_plan
+from variety import Scope
 from kunlun import BIOMES, assemble, patch, catalogue, patch_plan, standalone_tree
 
 
@@ -98,11 +100,67 @@ def check_sect(doc):
     print("PeakCourt",len(pieces),"static parts offstage")
 
 
+def check_river(doc):
+    court, = [i for i in doc.findall("./Item[@class='Workspace']/Item") if name(i)=="RiverCourt"]
+    parts = court.findall(".//Item[@class='Part']")
+    assert len(parts)<1600
+    def support():
+        spans = []
+        for item in parts:
+            if not name(item).startswith(("Paving","Deck","Dais","Quay","Ascent")):
+                continue
+            props = item.find("Properties")
+            assert all(props.findtext(f"bool[@name='{k}']")=="true" for k in ("CanCollide","Anchored"))
+            cf = props.find("CoordinateFrame")
+            width,h,d = (float(props.findtext("Vector3/"+a)) for a in "XYZ")
+            assert float(cf.findtext("X"))==-640 and cf.findtext("R00")=="1"
+            def endpoint(sign):
+                return tuple(round(float(cf.findtext(a))+float(cf.findtext(f"R{i}1"))*h/2+
+                                   sign*float(cf.findtext(f"R{i}2"))*d/2,3)
+                             for i,a in ((2,"Z"),(1,"Y")))
+            spans.append((endpoint(-1),endpoint(1),width))
+        assert sorted(spans)==[
+            ((-192,12),(-100,12),194),((-100,0),(60,0),344),((-100,12),(-64,0),52),
+            ((60,0),(96,8),32),((96,8),(120,8),32),((120,8),(156,0),32),((156,0),(222,0),344)],spans
+    support()
+    deck = next(i for i in parts if name(i).startswith("Deck"))
+    flag = deck.find("Properties/bool[@name='CanCollide']")
+    flag.text = "false"
+    try:
+        support()
+    except AssertionError:
+        flag.text = "true"
+    else:
+        raise AssertionError("unsupported deck accepted")
+    support()
+    print("RiverCourt",len(parts),"parts. Walking surfaces and collision recovery passed.")
+
+
+def landscape_variation():
+    for seed in range(256):
+        region = Scope(seed).child("region","RiverCourt")
+        for bank in ("east","west","near-east","near-west"):
+            row = [house_plan(region,bank,i) for i in range(3)]
+            assert len({h[0] for h in row})==3 and len({h[1:3] for h in row})==1
+            assert all(27<=h[0]<=37 for h in row)
+        for i in range(-4,4):
+            x,h,w,_ = peak_plan(region,i)
+            assert abs(x-78*i-39)<=8 and 88<=w<=120
+            assert h<150 if abs(x)<60 else h<=298
+    original = study(7319)
+    for key,group in [(("east",1),"EastBank"),(("ridge",-3),"Ridge")]:
+        revised = study(7319,{key:1})
+        assert {k for k in original if original[k]!=revised[k]}=={group}
+    assert original==study(7319)
+    print("256 regions, 3072 houses and 2048 peaks. Isolated house and peak rerolls passed.")
+
+
 def check(folder):
     files = ["KunlunKit.rbxlx","KunlunPieces.zip"]
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
+    check_river(doc)
     check_light(doc)
     check_sect(doc)
     models = {name(i):i for i in doc.iter("Item") if i.get("class")=="Model"}
@@ -164,4 +222,5 @@ def variation():
 
 if __name__=="__main__":
     check(Path(sys.argv[1]) if len(sys.argv)>1 else Path("dist"))
+    landscape_variation()
     variation()

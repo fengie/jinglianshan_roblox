@@ -24,6 +24,8 @@ end)
 local clouds = workspace.Terrain:WaitForChild("HighCloud")
 local backdrop = workspace:WaitForChild("CloudPass")
 local storage = game:GetService("ReplicatedStorage")
+local visit = storage:WaitForChild("VisitCourt")
+local player = game.Players.LocalPlayer
 local court = storage:WaitForChild("PeakCourt")
 local formation = court:WaitForChild("Formation")
 local sea = court:WaitForChild("Sea")
@@ -45,8 +47,43 @@ local function restore()
     refresh()
 end
 
+local walking
+local function stopWalk()
+    if walking then
+        walking:Move(Vector3.zero)
+        walking = nil
+        refresh()
+    end
+end
+
 local function selectView(code)
-    if code == Enum.KeyCode.C then
+    if code == Enum.KeyCode.B then
+        if walking then stopWalk() return end
+        local avatar = player.Character
+        if saved or not avatar or not avatar:GetAttribute("InCourt") then return end
+        local root = avatar:FindFirstChild("HumanoidRootPart")
+        local humanoid = avatar:FindFirstChildOfClass("Humanoid")
+        if not root or not humanoid or math.abs(root.Position.X+640)>10 then return end
+        walking = humanoid
+        refresh()
+        local returning = root.Position.Z < 30
+        local targets = if returning then {0,80,183} else {100,15,-65,-106}
+        for _,z in targets do
+            if (z-root.Position.Z)*(if returning then 1 else -1)>0 then
+                humanoid:MoveTo(Vector3.new(-640,if z < -100 then 12 elseif z==100 then 8 else 0,z))
+                if not humanoid.MoveToFinished:Wait() or walking ~= humanoid then break end
+            end
+        end
+        if walking == humanoid then stopWalk() end
+        return
+    end
+    if code == Enum.KeyCode.M or code == Enum.KeyCode.H or code == Enum.KeyCode.G or code == Enum.KeyCode.V then
+        stopWalk()
+    end
+    if code == Enum.KeyCode.M then
+        restore()
+        visit:FireServer()
+    elseif code == Enum.KeyCode.C then
         clouds.Enabled = not clouds.Enabled
         sea.Parent = if clouds.Enabled then court else storage
         for _, layer in backdrop:GetChildren() do
@@ -57,7 +94,7 @@ local function selectView(code)
     elseif code == Enum.KeyCode.F and view == Enum.KeyCode.G then
         formation.Parent = if formation.Parent == court then storage else court
         refresh()
-    elseif code == Enum.KeyCode.V or code == Enum.KeyCode.G then
+    elseif code == Enum.KeyCode.V or code == Enum.KeyCode.G or code == Enum.KeyCode.H then
         if saved then
             local same = view == code
             restore()
@@ -70,6 +107,12 @@ local function selectView(code)
         view = code
         refresh()
         camera.CameraType = Enum.CameraType.Scriptable
+        if view == Enum.KeyCode.H then
+            camera.FieldOfView = 62
+            camera.Focus = CFrame.new(-640,18,-20)
+            camera.CFrame = CFrame.lookAt(Vector3.new(-640,121,226),camera.Focus.Position)
+            return
+        end
         if view == Enum.KeyCode.G then
             court.Parent = workspace
             camera.FieldOfView = 51
@@ -103,16 +146,32 @@ local function button(label, offset, code)
     b.Activated:Connect(function() selectView(code) end)
     return b
 end
-local peaks = button("G  Sect",0,Enum.KeyCode.G)
+local tour = button("B  Walk",-96,Enum.KeyCode.B)
+local peaks = button("G  Sect",-96,Enum.KeyCode.G)
 local ward = button("F  Array",96,Enum.KeyCode.F)
-button("C  Clouds",-96,Enum.KeyCode.C)
+local walk = button("M  Court",0,Enum.KeyCode.M)
+local weather = button("C  Clouds",0,Enum.KeyCode.C)
+local high = button("H  Vista",96,Enum.KeyCode.H)
 refresh = function()
+    tour.Visible = not view and player.Character ~= nil and player.Character:GetAttribute("InCourt") == true
+    tour.Text = if walking then "B  Stop" else "B  Walk"
+    peaks.Visible = not tour.Visible
     ward.Visible = view == Enum.KeyCode.G
+    weather.Visible = ward.Visible
+    walk.Visible = not ward.Visible
+    high.Visible = not ward.Visible
+    high.Text = if view == Enum.KeyCode.H then "H  Return" else "H  Vista"
+    walk.Text = if player.Character and player.Character:GetAttribute("InCourt") then "M  Return" else "M  Court"
     peaks.Text = if ward.Visible then "G  Return" else "G  Sect"
     ward.Text = if formation.Parent == court then "F  Hide array" else "F  Show array"
 end
-refresh()
+local function bind(avatar)
+    avatar:GetAttributeChangedSignal("InCourt"):Connect(refresh)
+    refresh()
+end
+player.CharacterAdded:Connect(bind)
+if player.Character then bind(player.Character) else refresh() end
 input.InputBegan:Connect(function(key, handled)
     if not handled then selectView(key.KeyCode) end
 end)
-game.Players.LocalPlayer.CharacterRemoving:Connect(restore)
+player.CharacterRemoving:Connect(function() stopWalk() restore() end)
