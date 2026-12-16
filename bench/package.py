@@ -4,6 +4,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
+from kit import standalone_tree
+
 out = Path("dist")
 here = Path(__file__).resolve().parent
 names = "BridgeSpan BridgeEnd LanternLit LanternUnlit MountainGate Maple Pine".split()
@@ -57,17 +59,25 @@ assert all(s[2] not in (module[2], check[2]) for s in scripts(ET.parse(out/"Jing
 workspace = "Item[@class='Workspace']"
 scene = static.find(workspace)
 assert ET.tostring(scene) == ET.tostring(lab.find(workspace))
+expected = {}
 for key in names:
-    model(child(scene, key))
+    placed = child(scene, key)
+    model(placed)
+    expected[key+".rbxmx"] = standalone_tree(placed, child(placed, "Origin"))
+expected["Lantern.rbxmx"] = standalone_tree(lab.find(".//Item[@class='ModuleScript']"))
+exports = {file: (out/file).read_bytes() for file in expected}
+for file, tree in expected.items():
+    if exports[file].replace(b"\r\n", b"\n") != ET.tostring(tree.getroot(), encoding="utf-8"):
+        raise SystemExit(f"{file} differs from the bench. Rebuild with bench/kit.py before packaging.")
 for key, z in (("BridgeSpan", -6), ("BridgeEnd", -18)):
     assert vector(child(child(scene, key), "Deck")) == (0, -.4, z)
 
-files = [key+".rbxmx" for key in names + ["Lantern"]]
 with ZipFile(out/"Models.zip", "w") as archive:
-    for file in files:
-        archive.writestr(ZipInfo(file), (out/file).read_bytes())
+    for file, data in exports.items():
+        archive.writestr(ZipInfo(file), data)
 with ZipFile(out/"Models.zip") as archive:
-    assert archive.namelist() == files and archive.testzip() is None
+    assert archive.namelist() == list(exports)
+    assert all(archive.read(file) == data for file, data in exports.items())
 paths = ["Jinglianshan.rbxlx", "AssetBench.rbxlx", "CheckBench.rbxlx", "Models.zip"]
 lines = [sha256((out/file).read_bytes()).hexdigest()+"  "+file for file in paths]
 manifest = out/"SHA256SUMS.txt"

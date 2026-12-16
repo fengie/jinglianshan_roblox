@@ -35,6 +35,7 @@ jobs:
           python -B verify.py
           python -B bench/kit.py "$env:RUNNER_TEMP/rojo/rojo.exe"
           python -B bench/package.py
+          python -B tests/package.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: place

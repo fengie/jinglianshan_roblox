@@ -1,0 +1,37 @@
+"""Exercise the real release packager without changing the build under test."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+package = Path(__file__).resolve().parents[1] / "bench" / "package.py"
+
+
+with TemporaryDirectory() as tmp:
+    out = Path(tmp) / "dist"
+    out.mkdir()
+    for pattern in ("*.rbxlx", "*.rbxmx", "SHA256SUMS.txt"):
+        for path in Path("dist").glob(pattern):
+            shutil.copyfile(path, out / path.name)
+    command = [sys.executable, "-B", str(package)]
+    subprocess.run(command, cwd=tmp, check=True)
+    outputs = [out / "Models.zip", out / "SHA256SUMS.txt"]
+    baseline = [path.read_bytes() for path in outputs]
+    for filename, before, after in (
+        ("LanternLit.rbxmx", b'CanCollide">false', b'CanCollide">true'),
+        ("Lantern.rbxmx", b'</roblox>', b'<Item class="Part" /></roblox>'),
+    ):
+        target = out / filename
+        original = target.read_bytes()
+        changed = original.replace(before, after, 1)
+        assert changed != original
+        target.write_bytes(changed)
+        result = subprocess.run(command, cwd=tmp, capture_output=True, text=True)
+        if result.returncode == 0 or filename not in result.stderr:
+            raise RuntimeError(f"Expected a specific mismatch for {filename}. {result.stderr}")
+        assert baseline == [path.read_bytes() for path in outputs]
+        target.write_bytes(original)
+        subprocess.run(command, cwd=tmp, check=True)
+        assert baseline == [path.read_bytes() for path in outputs]
+        print(f"Rejected {filename} drift and recovered identical release files.")
