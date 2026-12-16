@@ -10,7 +10,7 @@ This is an original Studio prototype. The download is an editable local place. T
 
 ## Component lab
 
-The [courtyard kit](bench/README.md#courtyard-kit) adds 32 editable market, garden, craft and riverside props to the seven bridge, lighting and landscape models. The main game stays separate.
+The [courtyard kit](bench/README.md#courtyard-kit) adds 48 editable market, garden, craft, riverside, road and shrine props to the seven bridge, lighting and landscape models. The main game stays separate.
 
 [Press Play to run checks](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/CheckBench.rbxlx) · [Script-free map](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/AssetBench.rbxlx) · [Editable models](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Models.zip) · [Assembly and playtesting](bench/README.md)
 

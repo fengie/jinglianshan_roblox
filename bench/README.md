@@ -2,7 +2,7 @@
 
 ## Courtyard kit
 
-In CheckBench press F5 and select **Inspect 32 props** from spawn. Use **Prev** from TeaCounter to wrap to FishDryer, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat or **River** for FruitCart. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
+In CheckBench press F5 and select **Inspect 48 props** from spawn. Use **Prev** from TeaCounter to wrap to RibbonPillar, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat, **River** for FruitCart, **Road** for Waystone or **Shrine** for ShrineRoof. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
 
 In AssetBench, face the bridge and turn left for the market or right for the garden. Follow the brass inlays. In Explorer select a model and press F to frame it. Walk around the far side to see the second row from the front.
 
@@ -12,6 +12,8 @@ In AssetBench, face the bridge and turn left for the market or right for the gar
 | East | StoneSeat, IncenseTable, LotusBasin, ScreenWall | BambooGrove, RockGarden, BannerPole, PathBeacon |
 | Outer west · Craft | DyeVat, SilkLoom, ThreadTree, ClothPress | PaperDryer, BrushPot, SealBench, PrintRack |
 | Outer east · River | FruitCart, SteamTower, SpiceBins, NoodleBar | WellHouse, WaterTrough, RainChain, FishDryer |
+| Far west · Road | Waystone, TrailSign, PackFrame, TravelChest | TeaFlask, RainCape, MapBoard, RestBench |
+| Far east · Shrine | ShrineRoof, OfferingTray, VotiveWall, BronzeUrn | PrayerTree, StonePagoda, TempleGong, RibbonPillar |
 
 These are static studies. The seat, bell, drum and stalls have no interaction scripts. Import only the models you need. Snap Origin to the floor, face +Z toward the viewer and leave 10 studs between centers on a straight grid. Keep a wider path for two players. Each prop has a simple solid Core. Decorative parts ignore queries, touch and collisions. Avoid using them as steps.
 
@@ -19,9 +21,9 @@ These are static studies. The seat, bell, drum and stalls have no interaction sc
 
 ## Repeat in Studio
 
-Press F5 in CheckBench. Look for 32 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
+Press F5 in CheckBench. Look for 48 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
 
-On a narrow viewport with chat open, ask a tester to find the loom from spawn. Record the first wrong turn. With chat and player list visible, check the title, all four group buttons and Back for overlap. Try the entire River button, including its top edge. With two players, keep one on Craft and the other on River. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 16-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-0d732df8dd99904d0859e435eb02be7f4e731f42) separately.
+On a narrow viewport with chat open, ask a tester to find the pagoda from spawn. Record the first wrong turn. With chat and player list visible, check the title, all six group buttons and Back for overlap. Try the entire Shrine button, including its top edge. With two players, keep one on Road and the other on Shrine. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 32-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-eb76da2e549bf063e234e488fc5e44b3dfae762f) separately.
 
 ## Bridge and lights
 

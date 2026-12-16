@@ -1,4 +1,4 @@
-"""Physical support for the two reviewed courtyard layouts, independent of kit generation."""
+"""Physical support for the reviewed courtyard layouts, independent of kit generation."""
 from math import isclose
 
 
@@ -8,11 +8,11 @@ def cell_center(index):
 
 
 def check_terraces(workspace, count):
-    if count not in (16, 32):
+    if count not in (16, 32, 48):
         raise ValueError("Review courtyard layout")
     for ring in range(count // 16):
         for side in (-1, 1):
-            name = ("Outer" if ring else "") + f"Terrace{side}"
+            name = ("", "Outer", "Far")[ring] + f"Terrace{side}"
             parts = [p for p in workspace.findall("Item")
                      if p.findtext("Properties/string[@name='Name']") == name]
             if len(parts) != 1 or parts[0].get("class") != "Part":
@@ -42,3 +42,43 @@ def check_terraces(workspace, count):
                         valid = False
                     if not valid:
                         raise ValueError(f"Restore {name}.{node.get('name')}.{key}")
+
+
+def check_connections(model):
+    """Require a path to Core through touching yaw-only boxes after check_cell."""
+    boxes = {}
+    for part in model.findall("Item"):
+        props = part.find("Properties")
+        name = props.findtext("string[@name='Name']")
+        if name == "Origin":
+            continue
+        frame = props.find("CoordinateFrame[@name='CFrame']")
+        size = props.find("Vector3[@name='size']")
+        x, y, z, c, s = (float(frame.findtext(k)) for k in ("X", "Y", "Z", "R00", "R02"))
+        w, h, d = (float(size.findtext(k))/2 for k in "XYZ")
+        boxes[name] = (x, y, z, h, ((c, -s, w), (s, c, d)))
+
+    def radius(axes, dx, dz):
+        return sum(abs(dx*u + dz*v)*extent for u, v, extent in axes)
+
+    def touches(a, b):
+        x, y, z, h, axes = a
+        u, v, w, k, other = b
+        if abs(y-v) > h+k+.0001:
+            return False
+        # Separating axis test on both sets of horizontal face normals.
+        for dx, dz, _ in axes + other:
+            distance = abs((x-u)*dx + (z-w)*dz)
+            if distance > radius(axes, dx, dz) + radius(other, dx, dz) + .0001:
+                return False
+        return True
+
+    stack = [boxes.pop("Core")]
+    while stack:
+        current = stack.pop()
+        for key, box in list(boxes.items()):
+            if touches(current, box):
+                stack.append(boxes.pop(key))
+    if boxes:
+        model_name = model.findtext("Properties/string[@name='Name']")
+        raise ValueError(f"{model_name} detached from Core: {', '.join(sorted(boxes))}")

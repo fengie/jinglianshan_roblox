@@ -9,6 +9,7 @@ for _,name in names do
         return {Name = name, PivotTo = function() end, Destroy = function() live -= 1 end}
     end}
 end
+local Instance = {new = function() return {} end}
 local actions, buttons = {}, {}
 local function newButton(text)
     local b = {Text = text, Visible = true, Activated = {}}
@@ -22,13 +23,23 @@ local CFrame, UDim2, Color3 = {}, {new = function(...) return {...} end}, {fromH
 local index, angle, preview, busy = 1, 0, nil, false
 local function frame() turns += 1 end
 -- HANDLERS
-local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart"}
-assert(#names == 32)
+local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart", Road="Waystone", Shrine="ShrineRoof"}
+assert(#names == 48)
 for group,expected in first do
     local tab = buttons[group]
     assert(tab.Position[3] == 1 and tab.Size[4] >= 44)
     assert(tab.Position[4] < buttons.Back.Position[4] - buttons.Back.Size[4])
-    for i = 1,32 do
+    for _,width in {300, 640, 1024} do
+        local w = tab.Size[1]*width + tab.Size[2]
+        local x = tab.Position[1]*width
+        assert(w >= 44 and x-w/2 >= 0 and x+w/2 <= width)
+        for other in first do
+            if other ~= group then
+                assert(math.abs(x-buttons[other].Position[1]*width) > w)
+            end
+        end
+    end
+    for i = 1,#names do
         index = i
         actions[group]()
         assert(preview.Name == expected and string.find(title.Text, group))
@@ -37,14 +48,14 @@ for group,expected in first do
 end
 actions.Market()
 actions.Prev()
-assert(preview.Name == "FishDryer")
+assert(preview.Name == "RibbonPillar")
 local before, start = turns, angle
 actions.Turn()
 assert(turns == before+1 and angle > start)
 actions.Back()
 assert(live == 0 and not panel.Visible and browse.Visible and button.Visible and label.Visible)
 actions.Inspect()
-assert(preview.Name == "FishDryer")
+assert(preview.Name == "RibbonPillar")
 for _,name in names do
     actions.Next()
     assert(preview.Name == name)
@@ -53,4 +64,4 @@ actions.Back()
 busy = true
 actions.Inspect()
 assert(live == 0 and not panel.Visible)
-print("128 gallery jumps, wrap, turn, resume, every model, exit and walk lock passed")
+print("288 gallery jumps, wrap, turn, resume, every model, exit and walk lock passed")
