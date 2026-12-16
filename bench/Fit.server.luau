@@ -56,3 +56,20 @@ prompt.Triggered:Connect(function()
 end)
 
 game.ServerStorage.CloudPass.Parent = workspace
+
+-- Only move the requesting avatar between two fixed workshop landings.
+local visit = game.ReplicatedStorage.VisitCourt
+local moved = setmetatable({}, {__mode="k"})
+visit.OnServerEvent:Connect(function(player)
+    local avatar = player.Character
+    local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
+    local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
+    local now = os.clock()
+    if not body or not root or body.Health <= 0 or body.SeatPart
+        or now - (moved[player] or -math.huge) < .75 then return end
+    moved[player] = now
+    local visiting = not avatar:GetAttribute("InCourt")
+    root.AssemblyLinearVelocity = Vector3.zero
+    avatar:PivotTo(if visiting then CFrame.new(-640,4,183) else CFrame.new(0,4,96))
+    avatar:SetAttribute("InCourt",visiting)
+end)

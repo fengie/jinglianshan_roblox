@@ -157,3 +157,35 @@ courts. Check this again at low graphics. Look for continuous bridge ends,
 a tall central silhouette and clear gaps with the array off. The workshop
 keeps 538 static parts outside Workspace until selected. They still cost
 memory and replication. Profile before placing them in a traversable map.
+
+## River court
+
+Play the workshop and press M. Walk from the near bank or press B on the
+center line for a guided crossing. B stops a walk in progress. From the
+dais B walks back. H toggles the overview. M returns to the workshop.
+Compare the avatar against the 32-stud bridge, 344 by 160 paving, 52-stud
+stair and 14-stud column spacing. Shopfronts frame a clear central lane.
+The canal has a solid decorative surface. Houses and hall are exteriors.
+The peaks are backdrop geometry. This is an isolated scale study.
+
+## Applying variation to a new family
+
+Use bench/variety.py at build time. Give each feature a permanent key or
+signed grid coordinate. Derive children from the closest shared parent.
+Choose the regional palette once, cycle the important silhouettes per
+street and pick details by field name. Keep the walking envelope fixed.
+For example, a garden can use the same system as houses, peaks and patches.
+
+    district = Scope(7319).child("region","Tea").child("district",7)
+    terrace = district.child("terrace",-3)
+    stone = district.pick("stone",("slate","granite"))
+    tree = terrace.cycle("species",slot,("pine","plum","cypress"))
+    height = terrace.child("tree",slot,revision).pick("height",range(8,13))
+
+Keep palette order stable and record seed, generator revision and overrides.
+In river.py, study(7319,{("east",1):1,("ridge",-3):2}) rebuilds two slots.
+Omit the overrides to recover the original. A new draw can repeat a value.
+Generate just the requested slots with house_plan and peak_plan for previews.
+Before scaling a family, test bounds across seeds, reordering, independent
+rerolls, replay, exported collision and a real walk both ways. Measure client
+cost before loading multiple districts together. The workshop loads one.

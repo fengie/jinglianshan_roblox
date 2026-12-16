@@ -11,6 +11,8 @@ from zipfile import ZipFile, ZipInfo
 
 from clouds import landscape, festival
 from sect import precinct
+from river import study
+from variety import Scope
 from morning import morning
 from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
 
@@ -25,11 +27,6 @@ BIOMES = {
     "Highland": ("919ba4", "Pine", (("StonePagoda","PrayerTree"), ("TempleGong","OfferingTray"),
                                     ("WindBell","RockGarden"))),
 }
-
-
-def derive(seed, *path):
-    data = json.dumps([seed, *path], separators=(",", ":")).encode()
-    return int.from_bytes(hashlib.sha256(data).digest()[:8], "big")
 
 
 def block(m, label, x,y,z, w,h,d, tint, solid=False, material="Wood", yaw=0):
@@ -126,20 +123,20 @@ def roof(style):
 def patch_plan(seed, biome, district, cluster, slot, revision=0):
     """Adjacent slots cycle through a trade palette. No shared RNG state."""
     _, species, trades = BIOMES[biome]
-    region = derive(seed,"region",biome)
-    ward = derive(region,"district",district)
-    local = derive(ward,"cluster",cluster)
-    patch = derive(local,"patch",slot,revision)
-    goods = trades[(local+slot)%len(trades)]
+    region = Scope(seed).child("region",biome)
+    ward = region.child("district",district)
+    local = ward.child("cluster",cluster)
+    patch = local.child("patch",slot,revision)
+    goods = trades[(local.seed+slot)%len(trades)]
     sites = [(-8,-8),(8,-8),(-8,8),(8,8)]
     # District = preferred orientation, cluster = family and handedness.
     # The fourth quadrant is always vacant.
     for i, name in enumerate((species,*goods)):
-        detail = derive(patch,"item",i)
-        x,z = sites[(i+(local>>8))%4]
-        if (local>>12)%2:
+        detail = patch.child("item",i).seed
+        x,z = sites[(i+(local.seed>>8))%4]
+        if (local.seed>>12)%2:
             x = -x
-        yield name,x+detail%3-1,z+(detail>>8)%3-1,(ward+(detail>>16)%2)%4
+        yield name,x+detail%3-1,z+(detail>>8)%3-1,(ward.seed+(detail>>16)%2)%4
 
 
 def patch(assets, seed, biome, district, cluster, slot, revision=0):
@@ -178,6 +175,7 @@ def build(rojo, seed):
     out.mkdir(exist_ok=True)
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
+    w["RiverCourt"] = study(seed)
     terrain = w["Terrain"] = node("Terrain")
     terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("fff3e3"))
     rack = w["Kit"] = node("Folder")
@@ -196,7 +194,8 @@ def build(rojo, seed):
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
-            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct()},
+            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(),
+                                 "VisitCourt":node("RemoteEvent")},
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
