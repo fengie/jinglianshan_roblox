@@ -1,6 +1,10 @@
 # Component lab
 
-Open **CheckBench.rbxlx** from [one release](https://github.com/fengie/jinglianshan_roblox/releases) in Studio and press F5. Expect a green PASS for independent lights, reset, pivots and the bridge join. A missing banner is a failure. Walk across both seams and back, checking for snags. Stop with Shift+F5 and play again to check recovery. Use Server & Clients with two clients to check player isolation. Record the tag, input device, first unexpected result and whether a restart clears it. Omit account details.
+Open the shared CheckBench place in Studio or use **CheckBench.rbxlx** from [one release](https://github.com/fengie/jinglianshan_roblox/releases). Press F5. Expect a green PASS for independent lights, reset, pivots and bridge alignment. A missing banner is a failure.
+
+At spawn select **Walk bridge and return** and leave movement controls idle. The avatar must walk over both decks in order to the far court and back. Look for **Walked both decks out and back**. If interrupted, return to spawn and retry. Stop with Shift+F5 and play again to check recovery. For a failure test in a disposable local copy, disable CanCollide on BridgeEnd > Deck. Alignment should still pass and the walk should fail. Reopen the unmodified place and repeat.
+
+Walk manually near both rails to check for snags outside the center route. Use Server & Clients with two clients to check player isolation. Record the tag, input device, first unexpected result and whether a restart clears it. Omit account details.
 
 | Studio place | Purpose | Keep out |
 | --- | --- | --- |
