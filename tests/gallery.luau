@@ -9,22 +9,25 @@ for _,name in names do
         return {Name = name, PivotTo = function() end, Destroy = function() live -= 1 end}
     end}
 end
-local actions = {}
+local actions, buttons = {}, {}
 local function newButton(text)
     local b = {Text = text, Visible = true, Activated = {}}
     function b:Clone() return newButton(self.Text) end
-    function b.Activated:Connect(callback) actions[b.Text] = callback end
+    function b.Activated:Connect(callback) actions[b.Text] = callback buttons[b.Text] = b end
     return b
 end
 local button, browse = newButton("Walk"), newButton("Inspect")
 local label, title, view, panel = {}, {}, {}, {}
-local CFrame, UDim2, Color3 = {}, {new = function() end}, {fromHex = function() end}
+local CFrame, UDim2, Color3 = {}, {new = function(...) return {...} end}, {fromHex = function() end}
 local index, angle, preview, busy = 1, 0, nil, false
 local function frame() turns += 1 end
 -- HANDLERS
 local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart"}
 assert(#names == 32)
 for group,expected in first do
+    local tab = buttons[group]
+    assert(tab.Position[3] == 1 and tab.Size[4] >= 44)
+    assert(tab.Position[4] < buttons.Back.Position[4] - buttons.Back.Size[4])
     for i = 1,32 do
         index = i
         actions[group]()

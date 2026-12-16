@@ -21,7 +21,7 @@ These are static studies. The seat, bell, drum and stalls have no interaction sc
 
 Press F5 in CheckBench. Look for 32 props in the PASS message. In a disposable copy turn off LotusBasin.Core.CanCollide, press F5 and expect a failure naming LotusBasin. Undo in edit mode and retry. In AssetBench duplicate ScrollDesk, move the copy, turn it 90 degrees and check the original. Try walking the aisle with a second avatar stopped at the tea counter. Record the first snag, confusing silhouette or unexpected collision, its distance and whether it repeats after reset.
 
-On a narrow viewport with chat open, ask a tester to find the loom from spawn. Record the first wrong turn and whether Back stays visible. With two players, keep one on Craft and the other on River. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 16-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-0d732df8dd99904d0859e435eb02be7f4e731f42) separately.
+On a narrow viewport with chat open, ask a tester to find the loom from spawn. Record the first wrong turn. With chat and player list visible, check the title, all four group buttons and Back for overlap. Try the entire River button, including its top edge. With two players, keep one on Craft and the other on River. Turn one preview and check that the other stays unchanged. Leave the viewer and walk both decks. For comparison, open the [previous 16-prop bench](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-0d732df8dd99904d0859e435eb02be7f4e731f42) separately.
 
 ## Bridge and lights
 
