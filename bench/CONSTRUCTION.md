@@ -93,3 +93,39 @@ Check both layers through the open Gallery and the strip of light through
 Portal. Inspect the eave shadow on the rack in Edit. Compare at a fixed
 camera on target hardware before adopting the preset in a game. Record
 frame times separately from visual observations.
+
+## Cloud pass and festival gate
+
+Start Play at the Portal. Press **V** for the framed vista. Use **C** to
+remove both the high cloud deck and low ribbons, then restore them. **L**
+isolates the morning treatment. Press **V** again to regain the walk
+camera before **E** swaps the gate. Check that the lanterns disappear
+with the Portal and return when it cycles back. Stop restores the rack.
+
+The portal is an isolated study of a prosperous mortal town. The approach
+should feel generous enough for a procession, with a strong central roof
+and smaller lived-in edges. Vary the trade, textiles and lantern rhythm
+along the edges. Keep the center open. Reserve the impossible scale for
+the landscape beyond the town. This is original fantasy art direction.
+It does not specify a historical dynasty, a ruler or a canonical town.
+
+| Reference | Decision and check |
+| --- | --- |
+| [Fan Kuan and the scale of a mountain](https://smarthistory.org/neo-confucianism-fan-kuan-travelers-by-streams-and-mountains/) | Separate the foreground, pine ridge and distant summits. Remove clouds to check that the mountain profile stands on its own. |
+| [The Met on realms of immortals](https://www.metmuseum.org/exhibitions/listings/2017/streams-and-mountains/exhibition-themes) | Push blue-green stone into pale sky. Hide sections of peaks with long curling bands of white so they appear to continue far below. |
+| [Ceremonial architecture](https://smarthistory.org/the-forbidden-city/) | Borrow the axial approach and strong color hierarchy. Give this civic landmark vermilion posts, teal swept eaves and a thin gold edge. Keep full gilding exceptional. |
+| [Commerce in the Qingming scroll](https://video.afe.easia.columbia.edu/teaching-guides/song-dynasty-module-guide-teaching-guide/) | Give ordinary streets equal attention. Pair shop light and hanging silk at the gate. Later test varied trades beside the approach without occupying the court. |
+
+Use [one sky layer under Terrain](https://create.roblox.com/docs/environment/clouds).
+The seven fixed banks in CloudPass are opaque stylized scenery for a
+single sightline. They do not simulate local volumetric scattering or
+support flight through them. No added fog particles, local lights or
+continuous camera updates. Festival is a detachable Portal overlay
+authored for this assembly origin. It is excluded from standalone models.
+Keep unrelated lighting and cloud controls independent.
+
+The [lighting study](#mountain-morning) above describes the preceding
+two-ridge baseline. CloudPass replaces those targets with three depth
+bands. Compare the same vista with and without clouds on a short viewport.
+Check the actual walk camera as well. For rollback reopen the
+[previous workshop](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-4e1a4cc16470cab21278b850adb76dd4156005b5).
