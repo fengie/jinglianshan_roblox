@@ -11,9 +11,9 @@ Set Move to 16 studs and Rotate to 90 degrees. Move **two** increments to the
 next cell, **one** increment up per floor. Pivots sit at the walking surface.
 The separate ZIP contains 29 script-free models at the origin.
 
-Play near the spawn and hold the **Swap assembly** prompt. Compare three
+Play near the spawn and tap E or click **Swap assembly**. Compare three
 heights, check the center opening, then cycle back. Stop to discard the
-preview. Swaps are shared within a test server. Use a separate local Play
+preview and restore the rack. Swaps are shared within a test server. Use a separate local Play
 session for independent previews. No persistent writes.
 
 ## Build rules
