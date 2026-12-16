@@ -112,12 +112,19 @@ def lake(seed):
         for i in range(9):
             puff = region.child("near",side).child("puff",i)
             x = side*(72+i*9)
-            obj = shape(clouds,"Cloud",(X+x,Y+puff.pick("y",range(4,21)),-142+i*5),
-                        (1,1,1),("b5d0d9","efede2","ffefd3")[i%3])
-            obj["Contour"] = node("SpecialMesh",MeshType="Sphere",Scale=[41,puff.pick("size",range(21,39)),30])
+            obj = shape(clouds,"Cloud",(X+x,Y+4+(i%3)*5+puff.pick("y",range(-2,3)),-142+i*5),
+                        (1,1,1),("adcbd7","dce8e8","fff2d8")[i%3])
+            obj["$properties"]["Transparency"] = .48
+            obj["Contour"] = node("SpecialMesh",MeshType="Sphere",Scale=[63,puff.pick("size",range(6,12)),18])
         for i in range(4):
             shape(sky,"Cascade",(X+side*(34+i*2.5),Y+20,-158+i*.3),
                   (2,43,1),("acf4fc","dffffe","a2dae8","d7ffff")[i])["$properties"]["Transparency"] = .29
+        # The high windows reflect behind the quay at a low viewing angle.
+        # Suspend a second pair of warm lights low between the waterfalls.
+        x = X+side*22
+        for label,y,w,h,color in [("Chain",23,.48,18,GOLD),("Cap",14,6,1,JADE),
+                                   ("Beacon",10,4.5,7,"ffb451"),("Foot",6,5,1,GOLD)]:
+            shape(sky,label,(x,Y+y,-156),(w,h,w),color,glow=label=="Beacon")
     for i in range(48):
         a = i*pi/24
         shape(ring,"Orbit",(X+76*cos(a),Y+110+76*sin(a),-246),

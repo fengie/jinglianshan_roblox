@@ -209,9 +209,12 @@ geometry. Verify the walk separately from the composition.
 
 In Play, K visits the causeway. B from the center walks to the water,
 stops a walk in progress or walks back from shore. H toggles a fixed view
-with stylized reflections. Each ripple projects a band of architecture
-through a single eye onto the lake. Returning to free movement removes
-those strokes. T switches dawn and dusk. C switches the cloud banks and
+with stylized reflections. Walk sideways after leaving H. Look for the two
+low lanterns between the falls and their amber strokes shifting on the water.
+The upper windows can project onto dry land at avatar height. Only strokes
+inside the basin are shown. The client reuses up to 48 strokes, checks
+camera translation at most 24 times per second and disconnects on exit.
+T switches dawn and dusk. C switches the cloud banks and
 spray. F switches the floor seal and halo. K returns to the workshop.
 Stop Play to discard the temporary water, effects and figures.
 
