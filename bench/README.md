@@ -4,7 +4,9 @@ Open the shared CheckBench place in Studio or use **CheckBench.rbxlx** from [one
 
 At spawn select **Walk bridge and return** and leave movement controls idle. The avatar must walk over both decks in order to the far court and back. Look for **Walked both decks out and back**. If interrupted, return to spawn and retry. Stop with Shift+F5 and play again to check recovery. For a failure test in a disposable local copy, disable CanCollide on BridgeEnd > Deck. Alignment should still pass and the walk should fail. Reopen the unmodified place and repeat.
 
-Walk manually near both rails to check for snags outside the center route. Use Server & Clients with two clients to check player isolation. Record the tag, input device, first unexpected result and whether a restart clears it. Omit account details.
+For [Server & Clients](https://create.roblox.com/docs/studio/testing-modes), set the count to **2** and wait for both players to appear. Start the upper avatar first if they stack. Leave the other idle. Check that the walker returns in its own lane and the idle player's result stays unchanged. Switch players and repeat, then select **Walk again**. Solo uses the center. Separate lanes apply only to two players.
+
+Walk manually near both rails to check for snags. Record the tag, input device, first unexpected result and whether a restart clears it. Omit account details. Use **End Session** in the launching editor and confirm the server and both clients close. Close disposable copies and keep shared editors open.
 
 | Studio place | Purpose | Keep out |
 | --- | --- | --- |
