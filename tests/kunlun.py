@@ -1,5 +1,7 @@
 """Test the actual kit downloads and the generation boundary."""
 from hashlib import sha256
+from math import dist
+import re
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -72,12 +74,37 @@ def check_light(doc):
                                        "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
+def check_sect(doc):
+    root, = [p for p in doc.findall("./Item[@class='ReplicatedStorage']/Item") if name(p)=="PeakCourt"]
+    groups = root.findall("Item")
+    assert sorted(map(name, groups)) == ["East","Formation","HighCourt","Sea","West"]
+    pieces = root.findall("Item/Item")
+    script, = [p.findtext("Properties/*[@name='Source']") for p in doc.iter("Item") if name(p)=="LightCheck"]
+    eye = re.search(r"view == Enum.KeyCode.G then\s+court.Parent = workspace.*?lookAt\(Vector3.new\(([^)]*)\)",script,re.S)
+    assert eye, "Missing sect camera"
+    camera = tuple(map(float,eye.group(1).split(",")))
+    assert len(pieces) <= 550
+    for prefix,count in {"Court":15,"Finial":7,"Span":18,"Vapor":28,
+                         "Seal":48,"Orbit":108,"Nimbus":48}.items():
+        assert sum(name(p).startswith(prefix) for p in pieces)==count, prefix
+    for p in pieces:
+        assert p.get("class")=="Part"
+        frame = p.find("Properties/CoordinateFrame[@name='CFrame']")
+        center = tuple(float(frame.findtext(axis)) for axis in "XYZ")
+        assert dist(center,camera) < 330, ("Review distant sect geometry",name(p))
+        assert p.findtext("Properties/bool[@name='Anchored']")=="true"
+        for flag in ("CanQuery","CanCollide","CanTouch","CastShadow"):
+            assert p.findtext(f"Properties/bool[@name='{flag}']")=="false"
+    print("PeakCourt",len(pieces),"static parts offstage")
+
+
 def check(folder):
     files = ["KunlunKit.rbxlx","KunlunPieces.zip"]
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
     check_light(doc)
+    check_sect(doc)
     models = {name(i):i for i in doc.iter("Item") if i.get("class")=="Model"}
     assert len(models)==29 and models.keys()==catalogue(7319).keys()
     scripts = {name(i):i.findtext("Properties/*[@name='Source']")

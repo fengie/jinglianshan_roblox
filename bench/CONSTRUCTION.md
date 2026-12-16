@@ -129,3 +129,31 @@ two-ridge baseline. CloudPass replaces those targets with three depth
 bands. Compare the same vista with and without clouds on a short viewport.
 Check the actual walk camera as well. For rollback reopen the
 [previous workshop](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-4e1a4cc16470cab21278b850adb76dd4156005b5).
+
+## Five peaks and the protective formation
+
+In KunlunKit, press Play and select **G Sect**. Use **F** to remove the
+formation, **C** to clear the mist, then restore both. Use **Tab** if the
+player list covers a seal. Select **G Return**, try **E** at the gate and
+compare **V** for the mortal approach. Stop restores the rack.
+
+The [Zhu Xian World landscape study](https://zxsj.wanmei.com/m/news/gamenews/20241226/254338.shtml)
+treats precipices, cloud seas and paths as one composition.
+[The sect formation example](https://news.17173.com/z/ynxy/morelist/01272021/114139630.shtml)
+suggests making the protected territory visible. Our original study uses
+the distance between halls as a measure of power. Two low courts mark
+the threshold, two flank the ascent, and the highest hall crowns the axis.
+Twelve seals trace one boundary across the empty air between them.
+
+Reuse summit, hall, crossing and array independently in sect.py. In Studio,
+inspect ReplicatedStorage > PeakCourt. Each wing, the high court, cloud sea
+and formation can be isolated. These are non-colliding skyline studies.
+The 29 snap pieces remain separate. No faction, story event, map scale or
+gameplay effect is implied.
+
+At the first camera distance Studio showed two roofs and cut off the
+bridges. Scaling the geometry and camera together to 40% restored all five
+courts. Check this again at low graphics. Look for continuous bridge ends,
+a tall central silhouette and clear gaps with the array off. The workshop
+keeps 538 static parts outside Workspace until selected. They still cost
+memory and replication. Profile before placing them in a traversable map.

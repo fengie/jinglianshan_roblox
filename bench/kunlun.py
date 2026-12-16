@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
 from clouds import landscape, festival
+from sect import precinct
 from morning import morning
 from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
 
@@ -195,6 +196,7 @@ def build(rojo, seed):
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
+            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct()},
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}

@@ -12,7 +12,8 @@ This is an original Studio prototype. The download is an editable local place. T
 
 [Workshop](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunKit.rbxlx) · [29 pieces](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/KunlunPieces.zip) · [Grid, assembly tool and seeded patches](bench/CONSTRUCTION.md)
 
-Press Play and tap E for Swap assembly at spawn. Stop to return to the editable kit.
+Press Play and select **G Sect** for the [five summit courts](bench/CONSTRUCTION.md#five-peaks-and-the-protective-formation).
+Toggle the formation with **F** and the clouds with **C**. Return with **G** and tap **E** to swap the assembly at spawn. Stop to return to the editable kit.
 
 ## Component lab
 
