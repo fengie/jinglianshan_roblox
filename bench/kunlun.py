@@ -188,7 +188,7 @@ def build(rojo, seed):
     w["Start"] = node("SpawnLocation",Anchored=True,Neutral=True,Duration=0,Size=[6,.2,6],
                       CFrame=pose(0,.2,96),Transparency=1,CanCollide=False)
     tree = {"$className":"DataModel","Workspace":w,
-            "Lighting":node("Lighting",ClockTime=14.5,Brightness=2,OutdoorAmbient=RGB("aca7b0")),
+            "Lighting":node("Lighting",Technology="Voxel",ClockTime=14.5,Brightness=2,OutdoorAmbient=RGB("aca7b0")),
             "ServerStorage":{"$className":"ServerStorage","Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
     project = out/"kunlun.project.json"

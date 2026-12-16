@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
-from kunlun import BIOMES, catalogue, patch_plan, standalone_tree
+from kunlun import BIOMES, assemble, patch, catalogue, patch_plan, standalone_tree
 
 
 def name(item):
@@ -76,16 +76,31 @@ def check(folder):
 
 
 def variation():
+    assets,_ = assemble()
+    worst = 0
     for biome,(_,tree,pairs) in BIOMES.items():
         def sample(slot, revision=0):
             return tuple(patch_plan(seed,biome,1,2,slot,revision))
         for seed in range(64):
+            for slot in range(3):
+                tile = patch(assets,seed,biome,seed%4,seed//4,slot)
+                for label,item in tile.items():
+                    if label in ("Origin","Floor") or label.startswith("$") or label=="Kind":
+                        continue
+                    p = item["$properties"]
+                    x,_,z,*r = p["CFrame"]
+                    for j,c in ((0,x),(2,z)):
+                        reach = abs(c)+sum(abs(r[j*3+k])*s/2 for k,s in enumerate(p["Size"]))
+                        assert reach<=16.001,(label,seed,reach)
+                        worst = max(worst,reach)
             batch = [sample(i) for i in range(3)]
             assert {tuple(p[0] for p in row[1:]) for row in batch}==set(pairs)
             assert all(row[0][0]==tree for row in batch)
             changed = [sample(i,int(i==1)) for i in reversed(range(3))][::-1]
             assert changed[::2]==batch[::2] and changed[1]!=batch[1]
             assert batch==[sample(i) for i in range(3)]
+    assert worst>10, "Missing patch geometry"
+    print("576 patch bounds passed. Maximum reach",round(worst,3))
     print("192 clusters. Biome, trade coverage, replay, order and targeted reroll passed.")
 
 

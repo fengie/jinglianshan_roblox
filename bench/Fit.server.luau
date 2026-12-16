@@ -1,6 +1,7 @@
 -- A disposable fit test, never installed in the main game.
 local snap = require(game.ServerStorage.Snap)
 local kit = workspace.Kit
+kit.Parent = game.ServerStorage -- Keep the sightline through the gate clear during Play.
 local cases = {
     {"Portal","Lattice","Hip","Tea0"},
     {"Gallery","Balcony","Ridge","Orchard1"},
@@ -11,7 +12,7 @@ local prompt = Instance.new("ProximityPrompt")
 prompt.ActionText = "Swap assembly"
 prompt.MaxActivationDistance = 14
 prompt.RequiresLineOfSight = false
-prompt.HoldDuration = 0.25
+prompt.HoldDuration = 0
 prompt.Parent = workspace.Start
 
 local function show(index)
@@ -45,6 +46,10 @@ local function show(index)
     prompt.ObjectText = recipe[1] .. "  ·  " .. index .. "/3"
 end
 show(1)
+local last = -math.huge
 prompt.Triggered:Connect(function()
+    local now = os.clock()
+    if now - last < 0.4 then return end
+    last = now
     show(stage%#cases+1)
 end)
