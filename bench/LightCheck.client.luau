@@ -652,7 +652,9 @@ if routes then
     banner.AnchorPoint = Vector2.new(.5,0)
     banner.Position = UDim2.fromScale(.5,.015)
     banner.Size = UDim2.new(.92,0,0,36)
-    banner.BackgroundColor3 = Color3.fromRGB(12,30,39)
+    banner.BackgroundTransparency = 1
+    banner.TextStrokeColor3 = Color3.fromRGB(12,30,39)
+    banner.TextStrokeTransparency = 0
     banner.TextColor3 = Color3.fromRGB(255,226,169)
     banner.Font = Enum.Font.GothamMedium
     banner.TextSize,banner.TextWrapped,banner.Visible = 14,true,false
