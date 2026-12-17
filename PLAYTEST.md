@@ -65,6 +65,12 @@ any window was excluded. Switching away during Y invalidates the whole
 comparison even if the avatar returns normally. Stop Play and start fresh.
 These events do not measure visibility, hardware tier or the cause of a stall.
 
+A join or departure prints `Kit server excluded` for that window, even if
+a replacement restores the count. Keep that marker. Restart an interrupted
+comparison after warmup. During the hour test, schedule churn outside the
+steady samples. Check a leave and rejoin within 30 seconds, then confirm
+the next full stable window reports steps again.
+
 1. Record build, device class, resolution, graphics quality and actual client count.
    Start with low graphics on the weakest available machine, then repeat on a faster one.
    Use separate Studio clients for multiplayer. Discard the first two windows.
