@@ -152,7 +152,8 @@ for i in range(14):
 for x,z in [(42,20),(55,27),(139,23),(150,33),(104,-38),(40,-52)]:
     tree(x,0,z,2.1,True)
 tree_data = {"$className":"DataModel","Workspace":world,
-    "Lighting":{"$className":"Lighting","$properties":{"ClockTime":17.6,"Brightness":2.1,
+    "Lighting":{"$className":"Lighting","$properties":{"Technology":"Voxel","LightingStyle":"Soft",
+        "ClockTime":17.6,"Brightness":2.1,
         "OutdoorAmbient":rgb("838198"),"FogColor":rgb("cec1b8"),"FogStart":60,"FogEnd":410}},
     "ReplicatedStorage":{"$className":"ReplicatedStorage","Dao":{"$path":"../src/Dao.luau"},"Pulse":{"$className":"RemoteEvent"},"Trial":{"$path":"../src/Trial.luau"}},
     "ServerScriptService":{"$className":"ServerScriptService","Cultivation":{"$path":"../src/Cultivation.server.luau"},"Pilgrimage":{"$path":"../src/Pilgrimage.server.luau"}},

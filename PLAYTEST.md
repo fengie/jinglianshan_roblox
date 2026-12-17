@@ -8,7 +8,12 @@ build only. Check version history for later edits and preserve them before repla
 
 Use [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes) with a fresh place. Check the Output window on both sides. Record actual Studio version, place source revision and device. Builds do not establish the observations below.
 
-1. Start without instructions. Can you find the first lantern and distinguish the choices without help? Record where you first hesitate.
+1. Open the downloaded game in a fresh Studio session. Record any migration dialog
+   before Play. Keep chat and the player list open. Check that you can read
+   the objective and switch Light and Dark at the first lantern. Resize from a
+   narrow tall view to wide and back. Also check a short phone landscape view
+   where the objective stays at the top to leave room for prompts. Can you find
+   the first lantern and distinguish the choices without help? Record where you first hesitate.
 2. Take the left path. Fall before the pines and again after lighting the first lantern. Expect the gate, then pines. Look for one light trailing you across the bridge. Light the second lantern and turn. Both lights should catch up. Check that each lamp changes from dark wood to glowing gold, including after a fall. Ring the bell. Look for a circle of lights. Return and confirm the river prompt is back.
 3. Spend the flame at the right lantern. Expect immediate ascent and a solitary ending. Verify only the active prompt is highlighted. Try touch, gamepad and keyboard. Toggle both palettes on a small viewport.
 4. Start Server & Clients with two clients. Before moving, check both views for separate feet on the court and a readable lantern prompt. Reset one while the other stays, then return together after the endings. Take opposite paths. Check that one player's return cannot change the other player's route, flame, prompts or ending. An out-of-order prompt must not advance the server.

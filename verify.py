@@ -15,6 +15,11 @@ check(hashlib.sha256(contract).hexdigest()==pin['sha256'], "Contract drift")
 check(pin['contract']=="playtest-receipt/v1","Review inherited receipt version")
 place = Path("dist/Jinglianshan.rbxlx")
 root = ET.parse(place).getroot()
+# The editor migrates a missing legacy token on open, even before Play.
+lights = root.findall("./Item[@class='Lighting']/Properties")
+check(len(lights) == 1 and lights[0].findtext("token[@name='Technology']") == "1"
+      and lights[0].findtext("token[@name='LightingStyle']") == "1",
+      "Expected Voxel compatibility and Soft lighting on first open")
 items = {item.findtext("Properties/string[@name='Name']"): item for item in root.iter("Item")}
 for key, kind, suffix in (("Cultivation","Script",".server"),("Disciple","LocalScript",".client"),("Dao","ModuleScript",""),("Wayfinder","LocalScript",".client"),("Pilgrimage","Script",".server"),("Trial","ModuleScript","")):
     check(items[key].get("class")==kind and items[key].findtext("Properties/*[@name='Source']").strip()

@@ -4,9 +4,17 @@ gui.Name = "Lantern"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(0.5, 0)
 panel.Size = UDim2.new(0.94, 0, 0, 78)
-panel.Position = UDim2.new(0.5, 0, 0, 8)
+-- Keep the objective and contrast switch out from under chat and the player list.
+-- A short landscape view needs the gap above the action bar for world prompts.
+local function fitObjective()
+    local size = gui.AbsoluteSize
+    local dock = size.X < 1300 and size.Y >= 600
+    panel.AnchorPoint = Vector2.new(0.5, dock and 1 or 0)
+    panel.Position = dock and UDim2.new(0.5, 0, 1, -116) or UDim2.new(0.5, 0, 0, 8)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitObjective)
+fitObjective()
 panel.BackgroundTransparency = 0.08
 panel.BorderSizePixel = 0
 panel.Parent = gui
