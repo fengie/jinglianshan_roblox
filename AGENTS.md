@@ -1,5 +1,7 @@
 This public repo owns an original Roblox Studio prototype. Keep source material, unpublished story details, personal records, private repository identifiers, secrets and player information out of this repo. Use only original or licensed assets. No publication to Roblox or persistent player data without authorization.
 
+For every Roblox experience, place, package and asset, use the designated community as creator. Follow the game development parent's Live Studio check before upload. Verify community member play and developer Team Create separately. If the group is unavailable, keep working locally. Never switch to a personal account or make a public release to resolve access.
+
 Read README.md, PLAYTEST.md and the reviewed pins in .heaven. Use research-preflight.mjs at the subscribed Toolbox revision for tools and findings. Check the live source and current work before edits. Report missing access. Reuse the game development parent's playtest contract. Return sanitized gameplay findings to that parent and cross-product gaps through the existing shared feedback route.
 
 For world design, consult the authorized game development parent’s research/setting.md before making setting claims. Keep private references in the parent. If unavailable, mark design studies provisional.
