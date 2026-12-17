@@ -15,7 +15,8 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
     if case == "valley":
         client = (here.parent / "src/Disciple.client.luau").read_text(encoding="utf8")
-        effect = client[client.index("local warnings={}"):client.index("local sequence=0")]
+        start = client.index("local warnings={}")
+        effect = client[start:client.index("player.CharacterAdded:Connect", start)]
         assert fixture.count("-- EFFECT_SOURCE") == 1
         fixture = fixture.replace("-- EFFECT_SOURCE", effect)
     assert fixture.count("-- SERVER_SOURCE") == 1

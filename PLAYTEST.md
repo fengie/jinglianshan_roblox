@@ -48,8 +48,14 @@ These numbers exclude Roblox physics, replication and rendering.
 Keep the warning, impact and timing readable first. Spend spare work on motion
 and color. For 128 simultaneous Petal strikes, CI compares a tight group with
 200-stud spacing. Count character lookups separately from deliveries. The
-85-stud cutoff still allows 16,384 impact messages in the group and 128 when
-spread out. Windups are separate and still scan online players.
+85-stud cutoff allows 16,384 player impact cues in the group. The server
+sends up to 16 strikes per viewer per message and flushes within the same
+step. Expect 1,024 impact calls in the group and 128 when spread out.
+One strike still uses the original message. Windups go out immediately
+and still scan online players. Message counts cannot predict bytes or FPS.
+In two-client Play, start Tide about 0.35 seconds before Petal nearby.
+Check both warnings and impact positions, then repeat with one player
+outside the 85-stud range. Return and confirm a single strike still appears.
 Each client shows every ring and up to eight immediate six-petal bursts,
 refilling ten bursts per second. Repeat after a quiet second to check recovery.
 In multiplayer compare the same scene, device and input schedule. Check that
