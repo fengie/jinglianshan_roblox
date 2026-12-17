@@ -256,11 +256,12 @@ end
 
 local function sectCamera(camera)
     if routes then
-        camera.FieldOfView = if elevated then 55 else 68
-        local target = Vector3.new(1400,if elevated then 183 else 207,0)
         local size = camera.ViewportSize
-        local depth = math.max(354,398*size.Y/math.max(1,size.X))
-        local eye = if elevated then Vector3.new(1400,183+.65*depth,depth) else Vector3.new(1400,166,depth)
+        local narrow = size.X < size.Y
+        camera.FieldOfView = if elevated then (if narrow then 76 else 55) else (if narrow then 82 else 68)
+        local target = Vector3.new(1400,175,0)
+        -- Widen the lens on tall screens. Pulling back past 500 studs lost the hall in Studio.
+        local eye = if elevated then Vector3.new(1400,375,300) else Vector3.new(1400,235,354)
         camera.Focus, camera.CFrame = CFrame.new(target), CFrame.lookAt(eye,target)
         return
     end
