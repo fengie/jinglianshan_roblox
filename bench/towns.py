@@ -3,6 +3,7 @@ from kit import node
 from sect import stroke, crossing, solid, bank, AXIS, GOLD, WALL
 from variety import Scope
 from design import grove
+from mounts import timber
 from math import pi, sin, cos
 
 # Local x, ground level, world z, glazed tiles, foliage, court stone, local industry.
@@ -81,8 +82,9 @@ def town(scene, name, scope):
         block("Runner",(a,.06,c+w*.08),(w*.29,.12,w*.6),"942e24","Fabric")
         for s in (-1,1):
             for depth in (-.19,.18):
-                block("Pillar",(a+s*w*.32,h/2,c+depth*w),(w*.045,h,w*.045),"902c21","Wood",True)
-                block("Bracket",(a+s*w*.32,h-3,c+depth*w),(w*.08,6,w*.08),GOLD,"Metal")
+                for layer in timber(0,h-2.5,w,GOLD,town=True):
+                    block(layer.name,(a+s*w*.32,layer.y,c+depth*w),layer.size,
+                          layer.color,layer.material,layer.solid)
             block("Lantern",(a+s*w*.24,h-8,c+w*.23),(4,11,4),"ffab51","Neon")
         for i in range(3 if role=="Relay" else 1):
             r = w*(1-.23*i)

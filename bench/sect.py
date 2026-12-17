@@ -3,6 +3,7 @@ from math import cos, sin, pi, atan2, hypot
 from clouds import shape, bank
 from kit import node, pose
 from variety import Scope
+from mounts import timber
 
 AXIS = 1400
 JADE, GOLD, TILE, WALL = "54fbe1", "ffd472", "123347", "f5e0c1"
@@ -68,9 +69,11 @@ def hall(group, x, y, z, width, tiers, walkable=False):
             for side in (-1,1):
                 for depth in (-.16,.04,.24):
                     px,pz = x+side*w*.31,z+w*depth
-                    solid(stroke(group,"Pillar",px,y+h/2,pz,w*.044,h,w*.044,"922f26"))
-                    stroke(group,"Capital",px,y+h-1,pz,w*.082,1.6,w*.082,GOLD)
-                stroke(group,"Lamp",x+side*w*.235,y+h-3,z+w*.25,1.5,3,1.5,"ffae55",glow=True)
+                    for layer in timber(y,y+h-.065*w/2,w,GOLD,town=False):
+                        piece = stroke(group,layer.name,px,layer.y,pz,*layer.size,layer.color)
+                        if layer.solid:
+                            solid(piece)
+                stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True)
             stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d")
         else:
             stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")

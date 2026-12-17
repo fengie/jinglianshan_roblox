@@ -4,6 +4,7 @@ from clouds import shape, bank
 from kit import RGB, node, part, pose
 from sect import AXIS, hall, summit, crossing, solid, stroke
 from variety import Scope
+from mounts import arcade, curb_lamp
 
 X, Y = 3072, 258
 WHITE, GOLD, JADE = "e4dfcf", "f6bc62", "154252"
@@ -21,6 +22,10 @@ def lake(seed, walkable=False):
         return part(deck,label+str(len(deck)),(X+x,Y+y,z),(w,h,d),tint,material,
                     solid=solid,CastShadow=solid,Reflectance=shine)
 
+    def mount(x,z,layers):
+        for layer in layers:
+            tile(layer.name,x,layer.y,z,*layer.size,layer.color,layer.material,layer.solid)
+
     tile("Plaza",0,-2,20,192,4,144,"aec2c2","Marble",True,.24)
     tile("Causeway",0,-2,134,56,4,84,"e0cfb0","Marble",True,.28)
     tile("Lakebed",0,-9,-108,252,2,112,"24667b","Slate",True)
@@ -29,14 +34,15 @@ def lake(seed, walkable=False):
     for sign in (-1,1):
         for x in (22,24):
             tile("Thread",sign*x,.02,62,.32,.04,228,GOLD,"Metal")
-        tile("Curb",sign*27,1,134,2,2,84,WHITE,solid=True)
-        tile("Gallery",sign*84,35,20,25,2,144,JADE)
+        curb = tile("Curb",sign*27,1,134,2,2,84,WHITE,solid=True)
+        gallery = tile("Gallery",sign*84,35,20,25,2,144,JADE)
         tile("Frieze",sign*72,33,20,1,2,144,GOLD)
         tile("Coping",sign*95,1,20,2,2,144,WHITE,solid=True)
+        canopy = gallery["$properties"]
+        underside = canopy["CFrame"][1]-Y-canopy["Size"][1]/2
         for z in range(-40,90,24):
             x = sign*86
-            for y,w,h,tint in [(1,8,2,WHITE),(17,5,30,"aa3931"),(31,7,2,GOLD),(33,10,2,WHITE)]:
-                tile("Pillar",x,y,z,w,h,w,tint,solid=True)
+            mount(x,z,arcade(0,underside,WHITE,GOLD))
             tile("Bracket",sign*81,31,z,17,1,2,GOLD)
             tile("Cord",sign*74,28,z,.2,6,.2,GOLD)
             tile("Light",sign*74,24,z,2.4,4,2.4,"ffc66a","Neon")
@@ -50,9 +56,9 @@ def lake(seed, walkable=False):
                 canopy = tile("Pine",x+sign*(level%2*3-1),8+level*2,z,1,1,1,
                               ("1c5251","346657","287366","508365")[level])
                 canopy["Contour"] = node("SpecialMesh",MeshType="Sphere",Scale=[13-level*2,4,9-level])
+        rail = curb["$properties"]
         for z in (106,136,166):
-            for y,w,h,tint,mat in [(2,2,4,WHITE,"Marble"),(5,2,2,"ffbf65","Neon"),(6.4,3,.8,JADE,"Metal")]:
-                tile("Lamp",sign*27,y,z,w,h,w,tint,mat)
+            mount(rail["CFrame"][0]-X,z,curb_lamp(rail["CFrame"][1]-Y+rail["Size"][1]/2,JADE))
         for i in range(5):
             patch = region.child("cliff",sign).child("spur",i)
             x = sign*(135+i*35)

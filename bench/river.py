@@ -1,6 +1,7 @@
 """Full-scale mortal architecture samples, +Z toward the river."""
 from math import atan2, sin, cos, hypot
 from variety import Scope
+from mounts import palace_column, pendant
 from kit import node, pose, RGB
 
 AXIS = -640
@@ -30,12 +31,11 @@ def slope(parent, name, z1, y1, z2, y2, width, x=0, color=IVORY, height=1, solid
           width,height,hypot(z2-z1,y2-y1),color,pitch=angle,solid=solid)
 
 
-def lantern(parent,x,y,z):
-    block(parent,"Chain",x,y+2.6,z,.25,2,.25,DARK)
-    block(parent,"Silk",x,y,z,2.6,3.6,2.6,"ff4c16",material="Neon")
-    for sign in (-1,1):
-        block(parent,"Cap",x,y+sign*1.8,z,2.2,.4,2.2,GOLD)
-    block(parent,"Fringe",x,y-2.9,z,.46,2,.46,RED)
+def lantern(parent,x,y,z,anchor):
+    layers = pendant(y,anchor,DARK,GOLD,RED)
+    for i in (4,2,1,3,0):  # Preserve existing instance paths.
+        layer = layers[i]
+        block(parent,layer.name,x,layer.y,z,*layer.size,layer.color,material=layer.material)
 
 
 def roof(parent,x,y,z,w,d,rise,tile,trim):
@@ -88,7 +88,7 @@ def palace(walkable=False):
             for i in range(4):
                 x = side*(21+i*14)
                 block(p,"Pillar",x,27,-159,3,30,3,RED,solid=True,shadow=True)
-                lantern(p,x,34,-166)
+                lantern(p,x,34,-166,41.5)
     else:
         block(p,"InnerHall",0,28,-155,158,32,46,RED,solid=True,shadow=True)
     for i in range(-5,6):
@@ -103,11 +103,12 @@ def palace(walkable=False):
     for i in range(-6,7):
         if walkable and i==0: continue
         x = i*14
-        block(p,"Column",x,27,-116,3.25,30,3.25,RED,solid=True,shadow=True)
-        for y,w,c in [(13,4.6,IVORY),(39,4,GOLD),(41,6,BLUE),(43,9,GOLD)]:
-            block(p,"Bracket",x,y,-116,w,1.4,w,c)
+        layers = palace_column(12,41.5,RED,IVORY,GOLD,BLUE)
+        for j in (1,0,2,3,4):
+            layer = layers[j]
+            block(p,layer.name,x,layer.y,-117.25,*layer.size,layer.color,solid=layer.solid,shadow=j==1)
         if i%2:
-            lantern(p,x,37,-111)
+            lantern(p,x+7,37,-114,41.5)
     block(p,"Lintel",0,44,-147,180,5,69,BLUE,solid=walkable)
     block(p,"GoldBand",0,45,-112,182,.55,1,GOLD)
     roof(p,0,47,-147,186,80,16,OCHRE,GOLD)
@@ -195,7 +196,7 @@ def frontage(side,region,bank,revisions,walkable=False):
             block(p,"Awning",x,y+6,51,38,1.5,9,INK,pitch=.25)
         for k in (-17,17):
             block(p,"Timber",x+k,13,53,1.5,26,1.5,DARK,solid=True)
-            lantern(p,x+k*.72,10,55)
+            lantern(p,x+k*.72,9,53,13-2*sin(.25)/cos(.25)-.75/cos(.25))
         roof(p,x,h,35,32,36,rise,tile,"59525a")
     return p
 
@@ -215,7 +216,7 @@ def study(seed,revisions=None,walkable=False):
     for x in (-33,33):
         block(floor,"Beacon",x,6,164,1.5,12,1.5,RED,solid=True)
         block(floor,"Arm",x,12,164,9,.7,1,INK)
-        lantern(floor,x,8,164)
+        lantern(floor,x+3,8,164,11.65)
     scene["Hall"] = palace(walkable)
     scene["StoneBridge"] = bridge()
     scene["EastBank"] = frontage(1,region,"east",revisions,walkable)
