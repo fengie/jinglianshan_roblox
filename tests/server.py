@@ -147,7 +147,8 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
 
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"tour.luau")],check=True)
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"weather.luau")],check=True)
+    for case in ("weather.luau","movement.luau"):
+        subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/case)],check=True)
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
         test = (here/"performance.luau").read_text(encoding="utf8")

@@ -289,3 +289,9 @@ Inspect from above and below. The Origin is at the bottom center. Core names the
 Give each exposed surface one owner. End a post inside its footing and beam, keep a band proud of its support and join rail ends to the lintel. Inspect from overhead, underneath and at grazing angles while moving. Recheck a rotated copy and the seam with the next floor.
 
 The gallery, workshop and model tests use tests/standards.py on serialized parts. It checks axis-aligned boxes including quarter turns. It flags overlapping faces of unlike finishes and also identical finishes on structural tiles. Contact without shared volume is valid. Undersides on the floor, oblique details, moving parts and joins between separate models still need inspection. Restore a flush post cap and shorten a rail in disposable copies. Require both failures and clean recovery before shipping.
+
+## Inspect contacts in motion
+
+Check seams between neighboring models after assembly. A bridge apron owns only the space outside the court. The rear and front walls own the corners and the side walls end against them. Keep independent checks for shared faces and missing support. Break a join in a disposable copy and prove both rejection and restoration.
+
+For every new walkable join, extend [the motion sweep](../tests/movement.luau) with both approaches, a shoulder-width obstruction and a clear control lane. Walk, then dash. Record clearance above the actual surface, lateral deflection, reverse steps, stalls and frame time. Inspect at grazing camera angles for texture flicker. Repair rendering, physics or frame pacing according to which test fails. A still view cannot approve a moving contact.

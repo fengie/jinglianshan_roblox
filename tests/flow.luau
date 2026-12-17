@@ -1,4 +1,31 @@
 -- FLOW RULES
+local taps={}
+assert(not press(taps,"W",0))
+assert(not press(taps,"W",.04))
+taps.up=true
+assert(not press(taps,"A",.1))
+taps.up=true
+assert(not press(taps,"A",.36))
+taps.up=true
+assert(press(taps,"A",.58))
+assert(not press(taps,"A",.63))
+assert(math.abs(distance(.05)-4.9)<.001 and math.abs(distance(.1)-11.3)<.001)
+assert(distance(.32)>20 and distance(.32)<21 and distance(1)==distance(.32))
+for _,hz in {20,30,60,144,240} do
+    local t,total,prev=0,0,130
+    while t<duration do
+        local nextT=t+1/hz
+        local step=distance(nextT)-distance(t)
+        assert(step>=0 and step*hz<=128.001)
+        if t>.1 then assert(step*hz<=prev+.001) end
+        prev=step*hz
+        total+=step
+        t=nextT
+    end
+    assert(math.abs(total-20.68667)<.001 and prev<4)
+end
+print("Release, timing, direction change, braking and distance at five rates passed")
+
 assert(weight(4.99)==0 and weight(5)>0 and weight(8)<weight(32) and weight(500)==1)
 assert(form(0)==0 and form(.18)<-.49 and form(.31)==1 and form(.67)==0)
 local b={time=0,left=3}

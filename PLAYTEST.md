@@ -1,5 +1,13 @@
 # Gallery playtest
 
+## Dash and moving contacts
+
+In solo Play run [movement.luau](tests/movement.luau) from the client command bar and focus the viewport during the countdown. Keep the default keyboard controls and leave them alone. The sweep places the avatar at each approach, sends actual double taps and measures only the subsequent movement. It returns to Gate. Stop Play to remove any interrupted fixture.
+
+Check the four directions, low curb, thin offset corner and both directions across eight peak joins. Output lists travel, peak speed, residual speed, stalls, slowest frame in ms and sampled forward speeds. Check lines show changes in ground clearance, lateral error and reverse step in hundredths of a stud, then whether braking occurred. Measure clearance relative to the local floor so climbing a bridge does not count as bouncing. Repeat lost-focus runs. Review visible texture flicker separately.
+
+Compare a single press, mixed directions, a held second press, menu input and a respawn. Expect immediate walking on the first tap, a short burst and a longer brake. Listen for the push, air and lighter plant. Keep the same direction through the burst. Check ordinary walking immediately after release. No gamepad binding or touch gesture is assigned.
+
 ## Motion and impact effects
 
 Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and four Gate banks. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.

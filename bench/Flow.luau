@@ -18,6 +18,21 @@ local function form(t)
     if t<.31 then return -.5+1.5*(t-.18)/.13 end
     return math.max(0,1-(t-.31)/.36)^2
 end
+-- The second press commits immediately. Releasing the first is mandatory.
+local function press(taps,key,now)
+    local pair=taps.key==key and taps.up and now-taps.at<=.255
+    taps.key,taps.at,taps.up=key,now,false
+    if pair then taps.key=nil end
+    return pair
+end
+local duration=.32
+-- Integral of a linear kick, short crest and quadratic brake.
+local function distance(t)
+    t=math.clamp(t,0,duration)
+    if t<.05 then return 68*t+600*t*t end
+    if t<.10 then return 4.9+128*(t-.05) end
+    return 11.3+128*.22/3*(1-((duration-t)/.22)^3)
+end
 -- Runtime
 local run=game:GetService("RunService")
 local gui=game:GetService("GuiService")
@@ -102,7 +117,7 @@ function Flow.contact(pos,tint,strength,strike)
     sound:Play()
 end
 
-function Flow.start()
+function Flow.start(blocked)
     local links={}
     local function listen(signal,callback)
         table.insert(links,signal:Connect(callback))
@@ -118,7 +133,85 @@ function Flow.start()
             table.clear(pose)
         end
     end
+    local bend
+    local input=game:GetService("UserInputService")
+    local directions={
+        [Enum.KeyCode.W]=Vector2.new(0,1),[Enum.KeyCode.S]=Vector2.new(0,-1),
+        [Enum.KeyCode.A]=Vector2.new(-1,0),[Enum.KeyCode.D]=Vector2.new(1,0),
+    }
+    local taps,ready={},0
+    local dash,drive,rush,query
+    local function cancel()
+        if not dash then return end
+        drive.Enabled=false
+        trail.Enabled=false
+        rush:Stop()
+        dash=nil
+        if root.Parent and not root.Anchored and not human.Sit and human.Health>0 then
+            local v=root.AssemblyLinearVelocity
+            local walk=human.MoveDirection*human.WalkSpeed
+            root.AssemblyLinearVelocity=Vector3.new(walk.X,v.Y,walk.Z)
+        end
+    end
+    local function canMove()
+        return root and root.Parent and not root.Anchored and human.Health>0
+            and not human.Sit and not human.PlatformStand and not blocked()
+            and not input:GetFocusedTextBox() and human:GetState()==Enum.HumanoidStateType.Running
+    end
+    local function puff(scale)
+        local hit=workspace:Raycast(root.Position,-Vector3.yAxis*6,query)
+        if hit and hit.Material~=Enum.Material.Water then
+            Flow.contact(hit.Position+hit.Normal*.24,if hit.Instance==workspace.Terrain then workspace.Terrain:GetMaterialColor(hit.Material) else hit.Instance.Color,scale,false)
+        end
+    end
+    listen(input.WindowFocusReleased,function() taps.key=nil cancel() end)
+    listen(input.InputEnded,function(key)
+        if taps.key==key.KeyCode then taps.up=true end
+    end)
+    listen(input.InputBegan,function(key,handled)
+        local k=key.KeyCode
+        local axis=directions[k]
+        if not axis then return end
+        local now=os.clock()
+        if handled or dash or swing or not canMove() or now<ready then taps.key=nil return end
+        if not press(taps,k,now) then return end
+        local right=workspace.CurrentCamera.CFrame.RightVector*Vector3.new(1,0,1)
+        if right.Magnitude<.01 then return end
+        right=right.Unit
+        local dir=right*axis.X+Vector3.yAxis:Cross(right)*axis.Y
+        ready=now+.55
+        dash={t=0,dir=dir,last=root.Position}
+        landing=nil
+        rush:Play()
+        puff(.43)
+    end)
+    local function step(dt)
+        if not canMove() or (root.Position-dash.last).Magnitude>12 or dt>.10 then cancel() return end
+        if dt<=0 then return end
+        local t=dash.t
+        local dir=dash.dir
+        local delta=distance(t+dt)-distance(t)
+        if delta<.01 or t>=duration then cancel() puff(.26) return end
+        local frame=CFrame.lookAt(root.Position,root.Position+dir)
+        local hit=workspace:Blockcast(frame,Vector3.new(2.7,3.7,1.7),dir*(delta+.48),query)
+        if hit and hit.Normal.Y<.65 then
+            cancel()
+            puff(.76)
+            return
+        end
+        dash.last=root.Position
+        dash.t+=dt
+        drive.PlaneVelocity=Vector2.new(dir.X,dir.Z)*(delta/dt)
+        drive.Enabled=true
+        trail.Enabled=t<.19 and not gui.ReducedMotionEnabled
+        local lean=root.CFrame:VectorToObjectSpace(dir)*math.min(1,delta/dt/95)
+        bend(waist,lean.Z*.46,0,-lean.X*.4)
+        bend(shoulder,-.68*lean.Magnitude,0,.18*lean.Magnitude)
+    end
     local function clear()
+        cancel()
+        taps.key,ready=nil,0
+        query,drive,rush=nil,nil,nil
         restore()
         if air then air:Disconnect() air=nil end
         if trail then
@@ -147,6 +240,28 @@ function Flow.start()
         trail.Lifetime,trail.Enabled,trail.LightEmission=.15,false,.8
         trail.Transparency=NumberSequence.new(.18,1)
         trail.Color=ColorSequence.new(Color3.fromHex("fff2bd"),Color3.fromHex("41dfca"))
+        query=RaycastParams.new()
+        query.FilterDescendantsInstances={char}
+        query.RespectCanCollide=true
+        query.CollisionGroup=r.CollisionGroup
+        local pivot=Instance.new("Attachment",r)
+        drive=Instance.new("LinearVelocity")
+        drive.Name="Dash"
+        drive.Enabled=false
+        drive.Attachment0=pivot
+        drive.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
+        drive.PrimaryTangentAxis=Vector3.xAxis
+        drive.SecondaryTangentAxis=Vector3.zAxis
+        drive.ForceLimitsEnabled=true
+        drive.MaxForce=r.AssemblyMass*12000
+        drive.Parent=r
+        rush=Instance.new("Sound")
+        rush.SoundId="rbxasset://sounds/action_falling.ogg"
+        rush.Volume,rush.PlaybackSpeed=.32,1.65
+        rush.Parent=r
+        table.insert(tails,pivot)
+        table.insert(tails,drive)
+        table.insert(tails,rush)
         trail.Parent=hand
         air=h.StateChanged:Connect(function(_,state)
             if state==Enum.HumanoidStateType.Freefall then
@@ -168,10 +283,10 @@ function Flow.start()
         end)
     end
     function Flow.practice()
-        if not root or not trail or swing or human.Health<=0 or human.Sit then return end
+        if not root or not trail or swing or dash or human.Health<=0 or human.Sit then return end
         swing={os.clock(),false}
     end
-    local function bend(joint,x,y,z)
+    bend=function(joint,x,y,z)
         if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
             local prev=joint.Transform
             joint.Transform=prev*CFrame.Angles(x,y,z)
@@ -179,8 +294,9 @@ function Flow.start()
         end
     end
     listen(run.PreAnimation,function() if pose and next(pose) then restore() end end)
-    listen(run.PreSimulation,function()
+    listen(run.PreSimulation,function(dt)
         if not root or not trail then return end
+        if dash then pose=pose or {} step(dt) return end
         if fall then
             local p=root.Position
             if (p-fall.last).Magnitude>16 then fall=nil
