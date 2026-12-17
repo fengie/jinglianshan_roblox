@@ -423,7 +423,56 @@ def variation():
     print("192 clusters. Biome, trade coverage, replay, order and targeted reroll passed.")
 
 
+def composition():
+    from courtyard import collection,NAMES
+    from design import TREE,VARIANTS,layout,path,grove
+    from kit import model,part
+    from towns import TOWNS,grounds,AXIS
+    leaves = set(TREE)-{v[0] for v in TREE.values()}
+    assert leaves==set(NAMES)|{"grove"}
+    assert all(path(k)[0]=="scene" for k in TREE)
+    assert all(path(k)[1]=="prop" for k in NAMES)
+    seen = {k:set() for k in VARIANTS}
+    original = collection(model,part)
+    for seed in range(64):
+        plan = {k:layout(k,seed) for k in VARIANTS}
+        assert plan=={k:layout(k,seed) for k in reversed(VARIANTS)}
+        for k,v in plan.items():
+            seen[k].add(str(v))
+        for side in (-1,1):
+            edge = grove(Scope(seed),side)
+            assert sorted(b[1]-a[1] for a,b in zip(edge,edge[1:]))==[42,42,42,72]
+            assert sum(h==48 for x,z,h in edge)==1 and edge[2][2]!=48
+            assert all(310<=side*x<=390 for x,z,h in edge)
+        if seed>=8:
+            continue
+        props = collection(model,part,seed)
+        for k in NAMES:
+            assert props[k]["Core"]==original[k]["Core"]
+            if k not in VARIANTS:
+                assert props[k]==original[k]
+        def xyz(k,label):
+            return props[k][label]["$properties"]["CFrame"][:3]
+        cups = [xyz("TeaCounter",f"Cup{i}0")[2] for i in range(3)]
+        assert cups==[z for x,z in plan["TeaCounter"]] and cups.count(.68)==1 and cups[1]!=.68
+        assert xyz("ScrollDesk","Brush")[0]==2.38*plan["ScrollDesk"]
+        for i,(_,depth) in enumerate(plan["CeramicStand"]):
+            assert xyz("CeramicStand",f"Vase{i}Band00")[2]==depth
+        for row,values in enumerate(plan["BookShelf"]):
+            heights = [props["BookShelf"][f"R{row}C{i}Volume"]["$properties"]["Size"][1] for i in range(5)]
+            assert heights==[h for h,c in values] and heights.count(1.46)==1 and heights[2]!=1.46
+        world = grounds(seed)
+        for name,(x,y,z,*_) in TOWNS.items():
+            scope = Scope(seed).child("town",name)
+            expected = {(AXIS+x+a,y+h/2,z+b) for s in (-1,1) for a,b,h in grove(scope,s)}
+            actual = {tuple(p["$properties"]["CFrame"][:3]) for k,p in world[name].items() if k.startswith("Bole")}
+            assert actual==expected and len(actual)==10
+    assert all(len(v)>1 for v in seen.values())
+    print("64 prop paths, seeded geometry, stable cores, fixed neighbors and five court layouts passed.")
+
+
 if __name__=="__main__":
     check(Path(sys.argv[1]) if len(sys.argv)>1 else Path("dist"))
+    composition()
     landscape_variation()
     variation()

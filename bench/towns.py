@@ -2,6 +2,7 @@
 from kit import node
 from sect import stroke, crossing, solid, bank, AXIS, GOLD, WALL
 from variety import Scope
+from design import grove
 from math import pi, sin, cos
 
 # Local x, ground level, world z, glazed tiles, foliage, court stone, local industry.
@@ -56,11 +57,7 @@ def town(scene, name, scope):
         block("Garden",(s*347,.05,76),(166,.1,280),leaf,"Grass")
         block("Rill",(s*250,.05,76),(16,.1,280),"61b8be","Glass")
         block("Falls",(s*336,-205,417),(44,408,3),"94d5dd","Glass")
-        for j in range(5):
-            grove = scope.child("court",s).child("tree",j)
-            a = s*grove.pick("row",(310,350,390))
-            c = j*51-34
-            h = grove.pick("height",(23,32,40))
+        for a,c,h in grove(scope,s):
             block("Bole",(a,h/2,c),(4,h,4),"523529","Wood",True)
             block("Canopy",(a,h,c),(40,14,32),leaf,"Grass",False,s*.1)
             block("Crown",(a+6,h+10,c),(24,12,23),leaf,"Grass",False,-s*.17)

@@ -16,6 +16,30 @@ heights, check the center opening, then cycle back. Stop to discard the
 preview and restore the rack. Swaps are shared within a test server. Use a separate local Play
 session for independent previews. No persistent writes.
 
+## Compose a prop or court
+
+Run from the repository root. The brief follows one branch of [the design tree](design.py). Use the same command with a fresh output path to build a checked Studio model. Rojo must be on PATH or supplied with `--rojo`.
+
+```sh
+python -B bench/design.py TeaCounter --seed 42
+python -B bench/design.py TeaCounter --seed 42 --out Guest.rbxmx
+python -B bench/design.py grove --town "High court" --seed 7319
+```
+
+All 64 courtyard names have a family and export. TeaCounter, ScrollDesk, BookShelf and CeramicStand vary the serving position, tool side, bindings and vase profiles respectively. The other 60 retain their authored geometry. The court brief prints local tree centers and heights for each side. The five towns use the same function. The default seed is 7319.
+
+For a fixed prop, add the builder to `courtyard.collection`, its name to `NAMES` and one family in `FAMILIES`. For a variable prop, give it a dedicated leaf under its family instead, register it in `VARIANTS`, and consume its `layout` in the builder. For a new environment, branch below `map` and share its placement function with the brief. Add a geometry assertion to `composition()` in `tests/kunlun.py`. Keep a passing seed and model for recovery.
+
+Use the same short decision path for a cup, a stall or a district.
+
+1. Name the action a newcomer should recognize. Lock contacts, affordances, scale, camera clearance and approach first.
+2. Establish the large silhouette at arrival. Preserve a balanced frame around important openings. Group secondary shapes by use on approach. Give the close view one specific trace of activity, such as a cup drawn toward a guest.
+3. Choose from safe slots with a stable seed per parent, child and decision. Repeat related shapes, leave a pause and vary one accent. Keep the exception out of joints, travel lanes and interaction targets. Reuse geometry before buying extra detail.
+4. Render the same path as a short author brief and as production geometry. Reject missing leaves, duplicate owners, drifting neighbors and broken supports. Test a reroll and restore the original. Do this at build time.
+5. Compare old and new in alternating order at equal camera, lighting and speed. Ask what players noticed first and what they can do. Record recognition, wrong turns, preference and frame cost separately. Retain the simpler option if readability or movement regresses. Keep untested taste claims open.
+
+[Scene grammar](https://pubmed.ncbi.nlm.nih.gov/33429218/) motivates grouping by use. [Symmetry preferences](https://www.mdpi.com/2073-8994/16/11/1478) depend on object category. [Complexity preferences](https://pubmed.ncbi.nlm.nih.gov/27047359/) vary across viewers. These findings motivate hypotheses. They supply no magic ratio or guaranteed reward. [Wanting and liking](https://sites.lsa.umich.edu/berridge-lab/wp-content/uploads/sites/743/2019/10/Berridge-Robinson-TINS-2003.pdf) are distinct. A longer look can mean confusion.
+
 ## Build rules
 
 | Layer | Contract |
