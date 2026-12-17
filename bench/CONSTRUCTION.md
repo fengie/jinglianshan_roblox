@@ -6,7 +6,7 @@ progression is installed in the main game.
 
 ## Try it in Studio
 
-Open **KunlunKit**. In Edit, expand Workspace → Kit. Duplicate entire Models.
+Open **KunlunKit**. In Edit, expand Workspace â†’ Kit. Duplicate entire Models.
 Set Move to 16 studs and Rotate to 90 degrees. Move **two** increments to the
 next cell, **one** increment up per floor. Pivots sit at the walking surface.
 The separate ZIP contains 29 script-free models at the origin.
@@ -20,16 +20,16 @@ session for independent previews. No persistent writes.
 
 | Layer | Contract |
 | --- | --- |
-| Cell | 32 × 32 studs, +Z facade. Quarter turns. Floor occupies the two studs below the pivot. |
-| Circulation | Two courts and five roads. Road letters give exits before rotation. N points toward −Z. Match the exits manually. |
+| Cell | 32 Ã— 32 studs, +Z facade. Quarter turns. Floor occupies the two studs below the pivot. |
+| Circulation | Two courts and five roads. Road letters give exits before rotation. N points toward âˆ’Z. Match the exits manually. |
 | Structure | Eight bays. Gallery is open, Gate and Portal have a 16-stud opening. Door is closed scenery. Bay height is 14 plus two studs for the next slab. |
 | Cap | Five terminal roofs fit over bays. Stack bays first, cap last. |
 | Patch | Nine examples across three palettes. Keep a quadrant free. Use at grade outside protected cells. |
 | Assembly | Reserve circulation first, place supports, then add roofs and decoration. One assembly owns one empty work area. |
 
-The 96 × 96 test square fits three 30-stud diameters with six studs left.
+The 96 Ã— 96 test square fits three 30-stud diameters with six studs left.
 This is a starting scale for testing, not proof of good combat spacing.
-Walk a diagonal, turn the camera at the gate and compare a 160 × 160
+Walk a diagonal, turn the camera at the gate and compare a 160 Ã— 160
 reservation before choosing city dimensions. Try two clients at opposite
 edges. Record obstruction, traversal time and apparent emptiness separately.
 
@@ -145,7 +145,11 @@ the distance between halls as a measure of power. Two low courts mark
 the threshold, two flank the ascent, and the highest hall crowns the axis.
 Twelve seals trace one boundary across the empty air between them.
 
-From G, press **H Court** for the elevated assembly view. Look for the
+Narrow the viewport to roughly three units wide by four high. Check that
+both outer roofs fit and the central cliff continues below the frame.
+Press **H Court** and follow both incoming bridges up to the ranks.
+Repeat in landscape. The package checks projected landmarks at 3:4.
+Check cloud cover and interface overlap in Studio. Look for the
 highest roof tip and two blocks of disciples framing a clear approach.
 Use **B** to hide and restore the ranks without moving the camera.
 Compare the same lighting and graphics setting. Ask another viewer what
