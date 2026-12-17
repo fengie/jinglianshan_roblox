@@ -109,14 +109,18 @@ def grove(scope, side):
 
 def emit(key,seed,target,rojo):
     from courtyard import collection
-    from kit import model,part,standalone_tree
+    from kit import model,part
+    export_model(key,collection(model,part,seed)[key],target,rojo)
+
+
+def export_model(key,piece,target,rojo,courtyard_cell=True):
+    from kit import standalone_tree
     from studio_cells import check_cell
     from studio_terraces import check_connections
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tests"))
     from standards import joints
     if target.suffix!=".rbxmx" or target.exists():
         raise ValueError("Choose a new .rbxmx path")
-    piece = collection(model,part,seed)[key]
     with TemporaryDirectory() as tmp:
         project = Path(tmp)/"preview.project.json"
         result = Path(tmp)/"preview.rbxlx"
@@ -126,7 +130,8 @@ def emit(key,seed,target,rojo):
         item = ET.parse(result).find("Item[@class='Workspace']/Item[@class='Model']")
         origin, = [p for p in item.findall("Item") if p.findtext("Properties/string[@name='Name']")=="Origin"]
         ET.SubElement(item.find("Properties"),"Ref",name="PrimaryPart").text=origin.get("referent")
-        check_cell(item,(0,0,0))
+        if courtyard_cell:
+            check_cell(item,(0,0,0))
         check_connections(item)
         joints(item)
         assert len(item.findall("Item"))<=81

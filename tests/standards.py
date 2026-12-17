@@ -18,6 +18,88 @@ def child(parent, key):
     return matches[0]
 
 
+def mounted_parts(scene):
+    """Measure installed contacts independently of the building recipes."""
+    from collections import defaultdict
+
+    def boxes(folder):
+        result = defaultdict(list)
+        for item in folder.findall("Item[@class='Part']"):
+            props = item.find("Properties")
+            tag = value(item,"Name").rstrip("0123456789")
+            if tag not in {"Curb","Lamp","Gallery","Pillar","Plaza","Court","Capital","Bracket",
+                           "Eave","Column","Dais","Lintel","Fringe","Chain","Cap","Silk","Arm","Valance"}:
+                continue
+            x,y,z,w,h,d = [float(props.findtext(key+"/"+a))
+                           for key in ("CoordinateFrame","Vector3") for a in "XYZ"]
+            result[tag].append((x,z,y-h/2,y+h/2,w,d,props))
+        return result
+
+    def close(a,b):
+        return abs(a-b)<.001
+
+    def runs(parts,n,count):
+        groups = defaultdict(list)
+        for p in parts:
+            groups[p[:2]].append(p)
+        assert len(groups)==count, (count,len(groups))
+        for key,group in groups.items():
+            group.sort(key=lambda p:p[2])
+            assert len(group)==n, key
+            for before,after in zip(group,group[1:]):
+                assert close(before[3],after[2]), ("gap or overlap",key)
+            yield group
+
+    def seat(p,bases,overhead=False):
+        x,z = p[:2]
+        assert any(abs(x-b[0])+p[4]/2<=b[4]/2+.001 and abs(z-b[1])+p[5]/2<=b[5]/2+.001
+                   and close(p[3 if overhead else 2],b[2 if overhead else 3]) for b in bases), ("mount",x,z)
+
+    lake = child(scene,"MirrorLake")
+    ground = boxes(child(lake,"Ground"))
+    for foot,light,cap in runs(ground["Lamp"],3,6):
+        seat(foot,ground["Curb"])
+        assert foot[4]<light[4]<cap[4] and foot[5]<light[5]<cap[5]
+    for group in runs(ground["Pillar"],4,12):
+        seat(group[0],ground["Plaza"])
+        seat(group[-1],ground["Gallery"],True)
+    sky = boxes(child(lake,"Horizon"))
+    posts = [p for p in sky["Pillar"] if p[-1].findtext("bool[@name='CanCollide']")=="true"]
+    for shaft,cap in runs(posts+sky["Capital"],2,30):
+        seat(shaft,sky["Court"])
+        seat(cap,sky["Eave"],True)
+    towns = 0
+    for folder in child(scene,"PeakCourt").findall("Item[@class='Folder']"):
+        parts = boxes(folder)
+        if not parts["Court"]:
+            continue
+        towns += 1
+        for shaft,cap in runs(parts["Pillar"]+parts["Bracket"],2,12):
+            seat(shaft,parts["Court"])
+            seat(cap,parts["Eave"],True)
+    assert towns==5
+    river = child(scene,"RiverCourt")
+    hall = boxes(child(river,"Hall"))
+    for group in runs(hall["Column"]+hall["Bracket"],5,12):
+        seat(group[0],hall["Dais"])
+        seat(group[-1],hall["Lintel"],True)
+    for label,count in [("Hall",14),("Square",2),("EastBank",6),("WestBank",6),("NearEast",6),("NearWest",6)]:
+        parts = boxes(child(river,label))
+        locations = {p[:2] for p in parts["Chain"]}
+        pendants = [p for tag in ("Chain","Fringe","Silk","Cap") for p in parts[tag] if p[:2] in locations]
+        for group in runs(pendants,5,count):
+            chain = group[-1]
+            if label in ("Hall","Square"):
+                seat(chain,parts["Lintel"]+parts["Arm"],True)
+            else:
+                # Intersect the suspension line with the underside of the pitched awning.
+                roof, = [b for b in parts["Valance"] if abs(b[0]-chain[0])<b[4]/2]
+                c,s = (float(roof[-1].findtext("CoordinateFrame/"+k)) for k in ("R11","R21"))
+                dy = (-(roof[3]-roof[2])/2-s*(chain[1]-roof[1]))/c
+                assert abs((chain[1]-roof[1]+s*(roof[3]-roof[2])/2)/c)<roof[5]/2
+                assert close(chain[3],(roof[2]+roof[3])/2+dy)
+
+
 def check(doc):
     scene = doc.find("Item[@class='Workspace']")
     towns(scene)

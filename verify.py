@@ -62,6 +62,7 @@ def check(doc):
     sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
     import standards
     standards.check(doc)
+    standards.mounted_parts(scene)
     scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
@@ -107,6 +108,31 @@ if __name__=="__main__":
     assert path.stat().st_size <= 4*1024*1024
     doc = ET.parse(path)
     count = check(doc)
+    import standards
+    scene = doc.find("Item[@class='Workspace']")
+    ground = child(child(scene,"MirrorLake"),"Ground")
+    court = child(child(scene,"PeakCourt"),"High court")
+    for parent,tag,offset in [(ground,"Lamp",-1),(court,"Bracket",.25)]:
+        piece = min((p for p in parent.findall("Item") if named(p).startswith(tag)),
+                    key=lambda p:float(p.findtext("Properties/CoordinateFrame/Y")))
+        y = piece.find("Properties/CoordinateFrame/Y")
+        original = [(y,y.text)]
+        y.text = str(float(y.text)+offset)
+        if tag=="Lamp":
+            for axis,extent in zip("XYZ",("2","4","2")):
+                node = piece.find("Properties/Vector3/"+axis)
+                original.append((node,node.text))
+                node.text = extent
+        try:
+            standards.mounted_parts(scene)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError(f"Bad {tag} joint accepted")
+        finally:
+            for node,text in original:
+                node.text = text
+        standards.mounted_parts(scene)
     row = child(doc.find("Item[@class='ReplicatedStorage']"),"Catalogue").find("Item/Properties/string[@name='Value']")
     baseline = row.text
     row.text = baseline+"|TeaCounter"

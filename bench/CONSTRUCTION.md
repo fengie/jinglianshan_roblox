@@ -272,6 +272,18 @@ ways, then check K restores the workbench prompt. Test two real clients
 before accepting movement comfort for a group. Static geometry still
 replicates. Profile before repeating the district in a larger map.
 
+## Build from components
+
+Start with a mount, then a component, then an assembly. Give the component one local origin, a finish palette and explicit contact planes. The assembly owns placement, spacing and the surrounding support. Use the same recipe in the isolated model and each building. Edit a repeated part in its recipe. Regenerate every consumer before accepting it.
+
+[Mounted components](mounts.py) exports CurbLamp, ArcadeColumn, TownColumn, HallColumn, PalaceColumn and Pendant. Run from the repository root with a new target path.
+
+```sh
+python -B bench/mounts.py CurbLamp --out CurbLamp.rbxmx
+```
+
+Inspect from above and below. The Origin is at the bottom center. Core names the first course for connection checks. Collision follows the actual layer. A curb lamp seats on an existing curb. A pendant needs a suspension point. Fit a column between the finished floor and the underside of the beam. Choose the shaft length from the remaining span after reserving the base and head. Reject impossible spans. For a new family, add an isolated sample and check its final contacts in the assembled XML independently of the recipe. Restore one bad seam in a disposable copy and require rejection before restoring the good fit.
+
 ## Joints and trim
 
 Give each exposed surface one owner. End a post inside its footing and beam, keep a band proud of its support and join rail ends to the lintel. Inspect from overhead, underneath and at grazing angles while moving. Recheck a rotated copy and the seam with the next floor.
