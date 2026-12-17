@@ -68,59 +68,19 @@ local function stopWalk()
     end
 end
 
--- A small, client-only procession. No server AI or avatar assets.
+local residents = if script then require(script.Parent:WaitForChild("Residents")) else nil
 local tweens = game:GetService("TweenService")
 local lake = workspace:WaitForChild("MirrorLake")
 local effects
 local motions = {}
 local function clearActivity()
     stopRipples()
-    for _,motion in motions do
-        motion:Cancel()
-        motion:Destroy()
-    end
     table.clear(motions)
     if effects then effects:Destroy() effects = nil end
 end
 local dusk = false
 local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
-end
-
-local function procession(folder, side, lane, home)
-    local z = -31 + lane*44
-    local root
-    local function robe(name, offset, size, tint)
-        local piece = Instance.new("Part")
-        piece.Name = name
-        piece.Anchored = not root
-        piece.CanCollide, piece.CanTouch, piece.CanQuery = false,false,false
-        piece.Massless = true
-        piece.Size = size
-        piece.Color = Color3.fromHex(tint)
-        piece.Material = if name == "Disciple" or name == "Sleeve" then Enum.Material.Fabric else Enum.Material.Wood
-        piece.CFrame = (if home then CFrame.new(home) else CFrame.new(3072+side*68,260.5,z))*CFrame.new(offset)
-        piece.Parent = folder
-        if root then
-            local joint = Instance.new("WeldConstraint")
-            joint.Part0, joint.Part1 = root,piece
-            joint.Parent = piece
-        end
-        return piece
-    end
-    root = robe("Disciple",Vector3.zero,Vector3.new(2,4.8,1.4),if lane==1 then "195666" else "fff0cf")
-    robe("Sash",Vector3.new(0,.4,0),Vector3.new(2.2,.4,1.6),"cd8e37")
-    robe("Head",Vector3.new(0,3,0),Vector3.new(1.4,1.4,1.4),"dbab80")
-    robe("Hair",Vector3.new(0,3.7,0),Vector3.new(1.5,.7,1.5),"1f2234")
-    robe("Bun",Vector3.new(0,4.3,0),Vector3.new(.7,.7,.7),"232332")
-    for _,s in {-1,1} do
-        robe("Sleeve",Vector3.new(s*1.3,1,0),Vector3.new(.8,2,1.5),"659ba1")
-    end
-    if home then return root end
-    local motion = tweens:Create(root,TweenInfo.new(6+lane+side,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,1),
-        {CFrame=root.CFrame+Vector3.new(0,0,24)})
-    table.insert(motions,motion)
-    motion:Play()
 end
 
 local function veil(folder,x,y,z,width)
@@ -191,6 +151,7 @@ local function glints(folder)
         if elapsed < 1/24 or not workspace.CurrentCamera then return end
         elapsed = 0
         local eye = workspace.CurrentCamera.CFrame.Position
+        if residents then residents.step(motions,eye,workspace:GetServerTimeNow()) end
         if last then
             local delta = eye-last
             if delta.X^2+delta.Y^2+delta.Z^2 < .035^2 then return end
@@ -244,7 +205,11 @@ local function enterLake()
         effects.Parent = workspace
         glints(effects)
         for _,side in {-1,1} do
-            for lane = 0,2 do procession(effects,side,lane) end
+            for lane = 0,2 do
+                local x = 3072+side*(34+lane*12)
+                residents.route(motions,effects,11+lane+side*3,Vector3.new(x,258,-34),
+                    Vector3.new(x,258,28),Vector3.new(x+side*7,258,78))
+            end
             veil(effects,side*38,1,-158,28)
             veil(effects,side*135,4,-88,60)
             veil(effects,side*76,25,-174,59)
@@ -574,7 +539,38 @@ if routes then
         table.insert(towns,{district=town,stop=stops[i],floor=town:WaitForChild("Court")})
     end
     local activeTown,detail,started
-    local walkers = {}
+    local walkers,shutters,lanterns = {},{},{}
+    local river = {district=workspace:WaitForChild("RiverCourt")}
+    local markers = {}
+    local function guide(parent,pos,target)
+        local anchor = Instance.new("Attachment")
+        anchor.Parent = parent
+        anchor.WorldPosition = pos
+        local service = Instance.new("ProximityPrompt")
+        service.ActionText = "Travel to "..stops[target].Name:sub(4)
+        service.ObjectText = "Hall relay"
+        service.RequiresLineOfSight = false
+        service.MaxActivationDistance = 13
+        service.Parent = anchor
+        table.insert(services,service.Triggered:Connect(function() jump(stops[target]) end))
+        table.insert(markers,anchor)
+    end
+    local function hallMarker(folder,x,y,z,target)
+        local runner
+        for _,part in folder:GetChildren() do
+            if part.Name:match("^Runner") or part.Name:match("^Carpet") then
+                if math.abs(part.Position.X-x)<1 then runner=part break end
+            end
+        end
+        guide(assert(runner),Vector3.new(x,y+3,z),target)
+    end
+    hallMarker(river.district.Hall,-640,12,-162,12)
+    local sky = lake:WaitForChild("Horizon")
+    hallMarker(sky,3072,301,-211,8)
+    for _,side in {-1,1} do
+        hallMarker(sky,3072+side*53,301,-181,if side<0 then 10 else 11)
+        hallMarker(sky,3072+side*105,328,-177,9)
+    end
     local banner = Instance.new("TextLabel")
     banner.AnchorPoint = Vector2.new(.5,0)
     banner.Position = UDim2.fromScale(.5,.11)
@@ -590,6 +586,15 @@ if routes then
         untilTime = os.clock()+6
     end
     local function clearTown()
+        for part,state in shutters do
+            state.connection:Disconnect()
+            if state.motion then state.motion:Cancel() state.motion:Destroy() end
+            part.CFrame = state.home
+            part.Service.ActionText = "Raise shutter"
+        end
+        table.clear(shutters)
+        for part,frame in lanterns do part.CFrame = frame end
+        table.clear(lanterns)
         if detail then detail:Destroy() end
         table.clear(walkers)
         detail,activeTown,started = nil,nil,nil
@@ -598,7 +603,36 @@ if routes then
     local function enter(t)
         activeTown = t
         detail = Instance.new("Folder")
+        if t==river then
+            detail.Name = "RiverLife"
+            for _,bank in {"NearEast","NearWest","EastBank","WestBank"} do
+                for _,part in t.district[bank]:GetChildren() do
+                    if not part.Name:match("^ServingHatch") then continue end
+                    local state = {home=part.CFrame,open=false}
+                    shutters[part] = state
+                    local prompt = part.Service
+                    state.connection = prompt.Triggered:Connect(function()
+                        if state.motion then state.motion:Cancel() state.motion:Destroy() end
+                        state.open = not state.open
+                        prompt.ActionText = if state.open then "Lower shutter" else "Raise shutter"
+                        state.motion = tweens:Create(part,TweenInfo.new(.55),
+                            {CFrame=state.home+Vector3.new(0,if state.open then 5 else 0,0)})
+                        state.motion:Play()
+                    end)
+                    local x,z = part.Position.X-11,part.Position.Z
+                    local sign = if z>100 then -1 else 1
+                    residents.route(walkers,detail,math.abs(x+640)+sign+(if x> -640 then 5 else 0),
+                        Vector3.new(x,0,z),Vector3.new(x,0,z+sign*23),Vector3.new(x+13,0,z+sign*23))
+                end
+            end
+            detail.Parent = workspace
+            notice("Canal shops   /   Raise shutters at the counters")
+            return
+        end
         detail.Name = "PeakLife"
+        for _,part in t.district:GetChildren() do
+            if part.Name:match("^Lantern") then lanterns[part] = part.CFrame end
+        end
         local home = t.floor.Position+Vector3.new(0,6,0)
         for _,side in {-1,1} do
             for j=0,2 do
@@ -610,14 +644,23 @@ if routes then
                         end
                     end
                     prop:ScaleTo(1.4)
-                    prop:PivotTo(CFrame.new(home+Vector3.new(side*(187+93*j+15*(k-2)),0,277))*CFrame.Angles(0,math.pi,0))
+                    prop:PivotTo(CFrame.new(home+Vector3.new(side*(187+93*j+15*(k-2)),0,331))*CFrame.Angles(0,math.pi,0))
                     prop.Parent = detail
                 end
             end
-            for lane=1,8 do
-                local root = procession(detail,side,lane,home)
-                table.insert(walkers,{root=root,side=side,index=lane,home=home})
+            local function path(n,x,z,u,v,r,q)
+                residents.route(walkers,detail,n+side*8+9+math.abs(home.X-1400)/128,
+                    home+Vector3.new(side*x,0,z),home+Vector3.new(side*u,0,v),home+Vector3.new(side*r,0,q))
             end
+            for j=0,2 do
+                local x = 187+93*j
+                path(j+1,x,319,x,241+8*j,x+(if j==2 then -73 else 70),241+8*j)
+            end
+            path(4,190,-142,190,-12,226,84)
+            path(5,221,169,221,18,210,-111)
+            path(6,310,-241,310,-148,268,-99)
+            path(7,282,-236,282,-135,377,-105)
+            path(8,48,-209,48,-259,16,-270)
         end
         detail.Parent = workspace
         notice(t.district.Name.."   /   West - timed run     North - relay     East - finish")
@@ -643,19 +686,40 @@ if routes then
             end
         end
     end
+    local ranks = {}
+    local function clearRanks()
+        for _,actor in ranks do
+            if actor.root then actor.root.Parent:Destroy() end
+        end
+        table.clear(ranks)
+    end
     local elapsed = 0
     local heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
-        if elapsed < (if activeTown then 1/20 else .25) then return end
+        if elapsed < (if activeTown or #ranks>0 then 1/20 else .25) then return end
         elapsed = 0
         local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         local selected
         if body then
+            local offset = body.Position-Vector3.new(-640,0,0)
+            if math.abs(offset.X)<185 and math.abs(offset.Z)<265 and math.abs(offset.Y)<100 then selected=river end
             for _,t in towns do
                 local p = body.Position-t.floor.Position
                 if math.abs(p.X)<460 and math.abs(p.Z)<430 and math.abs(p.Y)<200 then selected=t break end
             end
         end
+        if view==Enum.KeyCode.G and assembly.Parent==court then
+            selected = nil
+            if #ranks==0 then
+                for _,side in {-1,1} do
+                    for i=1,6 do
+                        local a = Vector3.new(1400+side*(38+i*6),176,-4197)
+                        residents.route(ranks,assembly,20+side*i,a,a-Vector3.new(0,0,7),a-Vector3.new(0,0,17))
+                    end
+                end
+            end
+            residents.step(ranks,workspace.CurrentCamera.CFrame.Position,workspace:GetServerTimeNow())
+        elseif #ranks>0 then clearRanks() end
         if selected ~= activeTown then
             clearTown()
             if selected then enter(selected) end
@@ -667,15 +731,11 @@ if routes then
             if started then banner.Text = string.format("East hall   /   %.1f s",now-started) end
         end
         local clock = workspace:GetServerTimeNow()
-        for _,actor in walkers do
-            local j,s = actor.index,actor.side
-            local a = clock*(.095+.006*j)+j*2.4+s
-            local x = if j<=4 then 198+21*math.cos(a) else 267+99*math.cos(a)
-            local z = if j<=4 then 8+162*math.sin(a) else (if j<=6 then 249 else -168)+10*math.sin(a)
-            if j==8 then x,z = 47+26*math.cos(a),-207+12*math.sin(a) end
-            local pos = actor.home+Vector3.new(s*x,2.45+.08*math.sin(clock*9+j),z)
-            local dir = Vector3.new(-s*(if j<=4 then 21 elseif j==8 then 26 else 99)*math.sin(a),0,(if j<=4 then 162 else 10)*math.cos(a))
-            actor.root.CFrame = CFrame.lookAt(pos,pos+dir)
+        residents.step(walkers,body.Position,clock)
+        for part,frame in lanterns do
+            if (body.Position-frame.Position).Magnitude<210 then
+                part.CFrame = frame*CFrame.new(0,5.5,0)*CFrame.Angles(0,0,.12*math.sin(clock*1.7+frame.X))*CFrame.new(0,-5.5,0)
+            end
         end
     end)
     table.insert(services,player.CharacterRemoving:Connect(clearTown))
@@ -683,6 +743,10 @@ if routes then
         heartbeat:Disconnect()
         for _,connection in services do connection:Disconnect() end
         clearTown()
+        clearActivity()
+        for _,marker in markers do marker:Destroy() end
+        clearRanks()
+        residents.close()
     end)
 end
 

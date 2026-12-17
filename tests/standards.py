@@ -21,6 +21,7 @@ def child(parent, key):
 def check(doc):
     scene = doc.find("Item[@class='Workspace']")
     towns(scene)
+    shops(scene)
     for rack, count in (("Exhibits",71),("Kit",29)):
         models = child(scene,rack).findall("Item")
         assert len(models)==count, rack
@@ -79,6 +80,14 @@ def towns(scene):
         w,h,d = vector(floor,"size")
         assert w>=896 and d>=832
         ground = y+h/2
+        seats = district.findall("Item[@class='Seat']")
+        assert len(seats)==6
+        for side in (-1,1):
+            for offset in (187,280,373):
+                a = x+side*offset
+                aisle(district,a,z+266,z+320,ground,8)
+                seat, = [s for s in seats if vector(s,"CFrame")== (a+18,ground+1,z+314)]
+                assert all(value(seat,k)=="true" for k in ("CanTouch","Anchored","CanCollide"))
         services = []
         for item in district.findall("Item[@class='Part']"):
             key = value(item,"Name")
@@ -104,3 +113,32 @@ def towns(scene):
     decks = [p for p in root.findall("Item[@class='Part']") if value(p,"Name").startswith("Span")
              and vector(p,"size")[2]>1]
     assert len(decks)==6 and all(vector(p,"size")[2]>=74 and value(p,"CanCollide")=="true" for p in decks)
+
+def aisle(room,x,z0,z1,ground,half_width):
+    # Sweep a standing avatar and side clearance from outside to the room.
+    for item in room.findall("Item"):
+        if value(item,"CanCollide")!="true":
+            continue
+        a,b,c = vector(item,"CFrame")
+        size = vector(item,"size")
+        frame = item.find("Properties/CoordinateFrame")
+        rx,ry,rz = [sum(abs(float(frame.findtext(f"R{i}{j}")))*size[j]/2 for j in range(3))
+                    for i in range(3)]
+        if b+ry<=ground+.1 or b-ry>=ground+8 or abs(a-x)>=half_width+rx:
+            continue
+        assert c+rz<=min(z0,z1) or c-rz>=max(z0,z1), (value(room,"Name"),value(item,"Name"),x)
+
+
+def shops(scene):
+    river = child(scene,"RiverCourt")
+    for bank,side in (("EastBank",1),("WestBank",-1),("NearEast",1),("NearWest",-1)):
+        row = child(river,bank)
+        z,start = (184,158) if bank.startswith("Near") else (32,58)
+        hatches = [i for i in row.findall("Item") if value(i,"Name").startswith("ServingHatch")]
+        assert len(hatches)==3
+        for offset in (67,106,145):
+            x = -640+side*offset
+            aisle(row,x-3,start,z,0,4)
+            hatch, = [h for h in hatches if vector(h,"CFrame")== (x+8,7.5,z)]
+            assert value(child(hatch,"Service"),"ActionText")=="Raise shutter"
+            assert value(hatch,"CanCollide")=="false"
