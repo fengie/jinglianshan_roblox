@@ -73,6 +73,11 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_text(simulation, encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
     light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
+    frame = light[light.index("    local function frameCourt("):light.index("    local function enter(t)")]
+    assert light.count("frameCourt(detail,home,t.district.Trade.Value)") == 1
+    court = Path(directory) / "court.luau"
+    court.write_text((here/"court.luau").read_text(encoding="utf8").replace("-- FRAME",frame),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
     people_test = Path(directory) / "residents.luau"
     people_test.write_text((here/"residents.luau").read_text(encoding="utf8").replace("-- SAMPLER",sampler),encoding="utf8")

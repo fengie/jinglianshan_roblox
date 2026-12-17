@@ -650,7 +650,7 @@ if routes then
     end
     local banner = Instance.new("TextLabel")
     banner.AnchorPoint = Vector2.new(.5,0)
-    banner.Position = UDim2.fromScale(.5,.11)
+    banner.Position = UDim2.fromScale(.5,.015)
     banner.Size = UDim2.new(.92,0,0,36)
     banner.BackgroundColor3 = Color3.fromRGB(12,30,39)
     banner.TextColor3 = Color3.fromRGB(255,226,169)
@@ -676,6 +676,86 @@ if routes then
         table.clear(walkers)
         detail,activeTown,started = nil,nil,nil
         banner.Visible = false
+    end
+    -- The arrival faces north. Build the foreground, threshold and far
+    -- silhouettes together, once per active town. Nothing owns a timer.
+    local function frameCourt(parent,home,trade)
+        local ink,gold,stone = "183442","dba454","516779"
+        local silk = ({TempleGong="ac2421",BronzeUrn="206579",TeaCounter="297455",
+            SpiceBins="bb4822",WaterTrough="4e4583"})[trade]
+        local function piece(name,x,y,z,w,h,d,color,material,yaw,roll)
+            local p = Instance.new("Part")
+            p.Name,p.Anchored = name,true
+            p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow = false,false,false,false
+            p.Size,p.Color,p.Material = Vector3.new(w,h,d),Color3.fromHex(color),material
+            p.CFrame = CFrame.new(home+Vector3.new(x,y,z))*CFrame.Angles(0,yaw or 0,roll or 0)
+            if name=="Bough" then
+                local mesh = Instance.new("SpecialMesh")
+                mesh.MeshType,mesh.Parent = Enum.MeshType.Sphere,p
+            end
+            p.Parent = parent
+        end
+        local marble,metal,slate = Enum.Material.Marble,Enum.Material.Metal,Enum.Material.Slate
+        -- Cool flagstones, a processional spine and a broken rhythm of seals.
+        for i=-4,4 do
+            piece("Paving",i*36,.006,0,36,.05,322,if i%2==0 then "78888c" else "677c83",slate)
+        end
+        for i=-7,7 do piece("Joint",0,.022,i*21,322,.05,.32,ink,slate) end
+        piece("Way",0,.035,-33,23,.05,386,ink,marble)
+        piece("Jade",0,.044,-33,17,.05,386,stone,marble)
+        for _,side in {-1,1} do
+            piece("Fillet",side*9,.05,-33,.65,.05,386,gold,metal)
+            piece("Edge",side*11,.05,-33,.2,.05,386,gold,metal)
+        end
+        for i=-5,4 do
+            local z = 54+18*i
+            piece("Lozenge",0,.053,z,7,.05,7,ink,marble,math.pi/4)
+            piece("Heart",0,.065,z,5.5,.05,5.5,gold,metal,math.pi/4)
+            piece("Eye",0,.074,z,4,.05,4,silk,marble,math.pi/4)
+        end
+        for i=0,11 do
+            local a = math.pi*i/6
+            for j,r in {29,34} do
+                piece("Seal",r*math.sin(a),.072,6+r*math.cos(a),r*.511,.05,if j==1 then 3 else 1,
+                    if j==1 then ink else gold,metal,a)
+            end
+        end
+        for _,side in {-1,1} do
+            -- Paired standards outside the fighting square. Leave the tablet clear.
+            for j=0,1 do
+                local x,h = side*(58+13*j),32-8*j
+                piece("Silk",x,47-h/2,-178,10,h,1,silk,Enum.Material.Fabric)
+                piece("Hem",x,49-h,-177,10,1,1,gold,metal)
+                piece("Knot",x,39,-177,5,5,1,gold,metal,0,math.pi/4)
+                piece("Tassel",x,44-h,-178,1,7,1,gold,metal)
+            end
+            piece("Lintel",side*53,48,-176,108,1,2,gold,metal)
+            piece("Eave",side*105,54,-186,46,4,19,ink,slate,0,side*.22)
+            piece("Tip",side*105,52,-176,46,1,1,gold,metal,0,side*.22)
+            -- Lift the eye on either side of the lower gate roof.
+            local x = side*160
+            local rise = 43+((home.X+side*17)%13)
+            piece("Stele",x,rise/2,-225,13,rise,13,ink,slate)
+            piece("Script",x,rise/2,-218,4,rise-8,1,gold,metal)
+            for j=0,1 do
+                local y = rise+16*j
+                piece("Light",x,y+5,-225,12,10,12,"ffb44e",Enum.Material.Neon)
+                piece("Rim",x,y+10,-225,30-6*j,1,28-6*j,gold,metal)
+                piece("Roof",x,y+12,-225,33-6*j,3,30-6*j,ink,slate)
+                piece("Tier",x,y+15,-225,21-6*j,3,18-6*j,ink,slate)
+            end
+            piece("Finial",x,rise+35,-225,3,11,3,gold,metal)
+            for j=0,1 do
+                local x,z,h = side*(120+j*26),-185-j*24,25+10*j+(home.X+j*13+side*5)%14
+                piece("Foot",x,4,z,24,10,22,ink,slate,.5,.17)
+                piece("Pine",x,h/2,z,4,h,4,"4a352b",Enum.Material.Wood,0,-side*.15)
+                for k=0,2 do
+                    local offset = if k==1 then -4 else 8
+                    piece("Bough",x+side*offset,h-k*6,z,28+k*6,11,24,
+                        if k==0 then "398077" else "154741",Enum.Material.Grass,k*.7,side*.13)
+                end
+            end
+        end
     end
     local function enter(t)
         activeTown = t
@@ -714,6 +794,7 @@ if routes then
             if part.Name:match("^Lantern") then lanterns[part] = part.CFrame end
         end
         local home = t.floor.Position+Vector3.new(0,6,0)
+        frameCourt(detail,home,t.district.Trade.Value)
         for _,side in {-1,1} do
             for j=0,2 do
                 for k,key in {"RestBench",t.district.Trade.Value,"RibbonPillar"} do
