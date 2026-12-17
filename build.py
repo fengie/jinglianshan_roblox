@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from courtyard import NAMES
+from towns import landings
 from kit import assemble, node, part, GOLD
 from kunlun import workshop, BIOMES
 from place_origin import add_origin
@@ -26,10 +27,10 @@ def move(model, x, z):
 
 
 # Centre of each clear landing, four studs above the walking surface.
+PEAK_STOPS = landings()
 LANDINGS = {
-    "Gate": (0,4,96), "High court": (1400,180,-39), "Great hall": (1400,180,-76),
-    "West peak": (1192,146,19), "East peak": (1608,158,19),
-    "West pass": (1288,112,161), "East pass": (1512,112,161),
+    "Gate": (0,4,96), **{name:PEAK_STOPS[name] for name in
+        ("High court","Great hall","West peak","East peak","West pass","East pass")},
     "Mirror lake": (3072,262,138), "Lake palace": (3072,305,-173),
     "West shrine": (2967,332,-164), "East shrine": (3177,332,-164),
     "River town": (-640,4,183), "River palace": (-640,16,-148),
@@ -115,7 +116,11 @@ def build(rojo):
         if model.get("class") == "Model":
             origin, = [p for p in model.findall("Item") if p.findtext("Properties/string[@name='Name']") == "Origin"]
             ET.SubElement(model.find("Properties"), "Ref", name="PrimaryPart").text = origin.get("referent")
-    ET.indent(doc, space="")
+    # Strip only XML layout whitespace. Preserve source and property strings.
+    for element in doc.iter():
+        if len(element) and not (element.text or "").strip():
+            element.text = None
+        element.tail = None
     doc.write(path, encoding="utf-8")
 
 

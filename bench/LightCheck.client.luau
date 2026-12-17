@@ -87,7 +87,7 @@ local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
 end
 
-local function procession(folder, side, lane)
+local function procession(folder, side, lane, home)
     local z = -31 + lane*44
     local root
     local function robe(name, offset, size, tint)
@@ -98,7 +98,8 @@ local function procession(folder, side, lane)
         piece.Massless = true
         piece.Size = size
         piece.Color = Color3.fromHex(tint)
-        piece.CFrame = CFrame.new(3072+side*68,260.5,z)*CFrame.new(offset)
+        piece.Material = if name == "Disciple" or name == "Sleeve" then Enum.Material.Fabric else Enum.Material.Wood
+        piece.CFrame = (if home then CFrame.new(home) else CFrame.new(3072+side*68,260.5,z))*CFrame.new(offset)
         piece.Parent = folder
         if root then
             local joint = Instance.new("WeldConstraint")
@@ -115,6 +116,7 @@ local function procession(folder, side, lane)
     for _,s in {-1,1} do
         robe("Sleeve",Vector3.new(s*1.3,1,0),Vector3.new(.8,2,1.5),"659ba1")
     end
+    if home then return root end
     local motion = tweens:Create(root,TweenInfo.new(6+lane+side,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,1),
         {CFrame=root.CFrame+Vector3.new(0,0,24)})
     table.insert(motions,motion)
@@ -259,9 +261,9 @@ local function sectCamera(camera)
         local size = camera.ViewportSize
         local narrow = size.X < size.Y
         camera.FieldOfView = if elevated then (if narrow then 76 else 55) else (if narrow then 82 else 68)
-        local target = Vector3.new(1400,175,0)
+        local target = Vector3.new(1400,233,-4270)
         -- Widen the lens on tall screens. Pulling back past 500 studs lost the hall in Studio.
-        local eye = if elevated then Vector3.new(1400,375,300) else Vector3.new(1400,235,354)
+        local eye = if elevated then Vector3.new(1400,441,-3990) else Vector3.new(1400,312,-3920)
         camera.Focus, camera.CFrame = CFrame.new(target), CFrame.lookAt(eye,target)
         return
     end
@@ -523,7 +525,7 @@ if routes then
     local launch = button("J  Travel",0,nil,toggle)
     launch.Position = UDim2.new(.5,0,1,-78)
     launch.BackgroundColor3 = Color3.fromRGB(140,68,39)
-    local close = button("KUNLUN    /    Fast travel                Close  ×",0,nil,toggle)
+    local close = button("KUNLUN    /    Fast travel                Close  X",0,nil,toggle)
     close.Parent, close.AnchorPoint = travelMenu,Vector2.zero
     close.Position, close.Size = UDim2.fromOffset(10,7),UDim2.new(1,-20,0,35)
     for i,stop in stops do
@@ -560,6 +562,129 @@ player.CharacterRemoving:Connect(function()
     restore()
     clearActivity()
 end)
+
+-- Only the occupied town gets detail. A single clock drives all cosmetic actors.
+if routes then
+    local towns = {}
+    local services = {}
+    local stops = routes:GetChildren()
+    table.sort(stops,function(a,b) return a.Name < b.Name end)
+    for _,i in {2,4,5,7,6} do
+        local town = court:WaitForChild(stops[i].Name:sub(4))
+        table.insert(towns,{district=town,stop=stops[i],floor=town:WaitForChild("Court")})
+    end
+    local activeTown,detail,started
+    local walkers = {}
+    local banner = Instance.new("TextLabel")
+    banner.AnchorPoint = Vector2.new(.5,0)
+    banner.Position = UDim2.fromScale(.5,.11)
+    banner.Size = UDim2.new(.92,0,0,36)
+    banner.BackgroundColor3 = Color3.fromRGB(12,30,39)
+    banner.TextColor3 = Color3.fromRGB(255,226,169)
+    banner.Font = Enum.Font.GothamMedium
+    banner.TextSize,banner.TextWrapped,banner.Visible = 14,true,false
+    banner.Parent = ui
+    local untilTime = 0
+    local function notice(text)
+        banner.Text,banner.Visible = text,true
+        untilTime = os.clock()+6
+    end
+    local function clearTown()
+        if detail then detail:Destroy() end
+        table.clear(walkers)
+        detail,activeTown,started = nil,nil,nil
+        banner.Visible = false
+    end
+    local function enter(t)
+        activeTown = t
+        detail = Instance.new("Folder")
+        detail.Name = "PeakLife"
+        local home = t.floor.Position+Vector3.new(0,6,0)
+        for _,side in {-1,1} do
+            for j=0,2 do
+                for k,key in {"RestBench",t.district.Trade.Value,"RibbonPillar"} do
+                    local prop = workspace.Exhibits[key]:Clone()
+                    for _,p in prop:GetDescendants() do
+                        if p:IsA("BasePart") then
+                            p.CanCollide,p.CanTouch,p.CanQuery = false,false,false
+                        end
+                    end
+                    prop:ScaleTo(1.4)
+                    prop:PivotTo(CFrame.new(home+Vector3.new(side*(187+93*j+15*(k-2)),0,277))*CFrame.Angles(0,math.pi,0))
+                    prop.Parent = detail
+                end
+            end
+            for lane=1,8 do
+                local root = procession(detail,side,lane,home)
+                table.insert(walkers,{root=root,side=side,index=lane,home=home})
+            end
+        end
+        detail.Parent = workspace
+        notice(t.district.Name.."   /   West - timed run     North - relay     East - finish")
+    end
+    for i,t in towns do
+        for _,desk in t.district:GetChildren() do
+            local service = desk:FindFirstChild("Service")
+            if service then
+                table.insert(services, service.Triggered:Connect(function()
+                    if activeTown ~= t then return end
+                    if desk.Name:match("^Relay") then
+                        jump(towns[i%#towns+1].stop)
+                    elseif desk.Name:match("^Trial") then
+                        started = os.clock()
+                        notice("Cross the court to the eastern hall. Use its desk to finish.")
+                    elseif started then
+                        notice(string.format("%s   /   Crossing   %.2f s",t.district.Name,os.clock()-started))
+                        started = nil
+                    else
+                        notice("Begin at the western hall.")
+                    end
+                end))
+            end
+        end
+    end
+    local elapsed = 0
+    local heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
+        elapsed += dt
+        if elapsed < (if activeTown then 1/20 else .25) then return end
+        elapsed = 0
+        local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local selected
+        if body then
+            for _,t in towns do
+                local p = body.Position-t.floor.Position
+                if math.abs(p.X)<460 and math.abs(p.Z)<430 and math.abs(p.Y)<200 then selected=t break end
+            end
+        end
+        if selected ~= activeTown then
+            clearTown()
+            if selected then enter(selected) end
+        end
+        if not selected then return end
+        local now = os.clock()
+        if now>untilTime then
+            banner.Visible = started ~= nil
+            if started then banner.Text = string.format("East hall   /   %.1f s",now-started) end
+        end
+        local clock = workspace:GetServerTimeNow()
+        for _,actor in walkers do
+            local j,s = actor.index,actor.side
+            local a = clock*(.095+.006*j)+j*2.4+s
+            local x = if j<=4 then 198+21*math.cos(a) else 267+99*math.cos(a)
+            local z = if j<=4 then 8+162*math.sin(a) else (if j<=6 then 249 else -168)+10*math.sin(a)
+            if j==8 then x,z = 47+26*math.cos(a),-207+12*math.sin(a) end
+            local pos = actor.home+Vector3.new(s*x,2.45+.08*math.sin(clock*9+j),z)
+            local dir = Vector3.new(-s*(if j<=4 then 21 elseif j==8 then 26 else 99)*math.sin(a),0,(if j<=4 then 162 else 10)*math.cos(a))
+            actor.root.CFrame = CFrame.lookAt(pos,pos+dir)
+        end
+    end)
+    table.insert(services,player.CharacterRemoving:Connect(clearTown))
+    script.Destroying:Connect(function()
+        heartbeat:Disconnect()
+        for _,connection in services do connection:Disconnect() end
+        clearTown()
+    end)
+end
 
 -- Studio sample
 local run = game:GetService("RunService")

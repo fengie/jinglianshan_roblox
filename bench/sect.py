@@ -158,6 +158,9 @@ def assembly(scope, floor, z_front, aisle=32):
 
 
 def precinct(seed=7319, walkable=False):
+    if walkable:
+        from towns import grounds
+        return grounds(seed)
     scene = node("Folder")
     scene["Formation"] = array()
     scene["Assembly"] = assembly(Scope(seed).child("court","high"),176,-22)
@@ -176,16 +179,9 @@ def precinct(seed=7319, walkable=False):
         hall(wing,side*208,y+7,0,46,2,walkable)
         summit(wing,side*112,101,149,69,walkable)
         hall(wing,side*112,108,143,32,2,walkable)
-        if walkable:
-            crossing(wing,(side*98,108,124.16),(side*37,176,4.96),clear_width=24,walkable=True)
-            crossing(wing,(side*167,y+7,-17),(side*80.5,176,-17),clear_width=18,walkable=True)
-            crossing(wing,(side*193,y+7,29.52),(side*146.5,108,141),clear_width=18,walkable=True)
-            continue
         crossing(wing,(side*112,108,131),(side*53,176,-2),clear_width=24)
         crossing(wing,(side*173,y+7, 0),(side*66,176,-27))
         crossing(wing,(side*208,y+7,0),(side*112,108,149))
-    if walkable:
-        return scene
     # A full-size vista lost its rear half at low draw distance in Studio.
     # Scale geometry and camera together for this non-walkable workshop.
     for group in scene.values():
