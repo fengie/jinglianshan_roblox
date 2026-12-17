@@ -56,7 +56,7 @@ prompt.Triggered:Connect(function()
     show(stage%#cases+1)
 end)
 
-game.ServerStorage.CloudPass.Parent = workspace
+if not exhibits then game.ServerStorage.CloudPass.Parent = workspace end
 
 -- The workshop is a fresh play session. Keep terrain writes inside its empty basin.
 local water = workspace.Terrain
@@ -93,6 +93,7 @@ local function land(player, avatar, center, aisle)
     end
     avatar:PivotTo(best)
     avatar.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+    avatar.HumanoidRootPart.AssemblyAngularVelocity = Vector3.zero
 end
 
 local bindings = {}
@@ -108,7 +109,7 @@ local function join(player)
         task.wait() -- The engine can place both characters on Start after CharacterAdded.
         if bindings[player] and player.Character == avatar and avatar:IsDescendantOf(workspace)
             and avatar:FindFirstChild("HumanoidRootPart") and not avatar:GetAttribute("AtLake")
-            and not avatar:GetAttribute("InCourt") then
+            and not avatar:GetAttribute("InCourt") and not avatar:GetAttribute("Travelled") then
             land(player,avatar,start)
         end
     end
@@ -127,10 +128,16 @@ players.PlayerRemoving:Connect(function(player)
 end)
 visit.OnServerEvent:Connect(function(player, destination)
     if not bindings[player] then return end
-    local target
+    local target,stop
     if destination ~= nil and destination ~= "Lake" then
         if not exhibits or type(destination) ~= "string" or #destination > 48 then return end
-        if destination ~= "Home" then
+        if destination:sub(1,1) == "@" then
+            local routes = game.ReplicatedStorage:FindFirstChild("Travel")
+            stop = routes and routes:FindFirstChild(destination:sub(2))
+            if not stop or not stop:IsA("Vector3Value") then return end
+            local pos = stop.Value
+            target = CFrame.new(pos.X,pos.Y,pos.Z)
+        elseif destination ~= "Home" then
             local item = exhibits:FindFirstChild(destination) or kit:FindFirstChild(destination)
             if not item or not item:IsA("Model") or not item.PrimaryPart then return end
             local pos = item.PrimaryPart.Position
@@ -146,6 +153,11 @@ visit.OnServerEvent:Connect(function(player, destination)
     moved[player] = now
     local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
     local visiting = destination == nil and not avatar:GetAttribute("InCourt")
+    if stop then
+        lake = math.abs(stop.Value.X-3072) < 200
+        visiting = math.abs(stop.Value.X+640) < 180
+    end
+    avatar:SetAttribute("Travelled",true)
     land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)

@@ -1,4 +1,4 @@
-"""Distant sect study. Coordinates are relative to the court axis in the workshop."""
+"""Shared full-scale precinct and isolated vista study. Coordinates are relative to the court axis in the workshop."""
 from math import cos, sin, pi, atan2, hypot
 from clouds import shape, bank
 from kit import node, pose
@@ -12,7 +12,12 @@ def stroke(group, name, x, y, z, w, h, d, color, tilt=0, glow=False):
     return shape(group, name, (AXIS+x,y,z), (w,h,d), color, roll=tilt, glow=glow)
 
 
-def summit(group, x, y, z, width):
+def solid(piece):
+    piece["$properties"].update(CanCollide=True, CanQuery=True, CastShadow=True)
+    return piece
+
+
+def summit(group, x, y, z, width, walkable=False):
     # Unequal stone ribs descend through the cloud shelf.
     for i,(offset,top,lean) in enumerate([(0,0,0),(-.29,-7,.12),(.32,-15,-.14),
                                           (-.51,-39,.17),(.55,-52,-.16)]):
@@ -22,23 +27,60 @@ def summit(group, x, y, z, width):
                y+top-height*cos(lean)/2,z+i*2,width*(.58 if not i else .31),
                height,width*.49,tone,lean)
     for dy,scale,tint in [(0,.83,"4d6968"),(4,.94,GOLD),(6,1,WALL)]:
-        stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint)
+        slab = stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint)
+        if walkable and dy == 6:
+            solid(slab)["$properties"]["Material"] = "Marble"
+    if walkable:
+        # Rear buttresses and a ledge on each flank give the spire depth from the bridges.
+        for side in (-1,1):
+            for j in range(3):
+                h = (y+48)*(.82-j*.15)
+                rock = stroke(group,"Buttress",x+side*width*(.18+j*.13),h/2-48,
+                              z+width*(-.33+j*.28),width*.38,h,width*.46,
+                              ("33515d","43656b","567879")[j],side*(.08+j*.07))
+                rock["$properties"]["Material"] = "Slate"
     for side in (-1,1):
         stream = stroke(group,"Falls",x+side*width*.28,y-44,z+width*.36,
                         width*.035,98,1,"a6edef")
         stream["$properties"]["Transparency"] = .23
 
 
-def hall(group, x, y, z, width, tiers):
+def hall(group, x, y, z, width, tiers, walkable=False):
     for i in range(tiers):
         w = width*(1-i*.16)
         h = w*.24
-        stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")
-        stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=True)
-        for j in (-3,-1,1,3):
-            stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724")
+        if walkable and i == 0:
+            h = max(14,h)
+            solid(stroke(group,"Rear",x,y+h/2,z-w*.21,w*.72,h,1.4,"872e26"))
+            face = z-w*.21+1
+            stroke(group,"Screen",x,y+h*.5,face,w*.57,h*.68,.5,"c49358")
+            if w>40:
+                for k in (-2,-1,0,1,2):
+                    stroke(group,"Mullion",x+k*w*.105,y+h*.5,face+.5,.55,h*.7,.6,"542428")
+                stroke(group,"Frieze",x,y+h*.69,face+.6,w*.58,.65,.65,"542428")
+            if w>70:
+                for k in range(12):
+                    a = k*pi/6
+                    stroke(group,"Sun",x+6*cos(a),y+10+6*sin(a),face+1,3.3,.55,.5,GOLD,a+pi/2)
+                for level,width in enumerate((15,12,9)):
+                    stroke(group,"Altar",x,y+.7+level*1.4,face+4,width,1.4,4,
+                           ("653020",GOLD,TILE)[level])
+            for side in (-1,1):
+                for depth in (-.16,.04,.24):
+                    px,pz = x+side*w*.31,z+w*depth
+                    solid(stroke(group,"Pillar",px,y+h/2,pz,w*.044,h,w*.044,"922f26"))
+                    stroke(group,"Capital",px,y+h-1,pz,w*.082,1.6,w*.082,GOLD)
+                stroke(group,"Lamp",x+side*w*.235,y+h-3,z+w*.25,1.5,3,1.5,"ffae55",glow=True)
+            stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d")
+        else:
+            stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")
+            stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=not walkable)
+            for j in (-3,-1,1,3):
+                stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724")
         y += h
-        stroke(group,"Eave",x,y,z,w,.065*w,w*.58,TILE)
+        roof = stroke(group,"Eave",x,y,z,w,.065*w,w*.58,TILE)
+        if walkable:
+            solid(roof)
         stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD)
         for side in (-1,1):
             for off,rise,angle in [(.55,.024,.37),(.65,.09,.79)]:
@@ -46,12 +88,14 @@ def hall(group, x, y, z, width, tiers):
                        TILE,side*angle)
             stroke(group,"Slope",x+side*w*.21,y+w*.1,z,w*.49,w*.068,w*.49,
                    "1b5b64",-side*.36)
+        if walkable:
+            stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851")
         y += w*.17
         stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD)
     stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD)
 
 
-def crossing(group, a, b, *, clear_width=9):
+def crossing(group, a, b, *, clear_width=9, walkable=False):
     x,y,z = a
     dx,dy,dz = (v-u for u,v in zip(a,b))
     length = hypot(dx,dy,dz)
@@ -61,6 +105,10 @@ def crossing(group, a, b, *, clear_width=9):
     for dy2,side,tint in [(0,0,WALL),(3,-rail,GOLD),(3,rail,GOLD)]:
         p = stroke(group,"Span",x+dx/2+s*side,y+dy/2+dy2,z+dz/2+c*side,
                    length,1 if side else 2,1 if side else clear_width+2,tint)
+        if walkable:
+            solid(p)
+            p["$properties"]["CFrame"][1] -= 1
+            p["$properties"]["Size"] = (length+2, 3 if side else 2, 1 if side else clear_width+2)
         p["$properties"]["CFrame"][3:] = [c*u,-c*v,s,v,u,0,-s*u,s*v,c]
 
 
@@ -109,7 +157,7 @@ def assembly(scope, floor, z_front, aisle=32):
     return group
 
 
-def precinct(seed=7319):
+def precinct(seed=7319, walkable=False):
     scene = node("Folder")
     scene["Formation"] = array()
     scene["Assembly"] = assembly(Scope(seed).child("court","high"),176,-22)
@@ -118,19 +166,26 @@ def precinct(seed=7319):
                     (-109,65,197,225),(138,46,219,258),(-96,119,-85,228),(165,126,-96,278)]:
         bank(sky,AXIS+x,y,z,w,54,"d6edf0" if z<100 else "a7cfd7")
     main = scene["HighCourt"] = node("Folder")
-    summit(main,0,169,-53,161)
-    hall(main,0,176,-76,85,3)
+    summit(main,0,169,-53,161,walkable)
+    hall(main,0,176,-76,85,3,walkable)
     for side in (-1,1):
-        hall(main,side*58,176,-20,29,1)
+        hall(main,side*58,176,-20,29,1,walkable)
         wing = scene["West" if side<0 else "East"] = node("Folder")
         y = 135 if side<0 else 147
-        summit(wing,side*208,y,0,82)
-        hall(wing,side*208,y+7,0,46,2)
-        summit(wing,side*112,101,149,69)
-        hall(wing,side*112,108,143,32,2)
+        summit(wing,side*208,y,0,82,walkable)
+        hall(wing,side*208,y+7,0,46,2,walkable)
+        summit(wing,side*112,101,149,69,walkable)
+        hall(wing,side*112,108,143,32,2,walkable)
+        if walkable:
+            crossing(wing,(side*98,108,124.16),(side*37,176,4.96),clear_width=24,walkable=True)
+            crossing(wing,(side*167,y+7,-17),(side*80.5,176,-17),clear_width=18,walkable=True)
+            crossing(wing,(side*193,y+7,29.52),(side*146.5,108,141),clear_width=18,walkable=True)
+            continue
         crossing(wing,(side*112,108,131),(side*53,176,-2),clear_width=24)
         crossing(wing,(side*173,y+7, 0),(side*66,176,-27))
         crossing(wing,(side*208,y+7,0),(side*112,108,149))
+    if walkable:
+        return scene
     # A full-size vista lost its rear half at low draw distance in Studio.
     # Scale geometry and camera together for this non-walkable workshop.
     for group in scene.values():

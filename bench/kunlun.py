@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
 from place_origin import add_origin
-from clouds import landscape, festival
+from clouds import landscape, festival, mountain_pass
 from sect import precinct
 from river import study
 from lake import lake
@@ -172,11 +172,11 @@ def catalogue(seed):
     return models
 
 
-def workshop(seed):
+def workshop(seed, walkable=False):
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
-    w["MirrorLake"] = lake(seed)
-    w["RiverCourt"] = study(seed)
+    w["MirrorLake"] = lake(seed,walkable)
+    w["RiverCourt"] = study(seed,walkable=walkable)
     terrain = w["Terrain"] = node("Terrain")
     terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("fff3e3"))
     rack = w["Kit"] = node("Folder")
@@ -195,11 +195,15 @@ def workshop(seed):
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
-            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed),
+            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed,walkable),
                                  "VisitCourt":node("RemoteEvent")},
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
+    if walkable:
+        w["PeakCourt"] = tree["ReplicatedStorage"].pop("PeakCourt")
+        w["CloudPass"] = mountain_pass(seed)
+        del tree["ServerStorage"]["CloudPass"]
     return tree
 
 

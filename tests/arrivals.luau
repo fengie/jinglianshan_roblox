@@ -153,6 +153,35 @@ for _,entry in catalogue do
     assert(left.Position.Z==96 and right.Position.Z==96,name)
     assert(math.abs(left.Position.X-right.Position.X)>=5,name)
 end
+local stops = {
+    -- STOPS
+}
+local routes=rack()
+game.ReplicatedStorage.FindFirstChild=function(_,key) return key=="Travel" and routes end
+now+=1
+local before=left.Position
+remote.fire(visitor,"@Unknown")
+assert(left.Position==before)
+for name,pos in stops do
+    routes[name]={Value=pos,IsA=function(_,class) return class=="Vector3Value" end}
+    now+=1
+    local waiting=right.Position
+    remote.fire(visitor,"@"..name)
+    assert(right.Position==waiting)
+    remote.fire(peer,"@"..name)
+    for _,body in {left,right} do
+        assert(body.Position.Z==pos.Z and body.Position.Y==pos.Y and math.abs(body.Position.X-pos.X)<=9,name)
+    end
+    assert(math.abs(left.Position.X-right.Position.X)>=5)
+    assert(visitor.Character.AtLake==(name:match("lake")~=nil or name=="09 Lake palace" or name:match("shrine")~=nil))
+    assert(visitor.Character.InCourt==(name:match("River")~=nil))
+end
+local early,body,finishArrival=arrive()
+remote.fire(early,"@02 High court")
+finishArrival()
+assert(body.Position.Y==180)
+leave(early)
+print(count(stops),"full-size travel stops and early jump passed")
 leave(visitor)
 leave(peer)
 assert(not next(bindings) and not next(moved))

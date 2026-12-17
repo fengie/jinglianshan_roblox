@@ -6,7 +6,7 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
-from build import gallery
+from build import gallery, LANDINGS
 
 
 def destinations():
@@ -65,7 +65,9 @@ with tempfile.TemporaryDirectory() as directory:
     arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
     path = Path(directory) / "arrivals.luau"
     simulation = (here/"arrivals.luau").read_text(encoding="utf8")
-    for marker, code in [("-- ARRIVALS", arrivals), ("-- DESTINATIONS", "\n".join(destinations()))]:
+    stops = "".join(f'["{i:02} {name}"]=vector.create({x},{y},{z}),'
+                    for i,(name,(x,y,z)) in enumerate(LANDINGS.items(),1))
+    for marker, code in [("-- ARRIVALS", arrivals), ("-- STOPS", stops), ("-- DESTINATIONS", "\n".join(destinations()))]:
         assert simulation.count(marker) == 1
         simulation = simulation.replace(marker, code)
     path.write_text(simulation, encoding="utf8")

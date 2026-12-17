@@ -57,7 +57,7 @@ def roof(parent,x,y,z,w,d,rise,tile,trim):
     block(parent,"Ridge",x,y+rise+.55,z,w+3,1.5,2.5,trim)
 
 
-def palace():
+def palace(walkable=False):
     p = node("Folder")
     block(p,"Dais",0,6,-146,194,12,92,IVORY,solid=True)
     slope(p,"Ascent",-100,12,-64,0,52)
@@ -74,8 +74,25 @@ def palace():
             block(p,"Baluster",side*(29+i*8),14,-101,1.6,5,1.6,IVORY)
         block(p,"WingWall",side*110,10,-155,52,20,5,RED,solid=True)
         block(p,"WallCap",side*110,20,-155,54,2,8,INK)
-    block(p,"InnerHall",0,28,-155,158,32,46,RED,solid=True,shadow=True)
+    if walkable:
+        block(p,"Rear",0,28,-177,158,32,2,RED,solid=True,shadow=True)
+        for j in range(-4,5):
+            block(p,"Silk",j*14,28,-175,11,21,1,"be8e50" if j%2 else "d9b576")
+            block(p,"Seal",j*14,29,-174,6,6,.6,RED,roll=.785)
+        for j,w in enumerate((42,36,30)):
+            block(p,"Throne",0,13+2*j,-168,w,2,10,(IVORY,RED,GOLD)[j],solid=True)
+        block(p,"Carpet",0,12.04,-147,30,.08,53,"993527")
+        for side in (-1,1):
+            block(p,"Side",side*78,28,-155,2,32,46,RED,solid=True,shadow=True)
+            block(p,"Front",side*50,28,-133,57,32,2,RED,solid=True)
+            for i in range(4):
+                x = side*(21+i*14)
+                block(p,"Pillar",x,27,-159,3,30,3,RED,solid=True,shadow=True)
+                lantern(p,x,34,-166)
+    else:
+        block(p,"InnerHall",0,28,-155,158,32,46,RED,solid=True,shadow=True)
     for i in range(-5,6):
+        if walkable and abs(i)<2: continue
         x=i*14
         block(p,"Door",x,25,-131,12,26,1.8,DARK)
         block(p,"Paper",x,29,-129.9,10,13,.5,"efac56")
@@ -84,6 +101,7 @@ def palace():
         for y in (24,32):
             block(p,"Crossbar",x,y,-129.4,10,.42,.42,RED)
     for i in range(-6,7):
+        if walkable and i==0: continue
         x = i*14
         block(p,"Column",x,27,-116,3.25,30,3.25,RED,solid=True,shadow=True)
         for y,w,c in [(13,4.6,IVORY),(39,4,GOLD),(41,6,BLUE),(43,9,GOLD)]:
@@ -159,7 +177,7 @@ def frontage(side,region,bank,revisions):
     return p
 
 
-def study(seed,revisions=None):
+def study(seed,revisions=None,walkable=False):
     revisions = revisions or {}
     region = Scope(seed).child("region","RiverCourt")
     scene = node("Folder")
@@ -175,7 +193,7 @@ def study(seed,revisions=None):
         block(floor,"Beacon",x,6,164,1.5,12,1.5,RED,solid=True)
         block(floor,"Arm",x,12,164,9,.7,1,INK)
         lantern(floor,x,8,164)
-    scene["Hall"] = palace()
+    scene["Hall"] = palace(walkable)
     scene["StoneBridge"] = bridge()
     scene["EastBank"] = frontage(1,region,"east",revisions)
     scene["WestBank"] = frontage(-1,region,"west",revisions)
@@ -200,12 +218,13 @@ def study(seed,revisions=None):
             tilt = (.11,-.24,.35)[j]*crag.pick("lean",(-1,1))
             cx = x+(j-1)*w*.32
             depth = -238-abs(i)*6-j*9
+            if walkable: depth -= 30 + (i%3)*26 + j*19
             for tier in range(3):
                 width = w*(.85,.58,.33)[tier]
                 block(ridge,"Crag",cx-tilt*height*tier*.24,height*(.17+tier*.29),
-                      depth,width,height*.48,34,("74929f","4f707e","456875")[j],roll=tilt)
+                      depth,width,height*.48,width*1.12 if walkable else 34,("74929f","4f707e","456875")[j],roll=tilt)
             block(ridge,"Crown",cx-tilt*height*.52,height*.95,depth,w*.26,
-                  w*.26,32,("74929f","4f707e","456875")[j],roll=.78)
+                  w*.26,w*.3 if walkable else 32,("74929f","4f707e","456875")[j],roll=.78)
             block(ridge,"Spur",cx+w*.23,height*.37,depth+16,w*.29,
                   height*.94,22,("658594","405f71","395a65")[j],roll=tilt-.28)
     return scene

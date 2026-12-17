@@ -25,12 +25,27 @@ def move(model, x, z):
             frame[2] += dz
 
 
+# Centre of each clear landing, four studs above the walking surface.
+LANDINGS = {
+    "Gate": (0,4,96), "High court": (1400,180,-39), "Great hall": (1400,180,-76),
+    "West peak": (1192,146,19), "East peak": (1608,158,19),
+    "West pass": (1288,112,161), "East pass": (1512,112,161),
+    "Mirror lake": (3072,262,138), "Lake palace": (3072,305,-173),
+    "West shrine": (2967,332,-164), "East shrine": (3177,332,-164),
+    "River town": (-640,4,183), "River palace": (-640,16,-148),
+    "Summit": (0,252,-560), "Roof rack": (0,2,-126), "Patches": (0,2,-285),
+}
+
+
 def gallery():
-    tree = workshop(SEED)
+    tree = workshop(SEED,walkable=True)
     add_origin(tree, "Jinglianshan")
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
     world = tree["Workspace"]
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")
+    stops = tree["ReplicatedStorage"]["Travel"] = node("Folder")
+    for i,(label,pos) in enumerate(LANDINGS.items(),1):
+        stops[f"{i:02} {label}"] = node("Vector3Value",Value=list(pos))
     props = world["Exhibits"] = node("Folder")
     kit = world["Kit"]
     assets, _ = assemble()

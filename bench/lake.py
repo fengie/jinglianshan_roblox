@@ -2,14 +2,14 @@
 from math import cos, sin, pi
 from clouds import shape, bank
 from kit import RGB, node, part, pose
-from sect import AXIS, hall, summit
+from sect import AXIS, hall, summit, crossing, solid, stroke
 from variety import Scope
 
 X, Y = 3072, 258
 WHITE, GOLD, JADE = "e4dfcf", "f6bc62", "154252"
 
 
-def lake(seed):
+def lake(seed, walkable=False):
     region = Scope(seed).child("region","MirrorLake")
     scene = node("Folder")
     deck = scene["Ground"] = node("Folder")
@@ -76,12 +76,18 @@ def lake(seed):
         tile("Landing",0,-.5-i*.6,-53-i*2,62,1,2,WHITE,solid=True)
     # Use the same silhouettes as the distant five-court study at full scale.
     skyline = node("Folder")
-    summit(skyline,0,36,-208,134)
-    hall(skyline,0,43,-204,90,3)
+    summit(skyline,0,36,-208,134,walkable)
+    hall(skyline,0,43,-204,90,3,walkable)
     for sign in (-1,1):
-        summit(skyline,sign*105,63,-177,54)
-        hall(skyline,sign*105,70,-177,44,2)
-        hall(skyline,sign*53,43,-181,26,1)
+        summit(skyline,sign*105,63,-177,54,walkable)
+        hall(skyline,sign*105,70,-177,44,2,walkable)
+        hall(skyline,sign*53,43,-181,26,1,walkable)
+        if walkable:
+            crossing(skyline,(sign*48,0,-52),(sign*48,43,-159.76),clear_width=16,walkable=True)
+            # Turn behind the shrines so neither approach ends in a steep step.
+            solid(stroke(skyline,"Pier",sign*105,55.5,-240,20,2,20,WHITE))
+            crossing(skyline,(sign*67,43,-240),(sign*95,56.5,-240),clear_width=15,walkable=True)
+            crossing(skyline,(sign*105,56.5,-230),(sign*105,70,-196.44),clear_width=15,walkable=True)
     for label,obj in skyline.items():
         if isinstance(obj,dict) and obj.get("$className")=="Part":
             frame = obj["$properties"]["CFrame"]
@@ -135,4 +141,13 @@ def lake(seed):
         shape(ring,"Seal",(X+44*cos(a),Y+.04,20+44*sin(a)),
               (5.6,.06,.42),GOLD)["$properties"]["CFrame"] = pose(
                   X+44*cos(a),Y+.04,20+44*sin(a),pi/2-a)
+    if walkable:
+        # Keep the cloud banks below the approach and away from the palace interior.
+        for obj in clouds.values():
+            if isinstance(obj,dict) and "Contour" in obj:
+                frame = obj["$properties"]["CFrame"]
+                if frame[2] < -148:
+                    frame[2] -= 84
+                elif frame[2] < -60:
+                    frame[1] = min(frame[1],Y+3)
     return scene
