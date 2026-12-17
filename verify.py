@@ -66,6 +66,9 @@ def check(doc):
                 for kind,file in (("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
     assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
+    views, = [src for _,name,src in scripts if name=="LightCheck"]
+    if "travelMenu.ZIndex = 4" in views:
+        assert "ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling" in views, "Raised panel obscures travel labels"
     for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
                        (storage,"VisitCourt"),(scene,"PeakCourt")):
         child(parent,key)

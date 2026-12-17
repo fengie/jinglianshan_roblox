@@ -499,6 +499,8 @@ if routes then
     travelMenu.AnchorPoint = Vector2.new(.5,.5)
     travelMenu.Position = UDim2.fromScale(.5,.5)
     travelMenu.Visible, travelMenu.Active = false,true
+    -- Keep the raised panel behind its own buttons.
+    ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     travelMenu.ZIndex = 4
     travelMenu.Parent = ui
     Instance.new("UICorner",travelMenu)
