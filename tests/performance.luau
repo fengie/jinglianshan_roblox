@@ -58,7 +58,8 @@ local function start()
 end
 start()
 assert(not run.Heartbeat.fire and not run.PreRender.fire and not input.InputBegan.fire
-    and not input.WindowFocused.fire and not input.WindowFocusReleased.fire)
+    and not input.WindowFocused.fire and not input.WindowFocusReleased.fire
+    and not services.Players.PlayerAdded.fire and not services.Players.PlayerRemoving.fire)
 studio=true
 start()
 local step=run.Heartbeat.fire or run.PreRender.fire
@@ -88,6 +89,19 @@ if run.PreRender.fire then
     window(false)
     count=0
     print("Unknown, mixed, inactive and restored client windows passed")
+end
+if run.Heartbeat.fire then
+    local roster=services.Players
+    for _,events in {{roster.PlayerRemoving,roster.PlayerAdded},{roster.PlayerAdded},{roster.PlayerRemoving}} do
+        step(1/16)
+        for _,event in events do if event.fire then event.fire() end end
+        for _=1,1916 do step(1/64) end
+        assert(count==1 and report=="Kit server excluded. Players changed during window.",report)
+        for _=1,1920 do step(1/64) end
+        assert(count==2 and report:find("players=2 steps=1920 over50ms=0 maxMs=15.6",1,true))
+        count=0
+    end
+    print("Server join, leave, replacement and clean recovery passed")
 end
 for window=1,120 do
     -- Binary fractions sum to exactly 30 seconds. Alternate smooth and stalled.
