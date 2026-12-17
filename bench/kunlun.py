@@ -178,7 +178,7 @@ def workshop(seed, walkable=False):
     w["MirrorLake"] = lake(seed,walkable)
     w["RiverCourt"] = study(seed,walkable=walkable)
     terrain = w["Terrain"] = node("Terrain")
-    terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("fff3e3"))
+    terrain["HighCloud"] = node("Clouds", Enabled=True, Cover=.56, Density=.48, Color=RGB("ffd2a0" if walkable else "fff3e3"))
     rack = w["Kit"] = node("Folder")
     for i,(key,m) in enumerate(models.items()):
         x,z = (i%5-2)*64,-64*(i//5)
@@ -192,7 +192,7 @@ def workshop(seed, walkable=False):
     w["Start"] = node("SpawnLocation",Anchored=True,Neutral=True,Duration=0,Size=[6,.2,6],
                       CFrame=pose(0,.2,96),Transparency=1,CanCollide=False)
     tree = {"$className":"DataModel","Workspace":w,
-            "Lighting":morning(),
+            "Lighting":morning(walkable),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","Residents":{"$path":"../bench/Residents.luau"},"LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
             "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed,walkable),

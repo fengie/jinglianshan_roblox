@@ -1,5 +1,13 @@
 # Gallery playtest
 
+## Lighting and recovery
+
+From the gate compare the shadow under the eaves, warm lanterns, edge mist and far ridge at each T stop. Confirm the live shadow moves again. Swap assemblies at night and check both extra lights disappear with the lanterns. Compare G, River town and Mirror Lake at the same hour. Walk through a bank to check visibility. Toggle C twice, switch L off and back on outside the lake and respawn. Repeat with a second viewer on Live.
+
+Use the same warm camera, device and quality. Alternate plain and live windows, record median, p95 and frames over 33 ms. A plain view is a diagnostic control. Compare builds separately. Check one Atmosphere, one grade, up to four extra banks outside the lake and two shadowless lamps at the nearby festival gate. Check for retained emitters on exit. Keep the standalone workshop comparison fixed.
+
+## Gallery routes
+
 1. Start Play at the demonstration gate. The browser should show 100 pieces. Use the nearby prompt three times and check the first assembly returns.
 2. Open Browse, select Shrine and turn a prop. Visit exhibit. Walk around it, reopen Browse and check the selection survived. Choose To gate.
 3. Scroll the collection list down to Tea. Turn the three patches and select the next one. Check the centre changes. Repeat for Highland and Orchard. Visit a roof and a paving cell at full scale.

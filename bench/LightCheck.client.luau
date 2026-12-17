@@ -12,6 +12,7 @@ local morning = {}
 for key in flat do morning[key] = lighting[key] end
 local active = true
 local atLake = false
+local skyLight
 input.InputBegan:Connect(function(key, handled)
     if atLake or handled or key.KeyCode ~= Enum.KeyCode.L then return end
     active = not active
@@ -19,6 +20,7 @@ input.InputBegan:Connect(function(key, handled)
     grade.Enabled = active
     local settings = if active then morning else flat
     for name, value in settings do lighting[name] = value end
+    if active then skyLight() end
 end)
 
 -- V frames the architecture and both cloud layers from a repeatable position.
@@ -83,13 +85,13 @@ local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
 end
 
-local function veil(folder,x,y,z,width)
+local function veil(folder,x,y,z,width,origin)
     local anchor = Instance.new("Part")
     anchor.Name = "Spray"
     anchor.Size = Vector3.new(width,1,4)
     anchor.Anchored, anchor.Transparency = true,1
     anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false,false,false
-    anchor.Position = Vector3.new(3072+x,258+y,z)
+    anchor.Position = (origin or Vector3.new(3072,258,0))+Vector3.new(x,y,z)
     anchor.Parent = folder
     local fog = Instance.new("ParticleEmitter")
     fog.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -103,6 +105,14 @@ local function veil(folder,x,y,z,width)
     fog.Speed = NumberRange.new(1,3)
     fog.Acceleration = Vector3.new(1,0,0)
     fog.RotSpeed = NumberRange.new(-9,9)
+    if origin then
+        fog.Rate = 1.5
+        fog.Acceleration = Vector3.new(2.6,.25,0)
+        fog.LightInfluence = .28
+        fog.Squash = NumberSequence.new(-.6)
+        fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+            NumberSequenceKeypoint.new(.4,.44),NumberSequenceKeypoint.new(1,1)})
+    end
     fog.Parent = anchor
 end
 
@@ -169,7 +179,60 @@ local function glints(folder)
     end)
 end
 
-local function skyLight()
+-- Shared 18 minute solar day. Previews stay on this client, including across travel.
+local preview = 0
+local hours = {17.55,0,6.42,12}
+local labels = {"T  Dusk","T  Night","T  Dawn","T  Noon","T  Live"}
+local function solar(seconds,choice)
+    return hours[choice] or (seconds%1080)/45
+end
+
+-- Hour, direct light, shaded fill, sky fill, sun, air, distant ridges,
+-- tint, density, haze, glare, contrast, cloud tint, specular response.
+local function key(h,b,a,o,s,m,d,t,density,haze,glare,contrast,c,spec)
+    local rgb = Color3.fromHex
+    return {h,b,rgb(a),rgb(o),rgb(s),rgb(m),rgb(d),rgb(t),density,haze,glare,contrast,rgb(c),spec}
+end
+local skies
+if routes then
+    local night = key(0,1.45,"414369","647ca2","7296ed","789cde","39466f","b6d5ff",.414,3.25,0,.105,"8599d2",.65)
+    skies = {
+        night,
+        key(5,1.1,"48456f","737bac","d9a5cd","afb7ea","67618d","d5d8ff",.44,3.55,.08,.11,"b09ecb",.6),
+        key(6.42,3.35,"725775","a5959c","ffb566","ffdda5","997996","ffe4cd",.42,3.7,.48,.145,"ffd2a0",.58),
+        key(9,3.05,"485472","859db8","ffd194","cee9ff","718cae","fff5e7",.395,2.85,.22,.125,"ffefdc",.48),
+        key(13,2.55,"425378","829ab1","ffdfaa","b7e1ff","547da0","f4fbff",.37,2.5,.16,.12,"fffaf1",.48),
+        key(16,3,"544c69","9c929b","ffba78","ffecd0","8085a1","ffefdd",.39,2.95,.3,.14,"ffdfbf",.54),
+        key(17.55,3.65,"674662","ac7d88","ff9445","ffc583","8c6486","ffd1ae",.412,3.55,.5,.165,"ffb474",.74),
+        key(18.6,1.45,"504669","8375a1","d095ab","ad96ce","5c5383","e6d2ff",.43,3.3,.12,.125,"c699bf",.69),
+        table.clone(night),
+    }
+    skies[#skies][1] = 20
+end
+local function applySky(time)
+    local h = solar(time,preview)
+    local a,b = skies[1],skies[2]
+    for i=2,#skies do
+        b = skies[i]
+        if h<=b[1] then break end
+        a = b
+    end
+    local t = if a==b then 0 else (h-a[1])/(b[1]-a[1])
+    local function mix(i) return a[i]+(b[i]-a[i])*t end
+    local function tint(i) return a[i]:Lerp(b[i],t) end
+    lighting.ClockTime,lighting.Brightness = h,mix(2)
+    lighting.Ambient,lighting.OutdoorAmbient,lighting.ColorShift_Top = tint(3),tint(4),tint(5)
+    mist.Color,mist.Decay,grade.TintColor = tint(6),tint(7),tint(8)
+    mist.Density,mist.Haze,mist.Glare = mix(9),mix(10)+(if atLake then .36 else 0),mix(11)
+    grade.Contrast,clouds.Color = mix(12),tint(13)
+    lighting.EnvironmentSpecularScale = if atLake then .88 else mix(14)
+end
+
+skyLight = function()
+    if routes then
+        applySky(workspace:GetServerTimeNow())
+        return
+    end
     local here = inLake()
     local sunset = here and dusk
     lighting.ClockTime = if here then (if sunset then 17.45 else 8) else morning.ClockTime
@@ -251,6 +314,17 @@ end
 
 local function selectView(code)
     if player:GetAttribute("BrowsingGallery") then return end
+    if routes and code==Enum.KeyCode.T then
+        preview = (preview+1)%(#hours+1)
+        if not active then
+            active = true
+            mist.Parent,grade.Enabled = lighting,true
+            for name,value in morning do lighting[name] = value end
+        end
+        skyLight()
+        refresh()
+        return
+    end
     if routes and code == Enum.KeyCode.G and not view then
         jump(routes:WaitForChild("02 High court"))
         return
@@ -407,8 +481,9 @@ refresh = function()
     tour.Position = UDim2.new(.5,-96,1,-6)
     gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
     ui:SetAttribute("AtGallery",gate.Visible)
-    sun.Visible = inLake() == true
-    sun.Text = if dusk then "T  Dawn" else "T  Dusk"
+    sun.Visible = routes ~= nil or inLake() == true
+    if routes then sun.Position = UDim2.new(.5,96,1,-78) end
+    sun.Text = if routes then labels[preview+1] elseif dusk then "T  Dawn" else "T  Dusk"
     if inLake() then
         peaks.Visible, ward.Visible, weather.Visible, walk.Visible, tour.Visible = false,false,false,false,false
         tour.Visible = not view
@@ -686,6 +761,76 @@ if routes then
             end
         end
     end
+    -- Four low banks per occupied district. Avoid placing particles at the camera.
+    local banks,region
+    local litFestival
+    local lamps = {}
+    local function gateLights(body)
+        local festival
+        local hour = lighting.ClockTime
+        if body and active and (hour>=17 or hour<7) and (body.Position-Vector3.new(0,8,47)).Magnitude<115 then
+            local gate = workspace:FindFirstChild("Assembly")
+            festival = gate and gate:FindFirstChild("Festival")
+        end
+        if litFestival==festival then return end
+        for _,light in lamps do light:Destroy() end
+        table.clear(lamps)
+        litFestival = festival
+        if not festival then return end
+        for _,part in festival:GetChildren() do
+            if part.Name:match("^Silk%d") and math.abs(part.Position.X)==13 then
+                local glow = Instance.new("PointLight")
+                glow.Color = Color3.fromRGB(255,153,67)
+                glow.Range,glow.Brightness,glow.Shadows = 21,2.6,false
+                glow.Parent = part
+                table.insert(lamps,glow)
+            end
+        end
+    end
+    local function haze(body)
+        gateLights(body)
+        local nextRegion
+        if body and active and clouds.Enabled and not atLake then
+            if activeTown then
+                nextRegion = activeTown
+            elseif math.abs(body.Position.X)<330 and math.abs(body.Position.Z)<760 then
+                nextRegion = "Gallery"
+            end
+        end
+        if nextRegion==region then
+            if banks then
+                for _,bank in banks:GetChildren() do
+                    local fog = bank.ParticleEmitter
+                    local show = (body.Position-bank.Position).Magnitude>bank.Size.X*.48
+                    if show~=fog.Enabled then
+                        fog.Enabled = show
+                        if not show then fog:Clear() end
+                    end
+                end
+            end
+            return
+        end
+        if banks then banks:Destroy() banks=nil end
+        region = nextRegion
+        if not region then return end
+        banks = Instance.new("Folder")
+        banks.Name = "ValleyAir"
+        for _,side in {-1,1} do
+            if region==river then
+                veil(banks,side*110,-4,108,58,Vector3.new(-640,0,0))
+                veil(banks,side*107,29,-193,85,Vector3.new(-640,0,0))
+            elseif region=="Gallery" then
+                veil(banks,side*56,5,22,51,Vector3.zero)
+                veil(banks,side*87,17,-144,108,Vector3.zero)
+            else
+                local home = region.floor.Position
+                veil(banks,side*82,15,-166,86,home)
+                veil(banks,side*151,19,-260,100,home)
+            end
+        end
+        banks.Parent = workspace
+    end
+    local skyElapsed = 0
     local ranks = {}
     local function clearRanks()
         for _,actor in ranks do
@@ -696,6 +841,7 @@ if routes then
     local elapsed = 0
     local heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
+        skyElapsed += dt
         if elapsed < (if activeTown or #ranks>0 then 1/20 else .25) then return end
         elapsed = 0
         local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -724,6 +870,11 @@ if routes then
             clearTown()
             if selected then enter(selected) end
         end
+        if skyElapsed>=.25 then
+            skyElapsed = 0
+            if active and preview==0 then skyLight() end
+            haze(body)
+        end
         if not selected then return end
         local now = os.clock()
         if now>untilTime then
@@ -738,7 +889,7 @@ if routes then
             end
         end
     end)
-    table.insert(services,player.CharacterRemoving:Connect(clearTown))
+    table.insert(services,player.CharacterRemoving:Connect(function() clearTown() haze(nil) end))
     script.Destroying:Connect(function()
         heartbeat:Disconnect()
         for _,connection in services do connection:Disconnect() end
@@ -746,6 +897,7 @@ if routes then
         clearActivity()
         for _,marker in markers do marker:Destroy() end
         clearRanks()
+        haze(nil)
         residents.close()
     end)
 end
