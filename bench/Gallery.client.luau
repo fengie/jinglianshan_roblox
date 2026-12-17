@@ -1,0 +1,297 @@
+-- One local turntable per visitor. Never reparent or rotate the exhibits.
+local player = game.Players.LocalPlayer
+local storage = game:GetService("ReplicatedStorage")
+local visit = storage:WaitForChild("VisitCourt")
+local prompts = game:GetService("ProximityPromptService")
+local gui = player:WaitForChild("PlayerGui")
+local views = gui:WaitForChild("WorkshopViews")
+local props = workspace:WaitForChild("Exhibits")
+local kit = workspace:WaitForChild("Kit")
+local catalogue = storage:WaitForChild("Catalogue")
+local ink = Color3.fromRGB(16,34,43)
+local jade = Color3.fromRGB(37,72,78)
+local gold = Color3.fromRGB(253,202,126)
+local paper = Color3.fromRGB(255,242,213)
+
+local screen = Instance.new("ScreenGui")
+screen.Name = "KunlunGallery"
+screen.ResetOnSpawn = false
+screen.DisplayOrder = 3
+screen.Parent = gui
+
+local function box(class, parent, color, x,y,w,h)
+    local obj = Instance.new(class)
+    obj.BackgroundColor3 = color
+    obj.BorderSizePixel = 0
+    obj.Position = UDim2.fromOffset(x,y)
+    obj.Size = UDim2.fromOffset(w,h)
+    obj.Parent = parent
+    Instance.new("UICorner",obj).CornerRadius = UDim.new(0,7)
+    return obj
+end
+local function text(parent, label, size, x,y,w,h, button)
+    local obj = box(if button then "TextButton" else "TextLabel", parent, jade, x,y,w,h)
+    obj.Text, obj.Font, obj.TextSize = label, Enum.Font.GothamMedium, size
+    obj.TextColor3, obj.TextWrapped = paper, true
+    if not button then obj.BackgroundTransparency = 1 end
+    return obj
+end
+local function accent(b, active)
+    b.BackgroundColor3 = if active then gold else jade
+    b.TextColor3 = if active then ink else paper
+end
+local function pretty(key)
+    return (key:gsub("(%l)(%u)", "%1 %2"):gsub("(%a)(%d)", "%1 %2"))
+end
+
+local open = text(screen,"Browse kit",14,0,0,186,31,true)
+open.AnchorPoint = Vector2.new(.5,1)
+open.Position = UDim2.new(.5,-48,1,-42)
+accent(open,true)
+local panel = box("Frame",screen,ink,0,0,620,360)
+panel.AnchorPoint = Vector2.new(.5,.5)
+panel.Position = UDim2.fromScale(.5,.5)
+panel.Visible = false
+panel.Active = true
+local heading = text(panel,"KUNLUN",15,12,5,133,36)
+heading.TextColor3 = gold
+local title = text(panel,"",19,153,5,352,36)
+local close = text(panel,"Back",15,514,8,95,31,true)
+local rail = box("ScrollingFrame",panel,ink,10,46,137,258)
+rail.ScrollBarThickness = 4
+rail.ScrollBarImageColor3 = gold
+rail.ScrollingDirection = Enum.ScrollingDirection.Y
+local home = text(panel,"To gate",15,10,312,132,36,true)
+local preview = box("ViewportFrame",panel,Color3.fromRGB(66,96,103),155,46,453,175)
+preview.LightDirection = Vector3.new(-.5,-1,-.7)
+preview.LightColor = Color3.fromRGB(255,235,204)
+preview.Ambient = Color3.fromRGB(171,176,188)
+local camera = Instance.new("Camera")
+camera.FieldOfView = 38
+camera.Parent = preview
+preview.CurrentCamera = camera
+local method = text(panel,"",14,156,222,452,44)
+local strip = box("ScrollingFrame",panel,ink,155,266,453,40)
+strip.ScrollBarThickness = 3
+strip.ScrollBarImageColor3 = gold
+strip.ScrollingDirection = Enum.ScrollingDirection.X
+local prev = text(panel,"Prev",15,155,312,88,36,true)
+local nextItem = text(panel,"Next",15,249,312,88,36,true)
+local turn = text(panel,"Turn 45°",15,343,312,106,36,true)
+local go = text(panel,"Visit exhibit",15,455,312,153,36,true)
+accent(go,true)
+
+-- A narrow phone keeps readable controls by stacking the preview over the browser.
+local function resize()
+    local size = screen.AbsoluteSize
+    if size.X < 1 or size.Y < 1 then return end
+    local portrait = size.X < 520 and size.Y > size.X
+    local width,height = if portrait then 360 else 620, if portrait then 510 else 360
+    panel.Size = UDim2.fromOffset(width,height)
+    panel.UIScale.Scale = math.min(1.24,(size.X-8)/width,(size.Y-8)/height)
+    local function layout(item,x,y,w,h)
+        item.Position, item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
+    end
+    heading.Visible = not portrait
+    if portrait then
+        layout(title,6,6,262,34)
+        layout(close,274,7,76,32)
+        layout(preview,10,46,340,170)
+        layout(method,10,217,340,50)
+        layout(rail,10,273,137,182)
+        layout(strip,155,273,195,182)
+        layout(home,10,462,71,38)
+        layout(prev,85,462,55,38)
+        layout(nextItem,144,462,55,38)
+        layout(turn,203,462,65,38)
+        layout(go,272,462,78,38)
+    else
+        layout(title,153,5,352,36)
+        layout(close,514,8,95,31)
+        layout(preview,155,46,453,175)
+        layout(method,156,222,452,44)
+        layout(rail,10,46,137,258)
+        layout(strip,155,266,453,40)
+        layout(home,10,312,132,36)
+        layout(prev,155,312,88,36)
+        layout(nextItem,249,312,88,36)
+        layout(turn,343,312,106,36)
+        layout(go,455,312,153,36)
+    end
+    strip.ScrollingDirection = if portrait then Enum.ScrollingDirection.Y else Enum.ScrollingDirection.X
+    local count = 0
+    for _,b in strip:GetChildren() do
+        if b:IsA("TextButton") then
+            count += 1
+            local i = b.LayoutOrder-1
+            if portrait then layout(b,0,i*37,188,33) else layout(b,i*128,0,124,34) end
+        end
+    end
+    strip.CanvasSize = if portrait then UDim2.fromOffset(0,count*37) else UDim2.fromOffset(count*128,0)
+end
+Instance.new("UIScale",panel)
+screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+
+local sections, tabs, chips = {}, {}, {}
+local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
+local neighbours = {}
+local function clearPreview()
+    if model then model:Destroy() model=nil end
+    for _,item in neighbours do item:Destroy() end
+    table.clear(neighbours)
+end
+local function frame()
+    if not model then return end
+    if #neighbours == 2 then
+        for i,piece in {neighbours[1],model,neighbours[2]} do
+            piece:PivotTo(CFrame.new(39*(i-2),0,0)*CFrame.Angles(0,angle,0))
+        end
+        local center = Vector3.new(0,4,0)
+        local ratio = preview.AbsoluteSize.Y / math.max(1,preview.AbsoluteSize.X)
+        camera.CFrame = CFrame.lookAt(center+Vector3.new(0,1,.65).Unit*math.max(99,205*ratio+18),center)
+        return
+    end
+    local cf, size = model:GetBoundingBox()
+    local center = cf.Position
+    local eye = Vector3.new(math.sin(angle),.58,math.cos(angle)).Unit
+    camera.CFrame = CFrame.lookAt(center+eye*size.Magnitude*1.42,center)
+end
+preview:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
+local function choose(group, index)
+    local row = sections[group]
+    local name = row.names[index]
+    local item = props:FindFirstChild(name) or kit:FindFirstChild(name)
+    if not item or not item:IsA("Model") or not item.PrimaryPart then
+        clearPreview()
+        method.Text = pretty(name).." unavailable. Try again when it loads."
+        return
+    end
+    local copy = item:Clone()
+    copy:PivotTo(CFrame.identity)
+    copy.Parent = preview
+    clearPreview()
+    model = copy
+    if item:FindFirstChild("Kind") and item.Kind.Value == "Patch" then
+        for _,offset in {-1,1} do
+            local source = kit:FindFirstChild(row.names[(index-1+offset)%#row.names+1])
+            if source then
+                local other = source:Clone()
+                other.Parent = preview
+                table.insert(neighbours,other)
+            end
+        end
+        if #neighbours < 2 then
+            for _,other in neighbours do other:Destroy() end
+            table.clear(neighbours)
+        end
+    end
+    if selected ~= group then angle = 0 end
+    selected, slot = group,index
+    frame()
+    title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
+    method.Text = row.method
+    for i,b in tabs do accent(b,i==group) end
+    for _,b in chips do b:Destroy() end
+    table.clear(chips)
+    for i,key in row.names do
+        local b = text(strip,pretty(key),14,0,0,124,34,true)
+        b.LayoutOrder = i
+        accent(b,i==slot)
+        b.Activated:Connect(function() choose(group,i) end)
+        chips[i] = b
+    end
+    resize()
+    strip.CanvasPosition = if strip.ScrollingDirection == Enum.ScrollingDirection.Y
+        then Vector2.new(0,math.max(0,index-3)*37) else Vector2.new(math.max(0,index-2)*128,0)
+end
+
+local total = 0
+for _,entry in catalogue:GetChildren() do
+    local fields = entry.Value:split("|")
+    local order = tonumber(table.remove(fields,1))
+    local note = table.remove(fields,1)
+    sections[order] = {name=entry.Name,method=note,names=fields}
+    total += #fields
+end
+for i,row in sections do
+    local b = text(rail,row.name.."  ·  "..#row.names,14,0,(i-1)*37,130,33,true)
+    b.Activated:Connect(function() choose(i,1) end)
+    tabs[i] = b
+end
+rail.CanvasSize = UDim2.fromOffset(0,#sections*37)
+open.Text = "Browse "..total.." pieces"
+local function available()
+    open.Visible = not panel.Visible and views:GetAttribute("AtGallery") == true
+end
+local function leave()
+    if not panel.Visible then return end
+    panel.Visible = false
+    views.Enabled = true
+    prompts.Enabled = savedPrompts
+    player:SetAttribute("BrowsingGallery",nil)
+    clearPreview()
+    available()
+end
+views:GetAttributeChangedSignal("AtGallery"):Connect(available)
+player.CharacterRemoving:Connect(leave)
+open.Activated:Connect(function()
+    if not open.Visible then return end
+    savedPrompts = prompts.Enabled
+    prompts.Enabled = false
+    player:SetAttribute("BrowsingGallery",true)
+    views.Enabled = false
+    panel.Visible = true
+    available()
+    choose(selected,slot)
+end)
+prev.Activated:Connect(function() choose(selected,(slot-2)%#sections[selected].names+1) end)
+nextItem.Activated:Connect(function() choose(selected,slot%#sections[selected].names+1) end)
+turn.Activated:Connect(function() angle += math.pi/4 frame() end)
+close.Activated:Connect(leave)
+home.Activated:Connect(function() leave() visit:FireServer("Home") end)
+go.Activated:Connect(function()
+    if not model then return end
+    local key = sections[selected].names[slot]
+    leave()
+    visit:FireServer(key)
+end)
+available()
+
+-- Build the entrance from catalogue copies. Keep a wide central passage and no new colliders.
+local function sign(anchor, label, height, range)
+    local tag = Instance.new("BillboardGui")
+    tag.Size = UDim2.fromOffset(158,28)
+    tag.StudsOffsetWorldSpace = Vector3.new(0,height,0)
+    tag.MaxDistance = range
+    tag.LightInfluence = 0
+    tag.Parent = anchor
+    local name = text(tag,label,13,0,0,158,28)
+    name.BackgroundTransparency = .08
+    name.BackgroundColor3 = ink
+    name.TextColor3 = gold
+end
+for _,case in {
+    {"TeaCounter",-13,76,"MARKET   /   Props"},
+    {"StonePagoda",13,76,"SHRINE   /   Forms"},
+    {"Maple",-20,67},
+    {"Pine",20,67},
+    {"BannerPole",-8,63,"BAYS   /   32 × 16"},
+    {"BannerPole",8,63,"PATCHES   /   Seeded"},
+} do
+    local item = props:WaitForChild(case[1]):Clone()
+    item:PivotTo(CFrame.new(case[2],0,case[3]))
+    for _,part in item:GetDescendants() do
+        if part:IsA("BasePart") then
+            part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
+        end
+    end
+    item.Parent = workspace
+    if case[4] then sign(item.PrimaryPart,case[4],item:GetExtentsSize().Y+1.5,54) end
+end
+for _,rack in {props,kit} do
+    for _,item in rack:GetChildren() do
+        if item:IsA("Model") and item.PrimaryPart then
+            sign(item.PrimaryPart,pretty(item.Name),item:GetExtentsSize().Y+1,if rack==props then 22 else 38)
+        end
+    end
+end

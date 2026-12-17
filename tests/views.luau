@@ -5,6 +5,9 @@ end
 local function object()
     return {
         WaitForChild=function(self,key) return assert(self[key],key) end,
+        FindFirstChild=function(self,key) return self[key] end,
+        GetAttribute=function(self,key) return self[key] end,
+        SetAttribute=function(self,key,value) self[key]=value end,
         Activated=signal(),
     }
 end

@@ -1,7 +1,8 @@
--- A disposable fit test, never installed in the main game.
+-- Shared assembly court. The main gallery also keeps its source racks on display.
 local snap = require(game.ServerStorage.Snap)
 local kit = workspace.Kit
-kit.Parent = game.ServerStorage -- Keep the sightline through the gate clear during Play.
+local exhibits = workspace:FindFirstChild("Exhibits")
+if not exhibits then kit.Parent = game.ServerStorage end
 local cases = {
     {"Portal","Lattice","Hip","Tea0"},
     {"Gallery","Balcony","Ridge","Orchard1"},
@@ -69,7 +70,7 @@ water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.W
 -- Workshop arrivals. Use floor distance so a player on another's head counts as occupied.
 local players = game:GetService("Players")
 local start = CFrame.new(0,4,96)
-local function land(player, avatar, center)
+local function land(player, avatar, center, aisle)
     local occupied = {}
     for _, other in players:GetPlayers() do
         local c = other ~= player and other.Character
@@ -77,7 +78,7 @@ local function land(player, avatar, center)
         if root then table.insert(occupied,root.Position) end
     end
     local best, clearance = center, -1
-    for _, z in {0,6,-6} do
+    for _, z in if aisle then {0,4} else {0,6,-6} do
         for _, x in {-3,3,-9,9} do
             local target = center * CFrame.new(x,0,z)
             local nearest = math.huge
@@ -126,7 +127,16 @@ players.PlayerRemoving:Connect(function(player)
 end)
 visit.OnServerEvent:Connect(function(player, destination)
     if not bindings[player] then return end
-    if destination ~= nil and destination ~= "Lake" then return end
+    local target
+    if destination ~= nil and destination ~= "Lake" then
+        if not exhibits or type(destination) ~= "string" or #destination > 48 then return end
+        if destination ~= "Home" then
+            local item = exhibits:FindFirstChild(destination) or kit:FindFirstChild(destination)
+            if not item or not item:IsA("Model") or not item.PrimaryPart then return end
+            local pos = item.PrimaryPart.Position
+            target = CFrame.new(pos.X,4,pos.Z + (if item.Parent == kit then 21 else 10))
+        end
+    end
     local avatar = player.Character
     local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
     local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
@@ -136,7 +146,7 @@ visit.OnServerEvent:Connect(function(player, destination)
     moved[player] = now
     local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
     local visiting = destination == nil and not avatar:GetAttribute("InCourt")
-    land(player,avatar,if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start)
+    land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
 end)

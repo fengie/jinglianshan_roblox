@@ -172,9 +172,7 @@ def catalogue(seed):
     return models
 
 
-def build(rojo, seed):
-    out = Path("dist")
-    out.mkdir(exist_ok=True)
+def workshop(seed):
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
     w["MirrorLake"] = lake(seed)
@@ -202,6 +200,13 @@ def build(rojo, seed):
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
+    return tree
+
+
+def build(rojo, seed):
+    out = Path("dist")
+    out.mkdir(exist_ok=True)
+    tree = workshop(seed)
     add_origin(tree, "KunlunKit")
     project = out/"kunlun.project.json"
     project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
