@@ -351,8 +351,8 @@ def check(folder):
     assert len(models)==29 and models.keys()==catalogue(7319).keys()
     scripts = {name(i):i.findtext("Properties/*[@name='Source']")
                for i in doc.iter("Item") if i.get("class") in ("Script","ModuleScript","LocalScript")}
-    assert set(scripts)=={"Fit","Snap","Residents","LightCheck"}
-    for key,path in (("Fit","Fit.server.luau"),("Snap","Snap.luau"),("Residents","Residents.luau"),("LightCheck","LightCheck.client.luau")):
+    assert set(scripts)=={"Fit","Snap","Residents","Schedule","LightCheck"}
+    for key,path in (("Fit","Fit.server.luau"),("Snap","Snap.luau"),("Residents","Residents.luau"),("Schedule","Schedule.luau"),("LightCheck","LightCheck.client.luau")):
         assert scripts[key].strip()==(Path(__file__).resolve().parents[1]/"bench"/path).read_text(encoding="utf8").strip()
     with ZipFile(folder/files[1]) as archive:
         assert sorted(archive.namelist())==sorted(k+".rbxmx" for k in models)

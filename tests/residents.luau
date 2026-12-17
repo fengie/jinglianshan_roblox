@@ -1,40 +1,77 @@
--- Exercise the real route sampler with the small Vector3 subset it uses.
 local mt = {}
-local function point(x,z)
-    return setmetatable({x=x,z=z},mt)
-end
-mt.__sub = function(a,b) return point(a.x-b.x,a.z-b.z) end
-mt.__mul = function(a,b) return point(a.x*b,a.z*b) end
+local function point(x,y,z) return setmetatable({X=x,Y=y,Z=z},mt) end
+local Vector3 = {new=point}
+mt.__sub = function(a,b) return point(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+mt.__add = function(a,b) return point(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+mt.__mul = function(a,b) return point(a.X*b,a.Y*b,a.Z*b) end
 mt.__index = function(v,key)
-    if key=="Magnitude" then return math.sqrt(v.x*v.x+v.z*v.z) end
-    if key=="Unit" then return v*(1/v.Magnitude) end
-    assert(key=="Lerp")
-    return function(a,b,t)
-        return point(a.x+t*(b.x-a.x),a.z+t*(b.z-a.z))
-    end
+    if key=="Magnitude" then return math.sqrt(v.X*v.X+v.Z*v.Z) end
+    assert(key=="Unit")
+    return v*(1/v.Magnitude)
 end
-
+local Schedule = (function()
 -- SAMPLER
-
-for seed=1,32 do
-    local actor = {seed=seed,points={point(0,32),point(0,55),point(13,55)}}
-    local last
-    local poses = {}
-    local entered,exited = false,false
-    for tick=1,1800 do
-        local clock = 1800000000+tick/20
-        local p,heading,pose = sample(actor,clock)
-        local again = sample(actor,clock)
-        assert(p.x==again.x and p.z==again.z)
-        assert(math.abs(heading.Magnitude-1)<.001)
-        assert(p.x>=-1e-6 and p.x<=13+1e-6 and p.z>=32-1e-6 and p.z<=55+1e-6)
-        assert(p.x==0 or p.z==55, "cut through a door jamb")
-        if last then assert((last-p).Magnitude<.601,"jump in route") end
-        if p.z==32 then entered=true end
-        if math.abs(p.x-13)<1e-6 then exited=true end
-        poses[pose] = true
-        last = p
-    end
-    assert(entered and exited and poses[0] and poses[1] and poses[2] and poses[3])
+end)()
+local box = Schedule.box
+local zones = {box(point(0,0,35),4,8),box(point(-7,0,56),6,2),box(point(10,0,56),6,2)}
+local function make(role,seed)
+    return Schedule.new(role,seed,10,zones,56,2)
 end
-print("32 routes replayed with continuous door turns, variable rests and three gestures")
+local total,odd,dayTeach,nightTeach = 0,0,0,0
+for _,role in {"Keeper","Guard","Disciple","Master","Elder"} do
+    for seed=1,12 do
+        local actor = make(role,seed)
+        local prev,oldK,oldEnd
+        local seen = {}
+        for tick=0,10800 do
+            local t = 1800000360+tick*.1
+            local pos,heading,pack = Schedule.sample(actor,t)
+            assert(math.abs(heading.Magnitude-1)<.001)
+            assert(pos.Z>=55 or math.abs(pos.X)<=2)
+            if prev then assert((pos-prev).Magnitude<=1.401) end
+            prev = pos
+            if actor.k==oldK then
+                assert(rawequal(oldEnd,actor.to))
+            else
+                local replay,_,again = Schedule.sample(make(role,seed),t)
+                assert((pos-replay).Magnitude<.001 and pack==again)
+                seen[actor.to.X]=true
+                oldK,oldEnd = actor.k,actor.to
+                if role=="Master" then
+                    total+=1
+                    if pack.pose=="Balance" then odd+=1 end
+                    if pack.name=="Demonstrate a stance" then
+                        local h = (actor.k*10-actor.offset)%1080
+                        if h>=270 and h<810 then dayTeach+=1 else nightTeach+=1 end
+                    end
+                end
+            end
+        end
+        local count=0
+        for _ in seen do count+=1 end
+        assert(count>90)
+    end
+end
+print("master legs, playful, day lessons, night lessons",total,odd,dayTeach,nightTeach)
+assert(odd>5 and odd<total*.06 and dayTeach>200 and nightTeach==0)
+local actor = make("Master",281)
+local now = 110-actor.offset-.01
+local before = Schedule.sample(actor,now)
+assert(Schedule.interrupt(actor,"Greet",now))
+assert(actor.k==nil)
+local p,_,pack = Schedule.sample(actor,now+.2)
+assert((p-before).Magnitude<.001 and pack.pose=="Bow")
+assert(Schedule.interrupt(actor,"Hit",now+.2))
+assert(not Schedule.interrupt(actor,"Greet",now+.3))
+assert(not Schedule.interrupt(actor,"Hit",now+.4))
+local q,_,brace = Schedule.sample(actor,now+1.78)
+assert((q-before).Magnitude<.001 and brace.pose=="Brace")
+for tick=18,120 do
+    local pos = Schedule.sample(actor,now+tick*.1)
+    assert((pos-q).Magnitude<1.76)
+    q = pos
+end
+assert((q-Schedule.sample(make("Master",281),now+12)).Magnitude<.001)
+local fixed = box(point(0,0,0),0,0)
+local still = Schedule.new("Guard",1,4,{fixed,fixed,fixed})
+assert(Schedule.sample(still,50).Magnitude==0)

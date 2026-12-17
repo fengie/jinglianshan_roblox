@@ -1,3 +1,4 @@
+local Schedule = require(script.Parent:WaitForChild("Schedule"))
 -- Cosmetic residents. One cached Roblox rig, one clock, no server simulation.
 local residents = {}
 local prototype
@@ -66,9 +67,17 @@ function residents.character(seed)
     return rig
 end
 
-function residents.route(list,folder,seed,a,b,c)
+function residents.add(list,folder,role,seed,seconds,zones,gateZ,gateWidth)
     warm()
-    table.insert(list,{folder=folder,seed=seed,points={a,b,c},nextUpdate=0})
+    local actor = Schedule.new(role,seed,seconds,zones,gateZ,gateWidth)
+    actor.folder,actor.nextUpdate = folder,0
+    table.insert(list,actor)
+end
+residents.box = Schedule.box
+
+local function respond(actor,kind,face)
+    local now = workspace:GetServerTimeNow()
+    Schedule.interrupt(actor,kind,now,face)
 end
 
 local function create(actor)
@@ -80,6 +89,34 @@ local function create(actor)
         table.insert(actor.joints,{joint,CFrame.new(joint.C0.Position),joint.C0.Rotation})
     end
     actor.root = rig.HumanoidRootPart
+    rig:SetAttribute("Role",actor.role)
+    rig:SetAttribute("ResidentId",actor.seed)
+    if actor.role=="Master" then
+        torso.Color = Color3.fromHex("f3e6cd")
+        rig.Sash.Color = Color3.fromHex("cf992e")
+    end
+    if actor.folder.Name~="Assembly" then
+        local prompt = Instance.new("ProximityPrompt")
+        prompt.Name = "ResidentGreeting"
+        prompt.ActionText = "Greet"
+        prompt.KeyboardKeyCode = Enum.KeyCode.R
+        prompt.MaxActivationDistance = 10
+        prompt.Parent = actor.root
+        actor.prompt = prompt
+        -- Connections belong to the rig and disconnect with its district.
+        prompt.Triggered:Connect(function(player)
+            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if not root then return end
+            local flat = (root.Position-actor.root.Position)*Vector3.new(1,0,1)
+            respond(actor,"Greet",if flat.Magnitude>.01 then flat.Unit else nil)
+        end)
+        local health = rig.Humanoid.Health
+        rig.Humanoid.HealthChanged:Connect(function(value)
+            if value<health and value>0 then respond(actor,"Hit") end
+            if value<=0 then actor.dead=true prompt.Enabled=false end
+            health = value
+        end)
+    end
     rig.Parent = actor.folder
     -- R6 can restore torso collision on insertion even with its state machine off.
     for _,part in rig:GetChildren() do
@@ -89,45 +126,21 @@ local function create(actor)
     end
 end
 
--- Travel out and back via the door. Vary the wait, destination and gesture.
-local function sample(actor,clock)
-    local seed = actor.seed
-    local speed = 7+seed%6
-    local a,b,c = unpack(actor.points)
-    local first,last = (b-a).Magnitude/speed,(c-b).Magnitude/speed
-    local rest = 3+seed%5
-    local period = 2*(first+last)+rest+5
-    local t = clock+seed*7.33
-    local cycle = math.floor(t/period)
-    t %= period
-    local fraction = if (cycle+seed)%3==0 then .63 else 1
-    local length = first+last*fraction
-    local back = t>=length+rest
-    if back then t -= length+rest end
-    local d = if back then math.max(0,length-t) else math.min(t,length)
-    local from,to = a,b
-    if d>first then
-        from,to = b,c
-        d = (d-first)/last
-    else
-        d /= first
-    end
-    local walking = t<length
-    local heading = (to-from).Unit*(if back then -1 else 1)
-    local pose = if walking then 0 else 1+(cycle+seed)%3
-    return from:Lerp(to,d),heading,pose
-end
-
 function residents.step(list,viewer,clock)
     if not prototype then return end
     for _,actor in list do
-        if clock<actor.nextUpdate then continue end
+        if actor.dead or clock<actor.nextUpdate then continue end
         if not actor.root then create(actor) end
-        local point,heading,pose = sample(actor,clock)
+        local point,heading,pack,walking = Schedule.sample(actor,clock)
+        if actor.action~=pack then
+            actor.action = pack
+            if actor.prompt then actor.prompt.ObjectText = actor.role.." / "..pack.name end
+        end
+        local pose = if walking then "Walk" else pack.pose
         local near = (viewer-point).Magnitude<160
         actor.nextUpdate = clock+(if near then .045 else .21)
         local t = clock+actor.seed
-        local stride = if pose==0 then math.sin(t*9)*.54 else 0
+        local stride = if walking then math.sin(t*9)*.54 else 0
         local pos = point+Vector3.new(0,3+math.abs(stride)*.2,0)
         local facing = CFrame.lookAt(pos,pos+heading)
         if actor.last then facing = CFrame.new(pos)*actor.last:Lerp(facing.Rotation,if near then .36 else .8) end
@@ -135,12 +148,25 @@ function residents.step(list,viewer,clock)
         actor.root.CFrame = facing
         if near or actor.posed then
             actor.posed = near
-            local wave = if near and pose==1 then 2+.44*math.sin(t*4) else 0
-            local bow = if near and pose==2 then -.32+.24*math.sin(t*3) else 0
-            local look = if near and pose==3 then .65*math.sin(t*2) else 0
-            if not near then stride=0 end
+            local wave = if near and pose=="Wave" then 2+.44*math.sin(t*4) else 0
+            local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
+            local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
+            local arms,leg = 0,0
+            if not near then stride=0
+            elseif pose=="Form" then
+                arms,wave = .8+.6*math.sin(t*3),.75*math.cos(t*3)
+            elseif pose=="Brace" then
+                arms,bow = 1.65,-.4
+            elseif pose=="Balance" then
+                arms,leg = 1.2,.85+.12*math.sin(t*3)
+            elseif pose=="Offer" then
+                arms = 1.05+.25*math.sin(t*2)
+            elseif pose=="Still" then
+                bow = -.2
+            end
             for i,j in actor.joints do
-                local pitch = if i==1 then stride+wave elseif i==2 or i==3 then -stride elseif i==4 then stride else bow
+                local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
+                    elseif i==3 then leg-stride elseif i==4 then stride else bow
                 j[1].C0 = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
             end
         end

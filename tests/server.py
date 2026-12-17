@@ -73,8 +73,7 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_text(simulation, encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
     light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
-    people = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
-    sampler = people[people.index("local function sample("):people.index("function residents.step(")]
+    sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
     people_test = Path(directory) / "residents.luau"
     people_test.write_text((here/"residents.luau").read_text(encoding="utf8").replace("-- SAMPLER",sampler),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(people_test)],check=True)
