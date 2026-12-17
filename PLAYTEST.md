@@ -65,6 +65,14 @@ any window was excluded. Switching away during Y invalidates the whole
 comparison even if the avatar returns normally. Stop Play and start fresh.
 These events do not measure visibility, hardware tier or the cause of a stall.
 
+If a name floats above an empty lane, first [compare against a plain spawn](https://github.com/fengie/jinglianshan_roblox/issues/2#issuecomment-7790439734).
+In local Studio Play press **J** for [body part boxes](https://create.roblox.com/docs/reference/engine/classes/SelectionBox)
+on your current character (jade) and one other (amber). Walk through the gate
+and check separation. Press J to clear. Refresh after a respawn. A roster
+change clears the boxes. They show part extents, not collision shapes or
+loaded appearances. Ignore all timings from this diagnostic session. Restart
+Play with visible moving avatars before a graphics comparison or soak.
+
 A join or departure prints `Kit server excluded` for that window, even if
 a replacement restores the count. Keep that marker. Restart an interrupted
 comparison after warmup. During the hour test, schedule churn outside the

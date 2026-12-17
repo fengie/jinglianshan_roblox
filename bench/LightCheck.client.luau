@@ -446,6 +446,28 @@ if run:IsStudio() then
     local focused = nil
     local entireWindow = false
     local losses = 0
+    -- One local snapshot. The engine follows the real parts without polling.
+    local boxes, usedBoxes = {}, false
+    local function clearBoxes()
+        for _,box in boxes do box:Destroy() end
+        table.clear(boxes)
+    end
+    local function showParts(avatar, tint)
+        if not avatar then return end
+        local count = 0
+        for _,part in avatar:GetChildren() do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                local box = Instance.new("SelectionBox")
+                box.Adornee = part
+                box.Color3, box.SurfaceColor3 = tint,tint
+                box.LineThickness, box.SurfaceTransparency = .025,.35
+                box.Parent = part
+                table.insert(boxes,box)
+                count += 1
+                if count == 15 then break end
+            end
+        end
+    end
     input.WindowFocused:Connect(function() focused = true end)
     input.WindowFocusReleased:Connect(function()
         focused = false
@@ -471,7 +493,11 @@ if run:IsStudio() then
         peak = math.max(peak,dt)
         if dt > .05 then slow += 1 end
         if elapsed < 30 then return end
-        if entireWindow then
+        if #boxes > 0 then
+            print("Kit client excluded. Press J to clear body boxes.")
+        elseif usedBoxes then
+            print("Kit client excluded. Body boxes changed during window.")
+        elseif entireWindow then
             print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
                 elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
                 stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
@@ -479,6 +505,7 @@ if run:IsStudio() then
             print("Kit client excluded. Focus the viewport for a full window.")
         end
         entireWindow = focused == true
+        usedBoxes = #boxes > 0
         for i=1,#bins do bins[i]=0 end
         elapsed, frames, slow, peak = 0, 0, 0, 0
     end)
@@ -487,7 +514,11 @@ if run:IsStudio() then
     local testing = false
     local players = game:GetService("Players")
     local changes = 0
-    local function changed() changes += 1 end
+    local function changed()
+        changes += 1
+        clearBoxes()
+    end
+    player.CharacterRemoving:Connect(clearBoxes)
     players.PlayerAdded:Connect(changed)
     players.PlayerRemoving:Connect(changed)
     local function exercise(avatar, idle, label)
@@ -531,8 +562,21 @@ if run:IsStudio() then
     end
     input.InputBegan:Connect(function(key,handled)
         if focused == nil then focused = true end
+        if not focused or handled or testing then return end
+        if key.KeyCode == Enum.KeyCode.J then
+            usedBoxes = true
+            if #boxes > 0 then clearBoxes() return end
+            showParts(player.Character,Color3.fromRGB(70,226,196))
+            for _,peer in players:GetPlayers() do
+                if peer ~= player and peer.Character then
+                    showParts(peer.Character,Color3.fromRGB(255,179,63))
+                    break
+                end
+            end
+            return
+        end
         local idle = key.KeyCode == Enum.KeyCode.U
-        if not focused or handled or (not idle and key.KeyCode ~= Enum.KeyCode.Y) or testing or not player.Character then return end
+        if #boxes > 0 or (not idle and key.KeyCode ~= Enum.KeyCode.Y) or not player.Character then return end
         local label = if idle then "Lake idle" else "Lake recovery"
         testing = true
         local before = losses
