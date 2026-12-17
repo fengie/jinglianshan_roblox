@@ -6,9 +6,9 @@ Press **J** or tap **Travel** to jump between 16 landings. **G** takes you strai
 
 ## Peak towns
 
-G lands in the high town. Face the mountain seal and follow the red carpet north to the relay desk. Use E or tap to travel to the next peak. For a timed crossing, start at the west desk, turn south through the open court and finish at the east desk. This is a local movement benchmark without rewards. Travel and respawn reset the scene. The southern lodges are exterior studies. Only the three service halls in each town are open for business.
+G lands in the high town. Face the mountain seal and follow the red carpet north to the relay desk. Use E or tap to travel to the next peak. For a timed crossing, start at the west desk, turn south through the open court and finish at the east desk. This is a local movement benchmark without rewards. Travel and respawn reset the scene. Walk into any southern lodge. Touch the wooden seat to rest. Jump and step away before travelling. In River town, follow either bank into the shops. Use E or tap at the counter to lift and lower its shutter. Inside the river palace and all five lake halls, look for a relay on the carpet.
 
-Each town has a different trade, grove palette and stonework. The 16 moving disciples per occupied town are ambient actors with a shared clock. Only the nearby client renders their paths and stall details. They have no combat, economy or persistence. The isolated bench retains its miniature study.
+Each town has a different trade, grove palette and stonework. The active area has up to 16 disciples on a peak, 12 residents by the canal or six at Mirror Lake. Each client animates real R6 characters from a common clock. Their outfits are temporary. Replace Residents.character with the eventual character creator while retaining the route and lifetime controls. They have no combat, economy or persistence. The isolated bench retains its miniature study.
 
 | Collection | What to try |
 | --- | --- |

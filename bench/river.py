@@ -108,10 +108,14 @@ def palace(walkable=False):
             block(p,"Bracket",x,y,-116,w,1.4,w,c)
         if i%2:
             lantern(p,x,37,-111)
-    block(p,"Lintel",0,44,-147,180,5,69,BLUE)
+    block(p,"Lintel",0,44,-147,180,5,69,BLUE,solid=walkable)
     block(p,"GoldBand",0,45,-112,182,.55,1,GOLD)
     roof(p,0,47,-147,186,80,16,OCHRE,GOLD)
-    block(p,"Clerestory",0,62,-147,142,12,47,BLUE,shadow=True)
+    if walkable:
+        for x in range(-63,64,21):
+            block(p,"RoofTruss",x,60,-147,3,18,44,BLUE,shadow=True,material="Wood")
+    else:
+        block(p,"Clerestory",0,62,-147,142,12,47,BLUE,shadow=True)
     for i in range(-7,8):
         block(p,"UpperBay",9*i,64,-123,7,4,1,RED)
         block(p,"Inlay",9*i,64,-122,2,2,1,GOLD,roll=.785)
@@ -157,13 +161,32 @@ def peak_plan(region, slot, revision=0):
     return x,base+relief+crag.pick("rise",range(20)),crag.pick("span",range(88,121)),crag
 
 
-def frontage(side,region,bank,revisions):
+def shop(p,x,h,plaster,paper):
+    # Both banks stand directly on the existing quay or paving. The central
+    # aisle runs all the way from the canal edge to the back of the shop.
+    block(p,"Back",x,h/2,21,37,h,2,plaster,solid=True,shadow=True,material="Brick")
+    block(p,"Ceiling",x,h,35,37,1,30,DARK,solid=True,shadow=True,material="WoodPlanks")
+    for sign in (-1,1):
+        block(p,"Gable",x+sign*17.5,h/2,36,2,h,28,plaster,solid=True,shadow=True,material="Brick")
+        block(p,"Jamb",x+sign*13,6,49,8,12,2,RED,solid=True,material="Wood")
+    block(p,"Valance",x,13,51,38,1.5,9,INK,pitch=.25,material="Slate")
+    block(p,"Bench",x-12,1.1,34,5,2.2,16,DARK,solid=True,material="WoodPlanks")
+    block(p,"Counter",x+8,1.75,32,12,3.5,4,DARK,solid=True,material="Wood")
+    hatch = block(p,"ServingHatch",x+8,7.5,32,12,8,.6,paper,material="WoodPlanks")
+    hatch["Service"] = node("ProximityPrompt",ActionText="Raise shutter",ObjectText="Canal shop",
+                            MaxActivationDistance=15,RequiresLineOfSight=False)
+
+
+def frontage(side,region,bank,revisions,walkable=False):
     p = node("Folder")
     for i in range(3):
         x = side*(67+39*i)
         h,plaster,tile,paper,rise,bays = house_plan(region,bank,i,revisions.get((bank,i),0))
-        block(p,"Plaster",x,h/2,35,37,h,30,plaster,solid=True,shadow=True)
-        for y in (7,21):
+        if walkable:
+            shop(p,x,h,plaster,paper)
+        else:
+            block(p,"Plaster",x,h/2,35,37,h,30,plaster,solid=True,shadow=True)
+        for y in ((21,) if walkable else (7,21)):
             block(p,"Shop",x,y,50,36,12,1,DARK)
             for bay in range(bays):
                 j = (bay+.5)*34/bays-17
@@ -195,10 +218,10 @@ def study(seed,revisions=None,walkable=False):
         lantern(floor,x,8,164)
     scene["Hall"] = palace(walkable)
     scene["StoneBridge"] = bridge()
-    scene["EastBank"] = frontage(1,region,"east",revisions)
-    scene["WestBank"] = frontage(-1,region,"west",revisions)
+    scene["EastBank"] = frontage(1,region,"east",revisions,walkable)
+    scene["WestBank"] = frontage(-1,region,"west",revisions,walkable)
     for side in (-1,1):
-        near = frontage(side,region,"near-east" if side>0 else "near-west",revisions)
+        near = frontage(side,region,"near-east" if side>0 else "near-west",revisions,walkable)
         for obj in near.values():
             if isinstance(obj,dict) and obj.get("$className")=="Part":
                 frame = obj["$properties"]["CFrame"]

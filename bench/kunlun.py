@@ -194,7 +194,7 @@ def workshop(seed, walkable=False):
     tree = {"$className":"DataModel","Workspace":w,
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
-                "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
+                "$className":"StarterPlayerScripts","Residents":{"$path":"../bench/Residents.luau"},"LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
             "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed,walkable),
                                  "VisitCourt":node("RemoteEvent")},
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),

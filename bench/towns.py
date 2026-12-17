@@ -110,9 +110,12 @@ def town(scene, name, scope):
         for j in range(3):
             a = s*(187+j*93)
             h = scope.child("row",s).pick("storeys",(16,24,29))
-            block("Lodge",(a,h/2,318),(68,h,49),"efe0c7","Brick",True)
-            block("Shutters",(a,h*.55,292),(55,h*.51,3),"77362c","WoodPlanks")
+            block("LodgeBack",(a,h/2,341),(68,h,2),"efe0c7","Brick",True)
+            rest = block("Rest",(a+18,1,314),(5,2,4),"77362c","WoodPlanks",True)
+            rest["$className"] = "Seat"
+            rest["$properties"]["CanTouch"] = True
             for k in (-1,1):
+                block("LodgeWall",(a+k*33,h/2,317),(2,h,46),"efe0c7","Brick",True)
                 block("Roof",(a+k*19,h+6,318),(44,4,66),tile,"Slate",False,-k*.35)
             block("Lintel",(a,h-1,286),(79,3,6),GOLD,"Metal")
 
@@ -138,12 +141,8 @@ def grounds(seed):
         if key.startswith("Span"):
             piece["$properties"]["Material"] = "Marble" if piece["$properties"]["Size"][2]>1 else "Metal"
     ring = scene["Formation"] = node("Folder")
-    ranks = scene["Assembly"] = node("Folder")
+    scene["Assembly"] = node("Folder")
     for i in range(24):
         a = pi*i/12
         stroke(ring,"Halo",100*cos(a),298+100*sin(a),-4374,26.6,2,2,GOLD,a+pi/2,True)
-    for s in (-1,1):
-        for i in range(6):
-            stroke(ranks,"Robe",s*(46+i*6),178,-181,3,5,2,"29364c")["$properties"]["Material"]="Fabric"
-            stroke(ranks,"Head",s*(46+i*6),181,-181,1.6,1.6,1.6,"573525")["$properties"]["Material"]="Wood"
     return scene
