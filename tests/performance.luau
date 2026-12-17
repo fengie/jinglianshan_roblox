@@ -11,6 +11,13 @@ local game={GetService=function(_,name) return services[name] end}
 local count,report=0,nil
 local input = {InputBegan=signal(),WindowFocused=signal(),WindowFocusReleased=signal()}
 local Enum = {KeyCode={K="K",Y="Y",U="U",J="J"}}
+Enum.AssetFetchStatus = {Success="ok",Failure="failed"}
+local reads,mode = 0,"ok"
+services.ContentProvider = {GetAssetFetchStatus=function(_,id)
+    reads+=1
+    if mode=="error" then error("private") end
+    return if id=="private" then mode else "ok"
+end}
 local live=0
 local Color3={fromRGB=function(r) return r end}
 local Instance={new=function(kind)
@@ -69,6 +76,7 @@ local task = {wait=function(seconds)
 end}
 local function start()
     local print=function(line)
+        assert(not line:find("private"))
         report=line count+=1
         if line:find("^Lake .* cycle=") then table.insert(samples,elapsed) end
     end
@@ -130,6 +138,38 @@ if run.PreRender.fire then
     window(false)
     count=0
     print("Body box limits, teardown and clean sample recovery passed")
+    local original=player.Character
+    local list=parts()
+    for i=3,#list do
+        list[i].IsA=function() return true end
+        list[i].MeshId=if i==3 then "private" else "other"
+    end
+    player.Character={GetChildren=function() return list end}
+    for _,state in {"failed","pending","error"} do
+        mode=state
+        local before=reads
+        window(true)
+        assert(reads==before+15)
+        local expected=if mode=="failed" then "failed=1 unknown=0" elseif mode=="error" then "failed=0 unknown=15" else "failed=0 unknown=1"
+        assert(report:find("Body meshes parts=15 meshes=15 "..expected,1,true),report)
+        mode="ok"
+        window(true)
+        assert(report:find("Body meshes recovering",1,true))
+        window(false)
+    end
+    toggle()
+    assert(live==30 and report:find("Body snapshot peer",1,true))
+    player.CharacterRemoving.fire()
+    player.Character=nil
+    window(true)
+    assert(live==0)
+    window(true)
+    assert(report:find("no character",1,true))
+    player.Character=original
+    window(true)
+    window(false)
+    count=0
+    print("Mesh failures, unknown status, replacement and clean boundaries passed")
 end
 if run.Heartbeat.fire then
     local roster=services.Players
