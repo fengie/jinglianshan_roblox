@@ -151,6 +151,11 @@ Press **H Court** and follow both incoming bridges up to the ranks.
 Repeat in landscape. The package checks projected landmarks at 3:4.
 Check cloud cover and interface overlap in Studio. Look for the
 highest roof tip and two blocks of disciples framing a clear approach.
+Follow the gold rails from the lower terraces. Each main ascent opens
+from 24 units between rails into a 32-unit aisle. The side bridges keep
+9 units. Check that both corners meet stone through the mist and that
+the broad paths still lead the eye to the upper hall at sunset.
+These widths describe the study before display scaling.
 Use **B** to hide and restore the ranks without moving the camera.
 Compare the same lighting and graphics setting. Ask another viewer what
 looks large and where they would walk before explaining the scene.
