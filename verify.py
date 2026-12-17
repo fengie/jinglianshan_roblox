@@ -59,6 +59,9 @@ def check(doc):
     scene = doc.find("Item[@class='Workspace']")
     storage = doc.find("Item[@class='ReplicatedStorage']")
     check_travel(scene,storage)
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
+    import standards
+    standards.check(doc)
     scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"

@@ -8,3 +8,11 @@
 6. In Server & Clients leave one player browsing while a second changes the assembly. Check the preview stays independent. Swap roles, fall off the floor and check respawn. Record the release, device, player count, failures, frame time and retained memory on repeat visits.
 
 For isolated tests use [CheckBench](bench/README.md) and [KunlunKit](bench/CONSTRUCTION.md). Verify the release against SHA256SUMS.txt. Keep a copy of the current shared edit and compare it before any replacement. Test the previous verified build locally if recovery is needed. Preserve unrelated places and edits. Verify Team Create and a non-editor member joining separately.
+
+## Movement, surfaces and service standard
+
+Use the player as the ruler. The provisional 36-stud sensing radius and 48-stud movement burst are layout probes, not character abilities. Reserve six bursts plus 16 studs at each end across both court axes. Keep 36 studs overhead clear. Reserve 72 studs between bridge rails. Place activity beyond the fight square. At 64 studs per second check turn room, bridge transitions and return at the edges. Repeat at ordinary walking speed. Only change speed in a throwaway Studio Play session.
+
+Run verify.py against the actual gallery. tests/standards.py checks the 100 models by category, including their material, anchor, contact, budget and functional parts. Check each new piece by eye at hand, approach and skyline distances. Use textured materials on working surfaces, emissive trim sparingly, and a stable contact surface independent of decoration. Reject visible gaps, unreadable labels, missing prompts or blocked routes even when the build passes. Inspect gate, lamp and model interaction in Play.
+
+For all five towns use the relay and timed desks. Try finishing before starting. Repeat after a fall. Validate 16 walkers, changing positions and a single PeakLife folder per occupant. Return to Gate and require its removal. No individual server loops. Cap the shared peak hierarchy at 1300 instances and the gallery file at 4 MiB. Repeat five circuits, record frames over 33 ms and p95, then compare idle counts with the same camera after warmup. Investigate p95 above 33 ms, a sustained rise after settling or any retained scene. Repeat on a lower-end client and with a peer. A short Studio pass does not establish server lifetime or capacity.

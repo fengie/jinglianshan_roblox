@@ -2,7 +2,13 @@
 
 Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 100 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
 
-Press **J** or tap **Travel** to jump between 16 landings. **G** takes you straight to the high court. Walk into the great hall or cross the bridges to four neighbouring peaks. At Mirror Lake, follow either rising path to the palace and take the bridges behind it to the shrines. Choose **Gate** from Travel to return. **P** opens the optional sect overview outside the lake. Use Left Shift + J for Studio body diagnostics in this place.
+Press **J** or tap **Travel** to jump between 16 landings. **G** takes you straight to the high court. Walk into the great hall or cross the bridges to four neighbouring peaks. At Mirror Lake, follow either rising path to the palace and take the bridges behind it to the shrines. Choose **Gate** from Travel to return. **P** opens the optional high hall overview outside the lake. Use Left Shift + J for Studio body diagnostics in this place.
+
+## Peak towns
+
+G lands in the high town. Face the mountain seal and follow the red carpet north to the relay desk. Use E or tap to travel to the next peak. For a timed crossing, start at the west desk, turn south through the open court and finish at the east desk. This is a local movement benchmark without rewards. Travel and respawn reset the scene. The southern lodges are exterior studies. Only the three service halls in each town are open for business.
+
+Each town has a different trade, grove palette and stonework. The 16 moving disciples per occupied town are ambient actors with a shared clock. Only the nearby client renders their paths and stall details. They have no combat, economy or persistence. The isolated bench retains its miniature study.
 
 | Collection | What to try |
 | --- | --- |
