@@ -1,6 +1,7 @@
 """Independent scenery and gate ornaments for the workshop sightline."""
 from math import cos, sin, pi
 from kit import node, RGB, pose
+from variety import Scope
 
 
 def shape(group, label, pos, size, color, kind="Part", roll=0, glow=False):
@@ -21,6 +22,31 @@ def bank(group, x, y, z, width, depth, color):
                        (.07,.01,.46,.062),(.31,0,.46,.027)]:
         p = shape(group,"Vapor",(x+u*width,y+v*width,z+u*2),(1,1,1),color)
         p["Contour"] = node("SpecialMesh",MeshType="Sphere",Scale=[w*width,h*width,depth])
+
+
+def mountain_pass(seed):
+    """Solid spires behind and beside the racks, with depth on both axes."""
+    scene = node("Folder")
+    ridge = Scope(seed).child("region","Pass")
+    for i,(x,z,h,r) in enumerate([
+        (-285,-115,154,63), (282,-155,105,54), (-275,-337,248,76),
+        (314,-385,292,92), (-150,-505,180,78), (0,-560,248,92),
+        (164,-493,137,58), (-88,-691,350,98), (152,-755,406,119)
+    ]):
+        spur = ridge.child("peak",i)
+        for j in range(6):
+            angle = j*2.4 + spur.pick("face",range(6))
+            height = h*(1,.77,.52,.69,.42,.32)[j]
+            radius = r*(0,.51,.85,.62,.84,.96)[j]
+            cx,cz = x+radius*cos(angle),z+radius*sin(angle)
+            w = r*(1.1 if j==0 else .68)
+            p = shape(scene,"Spire",(cx,(height-72)/2,cz),(w,height+72,w*.86),
+                      ("375867","577983","496971","2d4954","6a8a87","466860")[j])
+            p["$properties"].update(CFrame=pose(cx,(height-72)/2,cz,angle),
+                                    Material="Slate",CanCollide=True,CanQuery=True,CastShadow=True)
+        if i%2==0:
+            bank(scene,x,h*.46,z+58,r*3.4,r*1.52,"c9e1e3")
+    return scene
 
 
 def landscape():

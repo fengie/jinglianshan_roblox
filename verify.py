@@ -24,10 +24,41 @@ def child(parent, name):
     return item
 
 
+def check_travel(scene, storage):
+    from build import LANDINGS
+    child(child(scene,"Terrain"),"HighCloud")
+    stops = child(storage,"Travel").findall("Item")
+    assert len(stops)==len(LANDINGS)
+    def vector(part,path):
+        return [float(part.findtext(f"Properties/{path}/{k}")) for k in "XYZ"]
+    floors = []
+    bridges = 0
+    for part in scene.iter("Item"):
+        if part.get("class")!="Part" or part.findtext("Properties/bool[@name='CanCollide']")!="true":
+            continue
+        x,y,z = vector(part,"CoordinateFrame")
+        w,h,d = vector(part,"Vector3[@name='size']")
+        if named(part).startswith("Span") and d>10:
+            bridges += 1
+            assert abs(float(part.findtext("Properties/CoordinateFrame/R10")))<.8
+        if named(part).startswith(("Court","Spire","Dais","Plaza","Causeway","Quay","Workshop")):
+            floors.append((x,y+h/2,z,w/2,d/2))
+    assert bridges==12, bridges
+    for stop in stops:
+        assert stop.get("class")=="Vector3Value"
+        x,y,z = vector(stop,"Vector3")
+        assert (x,y,z)==LANDINGS[named(stop)[3:]]
+        if named(stop).endswith(" Gate"):
+            continue  # Snap builds the spawn court at runtime.
+        assert any(abs(x-a)+10<=w and abs(z-c)+5<=d and abs(y-b-4)<.01
+                   for a,b,c,w,d in floors), named(stop)
+
+
 def check(doc):
     verify_origin(doc, "Jinglianshan")
     scene = doc.find("Item[@class='Workspace']")
     storage = doc.find("Item[@class='ReplicatedStorage']")
+    check_travel(scene,storage)
     scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
@@ -36,7 +67,7 @@ def check(doc):
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
     assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
     for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
-                       (storage,"VisitCourt"),(storage,"PeakCourt")):
+                       (storage,"VisitCourt"),(scene,"PeakCourt")):
         child(parent,key)
     entries = [x.findtext("Properties/string[@name='Value']").split("|")
                for x in child(storage,"Catalogue").findall("Item")]

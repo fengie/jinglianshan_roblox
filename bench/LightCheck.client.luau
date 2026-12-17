@@ -27,7 +27,8 @@ local backdrop = workspace:WaitForChild("CloudPass")
 local storage = game:GetService("ReplicatedStorage")
 local visit = storage:WaitForChild("VisitCourt")
 local player = game.Players.LocalPlayer
-local court = storage:WaitForChild("PeakCourt")
+local routes = if workspace:FindFirstChild("PeakCourt") then storage:WaitForChild("Travel") else nil
+local court = (if routes then workspace else storage):WaitForChild("PeakCourt")
 local formation = court:WaitForChild("Formation")
 local sea = court:WaitForChild("Sea")
 local prompts = game:GetService("ProximityPromptService")
@@ -42,7 +43,7 @@ local function stopRipples()
 end
 local function restore()
     if not saved then return end
-    court.Parent = storage
+    if not routes then court.Parent = storage end
     formation.Parent = court
     assembly.Parent = court
     elevated = false
@@ -254,6 +255,15 @@ local function enterLake()
 end
 
 local function sectCamera(camera)
+    if routes then
+        camera.FieldOfView = if elevated then 55 else 68
+        local target = Vector3.new(1400,if elevated then 183 else 207,0)
+        local size = camera.ViewportSize
+        local depth = math.max(354,398*size.Y/math.max(1,size.X))
+        local eye = if elevated then Vector3.new(1400,183+.65*depth,depth) else Vector3.new(1400,166,depth)
+        camera.Focus, camera.CFrame = CFrame.new(target), CFrame.lookAt(eye,target)
+        return
+    end
     if elevated then
         camera.FieldOfView = 55
         camera.Focus = CFrame.new(1400,78,0)
@@ -265,8 +275,19 @@ local function sectCamera(camera)
     end
 end
 
+local function jump(stop)
+    stopWalk()
+    restore()
+    visit:FireServer("@"..stop.Name)
+end
+
 local function selectView(code)
     if player:GetAttribute("BrowsingGallery") then return end
+    if routes and code == Enum.KeyCode.G and not view then
+        jump(routes:WaitForChild("02 High court"))
+        return
+    end
+    if routes and code == Enum.KeyCode.P then code = Enum.KeyCode.G end
     if code == Enum.KeyCode.K then
         stopWalk()
         restore()
@@ -375,7 +396,7 @@ local function selectView(code)
             return
         end
         if view == Enum.KeyCode.G then
-            court.Parent = workspace
+            if not routes then court.Parent = workspace end
             sectCamera(camera)
             return
         end
@@ -390,7 +411,7 @@ local ui = Instance.new("ScreenGui")
 ui.Name = "WorkshopViews"
 ui.ResetOnSpawn = false
 ui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
-local function button(label, offset, code)
+local function button(label, offset, code, action)
     local b = Instance.new("TextButton")
     b.Size = UDim2.fromOffset(90,31)
     b.AnchorPoint = Vector2.new(.5,1)
@@ -402,7 +423,7 @@ local function button(label, offset, code)
     b.Text = label
     b.Parent = ui
     Instance.new("UICorner",b).CornerRadius = UDim.new(0,6)
-    b.Activated:Connect(function() selectView(code) end)
+    b.Activated:Connect(action or function() selectView(code) end)
     return b
 end
 local gate = button("K  Lake",0,Enum.KeyCode.K)
@@ -445,7 +466,7 @@ refresh = function()
     high.Position = UDim2.new(.5,96,1,if ward.Visible then -42 else -6)
     high.Text = if view == Enum.KeyCode.H then "H  Return" else "H  Vista"
     walk.Text = if player.Character and player.Character:GetAttribute("InCourt") then "M  Return" else "M  Court"
-    peaks.Text = if ward.Visible then "G  Return" else "G  Sect"
+    peaks.Text = if ward.Visible then "G  Return" elseif routes then "G  High court" else "G  Sect"
     if ward.Visible then
         high.Text = if elevated then "H  Peaks" else "H  Court"
         tour.Visible = true
@@ -467,10 +488,70 @@ local function bind(avatar)
 end
 player.CharacterAdded:Connect(bind)
 if player.Character then bind(player.Character) else refresh() end
+-- A single menu for touch and keyboard. Travel also exits tours and fixed cameras.
+local travelMenu
+if routes then
+    local stops = routes:GetChildren()
+    table.sort(stops,function(a,b) return a.Name < b.Name end)
+    travelMenu = Instance.new("Frame")
+    travelMenu.BackgroundColor3 = Color3.fromRGB(12,30,39)
+    travelMenu.BorderSizePixel = 0
+    travelMenu.AnchorPoint = Vector2.new(.5,.5)
+    travelMenu.Position = UDim2.fromScale(.5,.5)
+    travelMenu.Visible, travelMenu.Active = false,true
+    travelMenu.ZIndex = 4
+    travelMenu.Parent = ui
+    Instance.new("UICorner",travelMenu)
+    local scale = Instance.new("UIScale",travelMenu)
+    local function fit()
+        local size = ui.AbsoluteSize
+        if size.X<1 or size.Y<1 then return end
+        local cols = if size.X < size.Y then 2 else 4
+        local w,h = cols*136+12, math.ceil(#stops/cols)*46+58
+        travelMenu.Size = UDim2.fromOffset(w,h)
+        scale.Scale = math.min(1.2,(size.X-10)/w,(size.Y-10)/h)
+        for i,stop in stops do
+            travelMenu[stop.Name].Position = UDim2.fromOffset(10+(i-1)%cols*136,49+math.floor((i-1)/cols)*46)
+        end
+    end
+    local function toggle()
+        travelMenu.Visible = not travelMenu.Visible
+    end
+    local launch = button("J  Travel",0,nil,toggle)
+    launch.Position = UDim2.new(.5,0,1,-78)
+    launch.BackgroundColor3 = Color3.fromRGB(140,68,39)
+    local close = button("KUNLUN    /    Fast travel                Close  ×",0,nil,toggle)
+    close.Parent, close.AnchorPoint = travelMenu,Vector2.zero
+    close.Position, close.Size = UDim2.fromOffset(10,7),UDim2.new(1,-20,0,35)
+    for i,stop in stops do
+        local b = button(stop.Name:sub(4),0,nil,function()
+            travelMenu.Visible = false
+            jump(stop)
+        end)
+        b.Name, b.Parent, b.AnchorPoint = stop.Name,travelMenu,Vector2.zero
+        b.Size = UDim2.fromOffset(128,39)
+        if i<=3 then b.BackgroundColor3 = Color3.fromRGB(135,66,39) end
+    end
+    travelMenu:GetPropertyChangedSignal("Visible"):Connect(function()
+        ui.DisplayOrder = if travelMenu.Visible then 5 else 0
+    end)
+    fit()
+    ui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+    player:GetAttributeChangedSignal("BrowsingGallery"):Connect(function() travelMenu.Visible=false end)
+end
 input.InputBegan:Connect(function(key, handled)
-    if not handled then selectView(key.KeyCode) end
+    if handled or player:GetAttribute("BrowsingGallery") then return end
+    if travelMenu then
+        if key.KeyCode == Enum.KeyCode.J and not input:IsKeyDown(Enum.KeyCode.LeftShift) then
+            travelMenu.Visible = not travelMenu.Visible
+            return
+        end
+        if travelMenu.Visible then return end
+    end
+    selectView(key.KeyCode)
 end)
 player.CharacterRemoving:Connect(function()
+    if travelMenu then travelMenu.Visible = false end
     unbind()
     stopWalk()
     restore()
@@ -637,7 +718,7 @@ if run:IsStudio() then
     input.InputBegan:Connect(function(key,handled)
         if focused == nil then focused = true end
         if not focused or handled or testing then return end
-        if key.KeyCode == Enum.KeyCode.J then
+        if key.KeyCode == Enum.KeyCode.J and (not routes or input:IsKeyDown(Enum.KeyCode.LeftShift)) then
             usedBoxes = true
             if #boxes > 0 then clearBoxes() return end
             showParts(player.Character,Color3.fromRGB(70,226,196),"local")
