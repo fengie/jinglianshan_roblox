@@ -31,7 +31,22 @@ task.wait(10)
 local avatar=game.Players.LocalPlayer.Character
 local pool=workspace.LocalEffects
 assert(#pool:GetChildren()==0)
-key(Enum.KeyCode.X)
+local hand=avatar:FindFirstChild("RightHand") or avatar["Right Arm"]
+local function relative()
+    return avatar.HumanoidRootPart.CFrame:PointToObjectSpace(hand.Position)
+end
+local rest=relative()
+v:SendKey(true,Enum.KeyCode.X,false)
+task.wait(.08)
+v:SendKey(false,Enum.KeyCode.X,false)
+local start,reach=os.clock(),0
+while os.clock()-start<.55 do
+    r.PreRender:Wait()
+    reach=math.max(reach,(relative()-rest).Magnitude)
+end
+task.wait(.3)
+print("Effects palm",reach,(relative()-rest).Magnitude)
+assert(reach>1 and (relative()-rest).Magnitude<.65)
 assert(#pool:GetChildren()==1)
 key(Enum.KeyCode.Space)
 task.wait(1)

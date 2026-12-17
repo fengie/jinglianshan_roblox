@@ -172,7 +172,7 @@ function Flow.start()
         swing={os.clock(),false}
     end
     local function bend(joint,x,y,z)
-        if joint and joint:IsA("Motor6D") then
+        if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
             local prev=joint.Transform
             joint.Transform=prev*CFrame.Angles(x,y,z)
             pose[joint]={prev,joint.Transform}
