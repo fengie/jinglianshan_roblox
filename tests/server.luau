@@ -152,3 +152,30 @@ for i=1,16 do
 end
 for _,guest in group do players.PlayerRemoving.fire(guest) end
 print("Shared court arrival, settled reset, fall, return and vacancy reuse passed")
+
+do
+    local changed=signal()
+    local gui={AbsoluteSize={X=624,Y=740},GetPropertyChangedSignal=function(_,name)
+        assert(name=="AbsoluteSize")
+        return changed
+    end}
+    local Vector2={new=function(x,y) return {X=x,Y=y} end}
+    local UDim2={new=function(x,dx,y,dy) return {scale=y,offset=dy} end}
+    local panel={}
+    -- OBJECTIVE_LAYOUT
+    local function edges()
+        local bottom=panel.Position.scale*gui.AbsoluteSize.Y+panel.Position.offset+(1-panel.AnchorPoint.Y)*78
+        return bottom-78,bottom
+    end
+    for _,size in {{624,740},{1440,800},{740,360},{390,740}} do
+        gui.AbsoluteSize={X=size[1],Y=size[2]}
+        changed.fire()
+        local top,bottom=edges()
+        if size[2]==740 then
+            assert(top>size[2]/2 and bottom<=size[2]-108)
+        else
+            assert(top==8 and bottom<size[2]/2)
+        end
+    end
+    print("Objective cleared upper overlays and action bar, restored after resize")
+end

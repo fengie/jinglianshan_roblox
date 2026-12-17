@@ -13,6 +13,11 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
         assert script.count(marker) == 1
         script = script.replace(marker, "inspect=function() return online,offline,order,bindings,vault,token end\n"+marker)
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
+    if case == "server":
+        client = (here.parent / "src/Wayfinder.client.luau").read_text(encoding="utf8")
+        layout = client[client.index("local function fitObjective()"):client.index("panel.BackgroundTransparency")]
+        assert fixture.count("-- OBJECTIVE_LAYOUT") == 1
+        fixture = fixture.replace("-- OBJECTIVE_LAYOUT", layout)
     if case == "valley":
         client = (here.parent / "src/Disciple.client.luau").read_text(encoding="utf8")
         start = client.index("local warnings={}")
