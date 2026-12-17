@@ -75,6 +75,19 @@ function residents.add(list,folder,role,seed,seconds,zones,gateZ,gateWidth)
 end
 residents.box = Schedule.box
 
+function residents.assign(actor,view,origin)
+    if not actor.duty or actor.duty.identity~=view.identity then
+        if actor.root then actor.root.Parent:Destroy() end
+        actor.root,actor.prompt,actor.last,actor.position=nil,nil,nil,nil
+        actor.lag,actor.rejoin,actor.dead=0,0,false
+        actor.role=if view.identity:match("^Rites") then "Keeper" else "Disciple"
+        actor.seed=actor.seedBase or actor.seed
+        actor.seedBase=actor.seed
+        actor.seed+=tonumber(view.identity:match("%d+$"))*100+(if actor.role=="Keeper" then 37 else 0)
+    end
+    Schedule.assign(actor,view,origin)
+end
+
 local function respond(actor,kind,face)
     local now = workspace:GetServerTimeNow()
     Schedule.interrupt(actor,kind,now,face)

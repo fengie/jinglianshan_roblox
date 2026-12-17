@@ -104,9 +104,40 @@ function Schedule.interrupt(actor,kind,now,face)
     return true
 end
 
+-- A district receives a leg only when the server changes a duty.
+function Schedule.assign(actor,view,origin)
+    local path=view.path
+    for i,p in path do path[i]=origin+Vector3.new(p[1],p[2],p[3]) end
+    view.index=1
+    view.startDistance=0
+    actor.duty=view
+    actor.nextUpdate=0
+end
+
+local function onDuty(actor,now,reacting)
+    local duty=actor.duty
+    local path=duty.path
+    local distance=math.max(0,now-duty.start)*duty.pace
+    local i=duty.index
+    local delta=path[i+1]-path[i]
+    while distance>=duty.startDistance+delta.Magnitude and i+1<#path do
+        duty.startDistance+=delta.Magnitude
+        i+=1
+        delta=path[i+1]-path[i]
+    end
+    duty.index=i
+    local step=distance-duty.startDistance
+    local direction=if delta.Magnitude>.001 then delta.Unit else Vector3.new(0,0,-1)
+    local walking=step<delta.Magnitude
+    local point=if walking then path[i]+direction*step else path[i+1]
+    if reacting then return point,actor.face or direction,actor.reaction,false end
+    return point,direction,duty,walking
+end
+
 function Schedule.sample(actor,now)
     local reacting = now<actor.rejoin
     local t = math.max(now,actor.rejoin)-delay(actor,now)+actor.offset
+    if actor.duty then return onDuty(actor,t-actor.offset,reacting) end
     local k = math.floor(t/actor.seconds)
     if k~=actor.k then plan(actor,k) end
     local distance = (t-k*actor.seconds)*actor.speed
