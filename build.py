@@ -42,6 +42,7 @@ def gallery():
     tree = workshop(SEED,walkable=True)
     add_origin(tree, "Jinglianshan")
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
+    tree["ServerScriptService"]["Sect"] = {"$path":"../bench/Sect.server.luau"}
     world = tree["Workspace"]
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")
     stops = tree["ReplicatedStorage"]["Travel"] = node("Folder")
@@ -116,6 +117,12 @@ def build(rojo):
         if model.get("class") == "Model":
             origin, = [p for p in model.findall("Item") if p.findtext("Properties/string[@name='Name']") == "Origin"]
             ET.SubElement(model.find("Properties"), "Ref", name="PrimaryPart").text = origin.get("referent")
+        # Parts cast shadows by default. Keep every explicit opt-out.
+        if model.get("class") == "Part":
+            props = model.find("Properties")
+            shadow = props.find("bool[@name='CastShadow']")
+            if shadow is not None and shadow.text == "true":
+                props.remove(shadow)
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():

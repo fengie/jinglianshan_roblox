@@ -5,7 +5,7 @@ mt.__sub = function(a,b) return point(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
 mt.__add = function(a,b) return point(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
 mt.__mul = function(a,b) return point(a.X*b,a.Y*b,a.Z*b) end
 mt.__index = function(v,key)
-    if key=="Magnitude" then return math.sqrt(v.X*v.X+v.Z*v.Z) end
+    if key=="Magnitude" then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) end
     if key=="Dot" then return function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end end
     assert(key=="Unit")
     return v*(1/v.Magnitude)

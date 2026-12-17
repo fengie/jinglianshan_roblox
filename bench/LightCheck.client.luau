@@ -666,7 +666,40 @@ if routes then
         banner.Text,banner.Visible = text,true
         untilTime = os.clock()+6
     end
+    local journal=banner:Clone()
+    journal.Name="SectJournal"
+    journal.Position=UDim2.new(.5,0,0,48)
+    journal.Size=UDim2.new(.78,0,0,56)
+    journal.Parent=ui
+    local dutyLinks={}
+    local function refreshJournal()
+        journal.Visible=activeTown==towns[1]
+        if journal.Visible then
+            journal.Text=player:GetAttribute("SectJournal") or "West hall / Missions     East hall / Herbs     Southwest / Lodges"
+            local lines={}
+            for _,actor in walkers do
+                local duty=actor.duty
+                if duty then table.insert(lines,duty.name.." ("..duty.points..")") end
+            end
+            journal.Text=journal.Text.."\n"..table.concat(lines,"     ")
+        end
+    end
+    table.insert(services,player:GetAttributeChangedSignal("SectJournal"):Connect(refreshJournal))
+    local function follow(actor,slot,home,floor)
+        local key="Duty"..slot
+        local function changed()
+            local data=floor:GetAttribute(key)
+            if not data then return end
+            residents.assign(actor,game:GetService("HttpService"):JSONDecode(data),home)
+            refreshJournal()
+        end
+        table.insert(dutyLinks,floor:GetAttributeChangedSignal(key):Connect(changed))
+        changed()
+    end
     local function clearTown()
+        journal.Visible=false
+        for _,link in dutyLinks do link:Disconnect() end
+        table.clear(dutyLinks)
         for part,state in shutters do
             state.connection:Disconnect()
             if state.motion then state.motion:Cancel() state.motion:Destroy() end
@@ -819,6 +852,9 @@ if routes then
             local function add(n,role,seconds,zones,gate,width)
                 local seed = math.floor(home.X)*20+n+(if side>0 then 8 else 0)
                 residents.add(walkers,detail,role,seed,seconds,zones,gate and (home.Z+gate),width)
+                if t==towns[1] and side==-1 and n<=2 then
+                    follow(walkers[#walkers],n,home,t.floor)
+                end
             end
             local lodges = {area(187,303,14,29),area(280,303,14,29),area(373,303,14,29)}
             for n=1,3 do add(n,"Disciple",31+n,lodges,245,44) end
@@ -949,7 +985,10 @@ if routes then
             if math.abs(offset.X)<185 and math.abs(offset.Z)<265 and math.abs(offset.Y)<100 then selected=river end
             for _,t in towns do
                 local p = body.Position-t.floor.Position
-                if math.abs(p.X)<460 and math.abs(p.Z)<430 and math.abs(p.Y)<200 then selected=t break end
+                if (math.abs(p.X)<460 and math.abs(p.Z)<430 and math.abs(p.Y)<200)
+                    or (t==towns[1] and p.X>=-700 and p.X<0 and math.abs(p.Z)<60 and math.abs(p.Y)<80) then
+                    selected=t break
+                end
             end
         end
         if view==Enum.KeyCode.G and assembly.Parent==court then

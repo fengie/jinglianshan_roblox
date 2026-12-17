@@ -79,6 +79,13 @@ with tempfile.TemporaryDirectory() as directory:
     court.write_text((here/"court.luau").read_text(encoding="utf8").replace("-- FRAME",frame),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
+    rules, adapter = (here.parent/"bench/Sect.server.luau").read_text(encoding="utf8").split("-- Studio gallery adapter")
+    duties = Path(directory) / "duties.luau"
+    doubles = (here/"residents.luau").read_text(encoding="utf8").split("local Schedule =")[0]
+    driver = doubles + (here/"duties.luau").read_text(encoding="utf8")
+    driver = driver.replace("-- STATIONS",adapter.split("-- Replace the field trial")[0])
+    duties.write_text(driver.replace("-- RULES",rules).replace("-- SCHEDULE",sampler),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
     step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]

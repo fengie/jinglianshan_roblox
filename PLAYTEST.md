@@ -1,5 +1,11 @@
 # Gallery playtest
 
+## High court duty checks
+
+In solo Play run both west hall jobs from README. Try reporting early and twice. Expect zero then nine points for a first hunt and no extra payment. Leave before trading and return. Buy once, fail a second purchase, practice once, and check two points remain. Compare the two named residents while travelling and after a return. Count 16 rigs and no PeakLife folder after leaving. Compare timed travel and focused windows. Check the same identities with a second client and separate point balances before multiplayer claims.
+
+Run tests/server.py for deterministic loss, retreat, successor, savings, spending and a full memorial buffer. The server owns consequential outcomes. Keep future combat, inventory and character adapters behind the same checks. Restore the prior client scripts and remove only the matching Sect script together when reverting.
+
 ## Resident motion and frame time
 
 ### Automated sweep before a performance claim
