@@ -270,8 +270,10 @@ local function enterLake()
         for _,side in {-1,1} do
             for lane = 0,2 do
                 local x = 3072+side*(34+lane*12)
-                residents.route(motions,effects,11+lane+side*3,Vector3.new(x,258,-34),
-                    Vector3.new(x,258,28),Vector3.new(x+side*7,258,78))
+                local box = residents.box
+                residents.add(motions,effects,"Disciple",x,17+lane,{
+                    box(Vector3.new(x,258,-24),10,20),box(Vector3.new(x,258,18),10,20),
+                    box(Vector3.new(x,258,66),10,20)})
             end
             veil(effects,side*38,1,-158,28)
             veil(effects,side*135,4,-88,60)
@@ -696,8 +698,11 @@ if routes then
                     end)
                     local x,z = part.Position.X-11,part.Position.Z
                     local sign = if z>100 then -1 else 1
-                    residents.route(walkers,detail,math.abs(x+640)+sign+(if x> -640 then 5 else 0),
-                        Vector3.new(x,0,z),Vector3.new(x,0,z+sign*23),Vector3.new(x+13,0,z+sign*23))
+                    local box = residents.box
+                    residents.add(walkers,detail,"Keeper",1000+math.floor(x+800)+z*10,10,{
+                        box(Vector3.new(x,0,z+sign*3),4,8),
+                        box(Vector3.new(x-7,0,z+sign*24),6,2),
+                        box(Vector3.new(x+10,0,z+sign*24),6,2)},z+sign*24,2)
                 end
             end
             detail.Parent = workspace
@@ -723,19 +728,23 @@ if routes then
                     prop.Parent = detail
                 end
             end
-            local function path(n,x,z,u,v,r,q)
-                residents.route(walkers,detail,n+side*8+9+math.abs(home.X-1400)/128,
-                    home+Vector3.new(side*x,0,z),home+Vector3.new(side*u,0,v),home+Vector3.new(side*r,0,q))
+            local function area(x,z,w,d)
+                return residents.box(home+Vector3.new(side*x,0,z),w,d)
             end
-            for j=0,2 do
-                local x = 187+93*j
-                path(j+1,x,319,x,241+8*j,x+(if j==2 then -73 else 70),241+8*j)
+            local function add(n,role,seconds,zones,gate,width)
+                local seed = math.floor(home.X)*20+n+(if side>0 then 8 else 0)
+                residents.add(walkers,detail,role,seed,seconds,zones,gate and (home.Z+gate),width)
             end
-            path(4,190,-142,190,-12,226,84)
-            path(5,221,169,221,18,210,-111)
-            path(6,310,-241,310,-148,268,-99)
-            path(7,282,-236,282,-135,377,-105)
-            path(8,48,-209,48,-259,16,-270)
+            local lodges = {area(187,303,14,29),area(280,303,14,29),area(373,303,14,29)}
+            for n=1,3 do add(n,"Disciple",31+n,lodges,245,44) end
+            for n=4,5 do
+                add(n,"Guard",25+n,{area(204,148,46,40),area(204,18,46,70),area(204,-126,46,44)})
+            end
+            for n=6,7 do
+                add(n,"Disciple",13+n,{area(310,-239,52,10),area(310,-158,48,42),area(310,-94,56,30)})
+            end
+            local leader = if home.X==1400 and side==1 then "Master" else "Elder"
+            add(8,leader,14,{area(45,-202,36,18),area(49,-251,30,20),area(20,-261,18,12)})
         end
         detail.Parent = workspace
         notice(t.district.Name.."   /   West - timed run     North - relay     East - finish")
@@ -860,7 +869,9 @@ if routes then
                 for _,side in {-1,1} do
                     for i=1,6 do
                         local a = Vector3.new(1400+side*(38+i*6),176,-4197)
-                        residents.route(ranks,assembly,20+side*i,a,a-Vector3.new(0,0,7),a-Vector3.new(0,0,17))
+                        local box = residents.box
+                        residents.add(ranks,assembly,"Disciple",20+side*i,6,{
+                            box(a,2,4),box(a-Vector3.new(0,0,8),2,4),box(a-Vector3.new(0,0,16),2,4)})
                     end
                 end
             end

@@ -1,0 +1,128 @@
+-- Stateless destinations, one cached leg per visible actor. No per-day timeline.
+local Schedule = {}
+
+-- Packs share animation primitives. Only public activities belong here.
+-- Rank permissions, combat and rewards must never be drawn from these decks.
+local patrol = {name="Walk the grounds",pose="Look",pace=10}
+local drill = {name="Practice forms",pose="Form",pace=12}
+local bow = {name="Pay respects",pose="Bow",pace=9}
+local watch = {name="Stand watch",pose="Look",pace=11}
+local teach = {name="Demonstrate a stance",pose="Form",pace=8}
+local ponder = {name="Contemplate",pose="Still",pace=7}
+local greet = {name="Welcome visitors",pose="Wave",pace=10}
+local trade = {name="Tend the shop",pose="Offer",pace=9}
+local play = {name="Balance on one foot",pose="Balance",pace=12}
+
+-- Repeated entries are weights. No filtering or temporary bags at decision time.
+local decks = {
+    Disciple={{patrol,drill,drill,bow,greet},{watch,patrol,bow,ponder}},
+    Master={{teach,teach,ponder,watch},{ponder,ponder,watch}},
+    Elder={{teach,watch,bow,ponder},{watch,ponder,bow}},
+    Keeper={{trade,trade,greet,bow},{trade,watch,ponder}},
+    Guard={{watch,patrol,watch,drill},{watch,patrol,watch}},
+}
+local visitors = {greet,play,drill,patrol}
+local brace = {name="Defend",pose="Brace"}
+local reply = {name="Return greeting",pose="Bow"}
+
+-- Exact integer products under 2^53. Separate streams for space and activity.
+local function draw(seed,k,salt)
+    local n = (seed*7919+k*104729+salt*15485863)%2147483647
+    n = (n*48271)%2147483647
+    return bit32.bxor(n,bit32.rshift(n,13),bit32.lshift(n,7))
+end
+
+function Schedule.box(center,width,depth)
+    return {center=center,width=width,depth=depth}
+end
+
+-- Visit all three areas in shuffled groups. A door or apron is a mandatory
+-- crossing between areas, never a fixed destination within an area.
+local orders = {{1,2,3},{1,3,2},{2,1,3},{2,3,1},{3,1,2},{3,2,1}}
+local function location(actor,k)
+    local order = orders[1+draw(actor.seed,math.floor(k/3),1)%6]
+    local index = order[k%3+1]
+    local zone = actor.zones[index]
+    local x = (draw(actor.seed,k,2)%1001/1000-.5)*zone.width
+    local z = (draw(actor.seed,k,3)%1001/1000-.5)*zone.depth
+    return zone.center+Vector3.new(x,0,z),index
+end
+
+function Schedule.new(role,seed,seconds,zones,gateZ,gateWidth)
+    assert(decks[role] and #zones==3 and seconds>2)
+    return {role=role,seed=seed,seconds=seconds,zones=zones,gateZ=gateZ,gateWidth=gateWidth,
+        offset=draw(seed,0,8)%1000*.001*seconds,lag=0,rejoin=0}
+end
+
+local function choose(actor,k)
+    local hour = ((k*actor.seconds-actor.offset)%1080)/45
+    local shift = if hour>=6 and hour<18 then 1 else 2
+    local pool = decks[actor.role][shift]
+    if draw(actor.seed,k,4)%12==0 then pool=visitors end
+    return pool[1+draw(actor.seed,k,5)%#pool]
+end
+
+local function plan(actor,k)
+    local from,i = location(actor,k)
+    local to,j = location(actor,k+1)
+    local pack = choose(actor,k)
+    local gate = actor.gateZ
+    local a,b
+    if gate and i~=j then
+        local z = gate+(draw(actor.seed,k,6)%100/100-.5)*actor.gateWidth
+        a,b = Vector3.new(from.X,from.Y,z),Vector3.new(to.X,to.Y,z)
+    else
+        -- A different bend on each open crossing within the safe rectangle.
+        local u = .2+draw(actor.seed,k,6)%61*.01
+        a = Vector3.new(from.X+(to.X-from.X)*u,from.Y,(from.Z+to.Z)*.5)
+        b = a
+    end
+    local d1,d2,d3 = (a-from).Magnitude,(b-a).Magnitude,(to-b).Magnitude
+    local length = d1+d2+d3
+    actor.k,actor.pack = k,pack
+    actor.from,actor.a,actor.b,actor.to = from,a,b,to
+    actor.first,actor.second,actor.length = d1,d1+d2,length
+    actor.speed = math.max(pack.pace+draw(actor.seed,k,7)%3,length/(actor.seconds-2))
+end
+
+-- Local reactions interrupt one actor. Freeze its virtual clock, discard the
+-- cached leg, then catch up gradually. Never jump to the other side of a wall.
+local function delay(actor,now)
+    return math.max(0,actor.lag-math.max(0,now-actor.rejoin)*.25)
+end
+
+function Schedule.interrupt(actor,kind,now,face)
+    local hit = kind=="Hit"
+    if not hit and (kind~="Greet" or now<actor.rejoin) then return false end
+    if hit and now<actor.rejoin and actor.reaction==brace then return false end
+    local duration = if hit then 1.6 else 1.2
+    local lag = delay(actor,now)-math.max(0,actor.rejoin-now)
+    if not hit and lag>.6 then return false end
+    actor.rejoin,actor.lag = now+duration,lag+duration
+    actor.reaction,actor.face = if hit then brace else reply,face
+    actor.k,actor.nextUpdate = nil,0
+    return true
+end
+
+function Schedule.sample(actor,now)
+    local reacting = now<actor.rejoin
+    local t = math.max(now,actor.rejoin)-delay(actor,now)+actor.offset
+    local k = math.floor(t/actor.seconds)
+    if k~=actor.k then plan(actor,k) end
+    local distance = (t-k*actor.seconds)*actor.speed
+    local from,to,start,stop
+    if distance<actor.first then
+        from,to,start,stop = actor.from,actor.a,0,actor.first
+    elseif distance<actor.second then
+        from,to,start,stop = actor.a,actor.b,actor.first,actor.second
+    else
+        from,to,start,stop = actor.b,actor.to,actor.second,actor.length
+    end
+    local delta = to-from
+    local heading = if stop-start>.0001 then delta.Unit else Vector3.new(0,0,-1)
+    local pos = if distance>=stop then to else from+delta*((distance-start)/(stop-start))
+    if reacting then return pos,actor.face or heading,actor.reaction,false end
+    return pos,heading,actor.pack,distance<actor.length
+end
+
+return Schedule

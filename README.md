@@ -12,7 +12,15 @@ Studio opens at sunrise. Play follows a shared 18-minute day. Press **T** or tap
 
 G lands in the high town. Face the mountain seal and follow the red carpet north to the relay desk. Use E or tap to travel to the next peak. For a timed crossing, start at the west desk, turn south through the open court and finish at the east desk. This is a local movement benchmark without rewards. Travel and respawn reset the scene. Walk into any southern lodge. Touch the wooden seat to rest. Jump and step away before travelling. In River town, follow either bank into the shops. Use E or tap at the counter to lift and lower its shutter. Inside the river palace and all five lake halls, look for a relay on the carpet.
 
-Each town has a different trade, grove palette and stonework. The active area has up to 16 disciples on a peak, 12 residents by the canal or six at Mirror Lake. Each client animates real R6 characters from a common clock. Their outfits are temporary. Replace Residents.character with the eventual character creator while retaining the route and lifetime controls. They have no combat, economy or persistence. The isolated bench retains its miniature study.
+Each town has a different trade, grove palette and stonework. The active area has up to 16 residents on a peak, 12 residents by the canal or six at Mirror Lake. Each client animates real R6 characters from a common clock. Their outfits are temporary. Replace Residents.character with the eventual character creator while retaining the route and lifetime controls. They have no combat, economy or persistence. The isolated bench retains its miniature study.
+
+### Resident schedules
+
+In Play press G and head north to find the ivory and gold Master. Approach within ten studs and press R to greet a resident. A bow briefly replaces their routine. Watch the same location through a shift change on the shared 18 minute clock. A lighting preview changes only the view.
+
+In bench/Schedule.luau add a named activity with a pace and a pose from Residents.step. Repeat references in a role's day or night deck for weight. Only harmless public activities may enter the shared pool drawn on one leg in twelve. This is a chance to borrow, so it may still look ordinary. Keep identity, permissions and combat consequences separate. Choose three clear rectangles per assignment. Keep their full connecting rectangle clear or specify a clear crossing strip and leave each doorway approach clear. Check the longest path fits the chosen duration with two seconds to act.
+
+Each visible resident caches one leg. A seed and absolute time recover it directly even after an absence. Each triplet visits all three areas in shuffled order with fresh endpoints. A hit overrides a greeting. Both hold position then catch up at up to 1.25 times speed. These are local reactions and leaving unloads them. A future server combat system must validate hits and own consequential state. Test schedule replay, role bias, crossing safety and interruption recovery via tests/server.py.
 
 | Collection | What to try |
 | --- | --- |
