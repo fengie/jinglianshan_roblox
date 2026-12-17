@@ -4,6 +4,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
+from place_origin import verify_origin
 from kit import standalone_tree
 from courtyard import NAMES
 from studio_cells import check_cell
@@ -64,6 +65,9 @@ for key in names:
 static = ET.parse(out/"AssetBench.rbxlx")
 lab = ET.parse(out/"CheckBench.rbxlx")
 peers = ("Script", "Peers", (here/"Peers.server.luau").read_text(encoding="utf8"))
+verify_origin(static, "AssetBench")
+verify_origin(lab, "CheckBench")
+verify_origin(ET.parse(out/"Jinglianshan.rbxlx"), "Jinglianshan")
 assert not scripts(static), "AssetBench.rbxlx contains scripts"
 if scripts(lab) != [module, check, peers] or len(lab.findall("Item[@class='ServerScriptService']/Item[@class='Script']")) != 1:
     raise SystemExit("CheckBench.rbxlx script mismatch. Rebuild with bench/kit.py.")

@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
+from place_origin import verify_origin
 from lake import lake
 from river import study, peak_plan, house_plan
 from variety import Scope
@@ -206,6 +207,7 @@ def check(folder):
     assert (folder/"Kunlun.sha256").read_text()=="".join(
         sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
     doc = ET.parse(folder/files[0])
+    verify_origin(doc, "KunlunKit", downloaded=len(sys.argv)>1)
     assert (folder/files[0]).stat().st_size <= 4*1024*1024
     # Count all packaged objects, including offstage and storage content.
     instances = sum(1 for _ in doc.iter("Item"))

@@ -1,5 +1,11 @@
 # First walk
 
+Before Play, expand ServerStorage in Explorer. Look for **Build**, the place name and
+the eight-character prefix of the [release](https://github.com/fengie/jinglianshan_roblox/releases)
+revision. Select it to compare the full Value with the Studio tag after removing `studio-`.
+Manual builds normally say `local`. Older copies may have no label. A label identifies the input
+build only. Check version history for later edits and preserve them before replacing a copy.
+
 Use [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes) with a fresh place. Check the Output window on both sides. Record actual Studio version, place source revision and device. Builds do not establish the observations below.
 
 1. Start without instructions. Can you find the first lantern and distinguish the choices without help? Record where you first hesitate.

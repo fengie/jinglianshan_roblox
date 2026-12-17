@@ -1,4 +1,5 @@
 """Generate the editable place, including scenery visible before Play."""
+from bench.place_origin import add_origin
 import json
 import math
 import random
@@ -157,6 +158,7 @@ tree_data = {"$className":"DataModel","Workspace":world,
     "ServerScriptService":{"$className":"ServerScriptService","Cultivation":{"$path":"../src/Cultivation.server.luau"},"Pilgrimage":{"$path":"../src/Pilgrimage.server.luau"}},
     "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{"$className":"StarterPlayerScripts",
         "Disciple":{"$path":"../src/Disciple.client.luau"},"Wayfinder":{"$path":"../src/Wayfinder.client.luau"}}}}
+add_origin(tree_data, "Jinglianshan")
 project = out/"mountain.project.json"
 project.write_text(json.dumps({"name":"Jinglianshan","tree":tree_data}))
 subprocess.run([sys.argv[1] if len(sys.argv)>1 else "rojo","build",str(project),"-o",str(out/"Jinglianshan.rbxlx")],check=True)
