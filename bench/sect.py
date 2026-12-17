@@ -51,15 +51,16 @@ def hall(group, x, y, z, width, tiers):
     stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD)
 
 
-def crossing(group, a, b):
+def crossing(group, a, b, *, clear_width=9):
     x,y,z = a
     dx,dy,dz = (v-u for u,v in zip(a,b))
     length = hypot(dx,dy,dz)
     yaw, pitch = atan2(-dz,dx), atan2(dy,hypot(dx,dz))
     c,s,u,v = cos(yaw),sin(yaw),cos(pitch),sin(pitch)
-    for dy2,side,tint in [(0,0,WALL),(3,-5,GOLD),(3,5,GOLD)]:
+    rail = (clear_width+1)/2
+    for dy2,side,tint in [(0,0,WALL),(3,-rail,GOLD),(3,rail,GOLD)]:
         p = stroke(group,"Span",x+dx/2+s*side,y+dy/2+dy2,z+dz/2+c*side,
-                   length,1 if side else 2,1 if side else 11,tint)
+                   length,1 if side else 2,1 if side else clear_width+2,tint)
         p["$properties"]["CFrame"][3:] = [c*u,-c*v,s,v,u,0,-s*u,s*v,c]
 
 
@@ -127,7 +128,7 @@ def precinct(seed=7319):
         hall(wing,side*208,y+7,0,46,2)
         summit(wing,side*112,101,149,69)
         hall(wing,side*112,108,143,32,2)
-        crossing(wing,(side*112,108,125),(side*53,176,1))
+        crossing(wing,(side*112,108,131),(side*53,176,-2),clear_width=24)
         crossing(wing,(side*173,y+7, 0),(side*66,176,-27))
         crossing(wing,(side*208,y+7,0),(side*112,108,149))
     # A full-size vista lost its rear half at low draw distance in Studio.

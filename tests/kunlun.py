@@ -162,9 +162,31 @@ def check_sect(doc):
         deck, = [p for p in decks if 15<vector(p,"CFrame")[2]<28 and vector(p,"CFrame")[1]>55]
         frame = deck.find("Properties/CoordinateFrame")
         axis = [float(frame.findtext(f"R{i}0")) for i in range(3)]
-        for fraction in (.25,.5):
-            offset = fraction*vector(deck,"size")[0]
-            point = tuple(c+offset*r for c,r in zip(vector(deck,"CFrame"),axis))
+        across = [float(frame.findtext(f"R{i}2")) for i in range(3)]
+        center = vector(deck,"CFrame")
+        length,_,width = vector(deck,"size")
+        rails = [p for p in wing.findall("Item") if name(p).startswith("Span")
+                 and p is not deck and dist(vector(p,"CFrame"),center)<width]
+        assert len(rails)==2
+        edges = []
+        for rail in rails:
+            offset = sum((v-c)*r for v,c,r in zip(vector(rail,"CFrame"),center,across))
+            thickness = vector(rail,"size")[2]
+            assert abs(abs(offset)+thickness/2-width/2)<.001, "Detached rail"
+            edges.append(offset-thickness/2 if offset>0 else offset+thickness/2)
+        left,right = sorted(edges)
+        assert left <= -12*.4+.001 and right >= 12*.4-.001, "Narrow procession"
+        # Both outside corners must land on paving, even on a diagonal span.
+        for end,level in ((-.5,108),(.5,176)):
+            paving, = [p for p in pieces if name(p).startswith("Court")
+                       and abs(vector(p,"CFrame")[1]+vector(p,"size")[1]/2-level*.4)<.001
+                       and (level==176 or p in wing.findall("Item"))]
+            for side in (-.5,.5):
+                for i in (0,2):
+                    corner = center[i]+end*length*axis[i]+side*width*across[i]
+                    assert abs(corner-vector(paving,"CFrame")[i]) <= vector(paving,"size")[i]/2, "Unsupported corner"
+        for fraction,edge in product((.25,.5),(left,right)):
+            point = tuple(c+fraction*length*r+edge*s for c,r,s in zip(center,axis,across))
             assert fits(0,point), "Approach bridge clipped"
 
     cx,cy,cz = close
