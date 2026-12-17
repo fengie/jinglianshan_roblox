@@ -78,8 +78,43 @@ with tempfile.TemporaryDirectory() as directory:
     people_test = Path(directory) / "residents.luau"
     people_test.write_text((here/"residents.luau").read_text(encoding="utf8").replace("-- SAMPLER",sampler),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(people_test)],check=True)
+    cycle = light[light.index("-- Shared 18 minute"):light.index("skyLight = function()")]
+    sky_test = Path(directory) / "sky.luau"
+    sky_test.write_text("""
+local routes,atLake=true,false
+local lighting,grade,clouds,mist = {},{},{},{}
+local Color3 = {fromHex=function(hex)
+    assert(#hex==6 and tonumber(hex,16))
+    return {Lerp=function(self,b,t) assert(t>=0 and t<=1) return self end}
+end}
+""" + cycle + """
+local prior
+for tick=0,4320 do
+    local time=tick/4
+    applySky(time)
+    assert(lighting.ClockTime==time%1080/45)
+    assert(mist.Density>=.36 and mist.Density<=.45)
+    assert(grade.Contrast>0 and grade.Contrast<.2)
+    if prior then assert(math.abs(lighting.Brightness-prior)<.025) end
+    prior = lighting.Brightness
+end
+for index,hour in {17.55,0,6.42,12} do
+    preview=index
+    applySky(720)
+    assert(lighting.ClockTime==hour)
+end
+atLake=true
+preview=0
+applySky(540)
+assert(lighting.ClockTime==12 and lighting.EnvironmentSpecularScale==.88)
+atLake=false
+applySky(540)
+assert(lighting.EnvironmentSpecularScale<.88)
+print("Solar day, midnight continuity, preview hold and lake exit passed")
+""",encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(sky_test)],check=True)
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
-    mirror += light[light.index("local function project("):light.index("local function skyLight()")]
+    mirror += light[light.index("local function project("):light.index("-- Shared 18 minute")]
     ripple = Path(directory) / "ripples.luau"
     ripple.write_text((here/"ripples.luau").read_text(encoding="utf8").replace("-- MIRROR",mirror),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(ripple)],check=True)

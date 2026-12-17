@@ -4,6 +4,10 @@ Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases
 
 Press **J** or tap **Travel** to jump between 16 landings. **G** takes you straight to the high court. Walk into the great hall or cross the bridges to four neighbouring peaks. At Mirror Lake, follow either rising path to the palace and take the bridges behind it to the shrines. Choose **Gate** from Travel to return. **P** opens the optional high hall overview outside the lake. Use Left Shift + J for Studio body diagnostics in this place.
 
+## Sky and mist
+
+Studio opens at sunrise. Play follows a shared 18-minute day. Press **T** or tap the time button beside Travel to hold dusk, night, dawn or noon, then **Live** to rejoin the clock. The button names the next view. Your preview follows you through travel and leaves other players alone. Outside Mirror Lake, **L** compares plain lighting and **C** switches clouds and local mist. Leave the menus before using shortcuts.
+
 ## Peak towns
 
 G lands in the high town. Face the mountain seal and follow the red carpet north to the relay desk. Use E or tap to travel to the next peak. For a timed crossing, start at the west desk, turn south through the open court and finish at the east desk. This is a local movement benchmark without rewards. Travel and respawn reset the scene. Walk into any southern lodge. Touch the wooden seat to rest. Jump and step away before travelling. In River town, follow either bank into the shops. Use E or tap at the counter to lift and lower its shutter. Inside the river palace and all five lake halls, look for a relay on the carpet.
