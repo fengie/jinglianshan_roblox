@@ -179,12 +179,18 @@ local function effect(pos,key,delay,id)
         debris:AddItem(petal,.4)
     end
 end
+local function impacts(hits)
+    for i=1,#hits,3 do
+        effect(hits[i],hits[i+1],0,hits[i+2])
+    end
+end
 local sequence=0
 pulse.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g)
     if kind=="Stats" then
         status.Text=a.." · Qi "..b.." · Insight "..c.." · Ore "..d.." · Silver "..e..(f and " · DUEL" or "")
     elseif kind=="Note" then message(a)
     elseif kind=="FX" then effect(a,b,c,d)
+    elseif kind=="Impacts" then impacts(a)
     elseif kind=="Wind" then
         sequence+=1
         phase.Text=a=="Lotus" and "Charging" or "Startup"

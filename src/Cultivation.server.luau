@@ -50,6 +50,17 @@ end
 local function tell(p,text)
     pulse:FireClient(p,"Note",text)
 end
+-- Pack only resolved player strikes, in order, within this server step.
+local function flush(p,viewer)
+    local hits=viewer[3]
+    if not hits then return end
+    if #hits==3 then
+        pulse:FireClient(p,"FX",hits[1],hits[2],0,hits[3])
+    else
+        pulse:FireClient(p,"Impacts",hits)
+    end
+    viewer[3]=nil
+end
 local function fx(center,key,delay,id,viewers)
     for p in online do
         local known=viewers and viewers[p]
@@ -58,11 +69,22 @@ local function fx(center,key,delay,id,viewers)
             r,h=known[1],known[2]
         else
             r,h=body(p)
-            if viewers then viewers[p]={r,h} end
+            if viewers then
+                known={r,h}
+                viewers[p]=known
+            end
         end
         -- A previous impact in this step may have killed a viewer.
         if r and h.Health>0 and (r.Position-center).Magnitude<85 then
-            pulse:FireClient(p,"FX",center,key,delay,id)
+            if known and id and delay==0 then
+                local hits=known[3] or {}
+                known[3]=hits
+                local n=#hits
+                hits[n+1],hits[n+2],hits[n+3]=center,key,id
+                if #hits==16*3 then flush(p,known) end
+            else
+                pulse:FireClient(p,"FX",center,key,delay,id)
+            end
         end
     end
 end
@@ -264,6 +286,7 @@ while task.wait(.05) do
         end
         if t>=nextSync then sync(p,a) end
     end
+    for p,viewer in viewers do flush(p,viewer) end
     if t>=nextSync then nextSync=t+.6 end
     last=t
     for _,s in spirits do
