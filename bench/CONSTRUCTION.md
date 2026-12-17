@@ -145,7 +145,15 @@ the distance between halls as a measure of power. Two low courts mark
 the threshold, two flank the ascent, and the highest hall crowns the axis.
 Twelve seals trace one boundary across the empty air between them.
 
-Reuse summit, hall, crossing and array independently in sect.py. In Studio,
+From G, press **H Court** for the elevated assembly view. Look for the
+highest roof tip and two blocks of disciples framing a clear approach.
+Use **B** to hide and restore the ranks without moving the camera.
+Compare the same lighting and graphics setting. Ask another viewer what
+looks large and where they would walk before explaining the scene.
+Try H again for the peaks, then G to return. Re-enter after hiding the
+ranks and check that the wide view and both groups return.
+
+Reuse summit, hall, crossing, assembly and array independently in sect.py. In Studio,
 inspect ReplicatedStorage > PeakCourt. Each wing, the high court, cloud sea
 and formation can be isolated. These are non-colliding skyline studies.
 The 29 snap pieces remain separate. No faction, story event, map scale or
@@ -155,7 +163,11 @@ At the first camera distance Studio showed two roofs and cut off the
 bridges. Scaling the geometry and camera together to 40% restored all five
 courts. Check this again at low graphics. Look for continuous bridge ends,
 a tall central silhouette and clear gaps with the array off. The workshop
-keeps 538 static parts outside Workspace until selected. They still cost
+keeps 538 static parts outside Workspace until selected. The two rings
+and halo use 60 fewer pieces to pay for 30 two-part silhouettes. Ranks
+inherit robe and height choices from the workshop seed. Their centers
+stay fixed around a 32-unit aisle before the 40% display scale. These
+are distant scale cues without NPC behavior. They still cost
 memory and replication. Profile before placing them in a traversable map.
 
 ## River court

@@ -16,7 +16,7 @@ Press Play and select **K Lake** for the [immortal court](bench/CONSTRUCTION.md#
 
 Select **M Court** for the [river district](bench/CONSTRUCTION.md#river-court). Use **B Walk** to cross the bridge and climb the stairs, then **B** again to walk back. **H Vista** toggles the overview. **M** returns to the workshop.
 
-Select **G Sect** for the [five summit courts](bench/CONSTRUCTION.md#five-peaks-and-the-protective-formation).
+Select **G Sect** for the [five summit courts](bench/CONSTRUCTION.md#five-peaks-and-the-protective-formation). Use **H Court** to look down the ceremonial aisle and **B** to compare with the disciples hidden.
 Toggle the formation with **F** and the clouds with **C**. Return with **G** and tap **E** to swap the assembly at spawn. Stop to return to the editable kit.
 
 ## Component lab

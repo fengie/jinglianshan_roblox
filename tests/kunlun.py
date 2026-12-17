@@ -1,6 +1,7 @@
 """Test the actual kit downloads and the generation boundary."""
 from hashlib import sha256
-from math import dist
+from math import dist, hypot, radians, tan
+from itertools import product
 import re
 from pathlib import Path
 import sys
@@ -78,18 +79,92 @@ def check_light(doc):
                                        "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
+def blocks_view(camera, target, box):
+    # Clip the camera-to-target segment against each pair of local box faces.
+    center, size, rotation = box
+    near, far = 0., 1.
+    for axis, width in enumerate(size):
+        normal = rotation[axis::3]
+        start = sum((x-y)*r for x,y,r in zip(camera,center,normal))
+        delta = sum((x-y)*r for x,y,r in zip(target,camera,normal))
+        if abs(delta) < 1e-8:
+            if abs(start) > width/2:
+                return False
+            continue
+        a,b = sorted(((-width/2-start)/delta, (width/2-start)/delta))
+        near,far = max(near,a), min(far,b)
+        if near >= far:
+            return False
+    return True
+
+
+def check_approach(camera, pieces, ranks):
+    # Only solid shapes in the packaged study. Mesh clouds need a rendered check.
+    boxes = {}
+    for part in pieces:
+        if name(part).startswith("Vapor"):
+            continue
+        frame = part.find("Properties/CoordinateFrame")
+        size = part.find("Properties/*[@name='size']")
+        boxes[part] = (tuple(float(frame.findtext(k)) for k in "XYZ"),
+                       tuple(float(size.findtext(k)) for k in "XYZ"),
+                       tuple(float(frame.findtext(f"R{i}{j}")) for i,j in product(range(3),repeat=2)))
+    targets = [(p,boxes[p][0]) for p in ranks.findall("Item") if name(p).startswith("Cap")]
+    assert len(targets)==30
+    # Sample the center and both edges just above the paving at workshop scale.
+    targets.extend((None,(1400+x*.4,176*.4+.04,z*.4))
+                   for x,z in product((-15,0,15),range(-30,4)))
+    for owner,point in targets:
+        for part,box in boxes.items():
+            if part is not owner:
+                assert not blocks_view(camera,point,box), (name(part),point)
+
+
 def check_sect(doc):
     root, = [p for p in doc.findall("./Item[@class='ReplicatedStorage']/Item") if name(p)=="PeakCourt"]
     groups = root.findall("Item")
-    assert sorted(map(name, groups)) == ["East","Formation","HighCourt","Sea","West"]
+    assert sorted(map(name, groups)) == ["Assembly","East","Formation","HighCourt","Sea","West"]
     pieces = root.findall("Item/Item")
     script, = [p.findtext("Properties/*[@name='Source']") for p in doc.iter("Item") if name(p)=="LightCheck"]
-    eye = re.search(r"view == Enum.KeyCode.G then\s+court.Parent = workspace.*?lookAt\(Vector3.new\(([^)]*)\)",script,re.S)
-    assert eye, "Missing sect camera"
-    camera = tuple(map(float,eye.group(1).split(",")))
-    assert len(pieces) <= 550
+    views = script.split("local function sectCamera(camera)")[1].split("local function selectView")[0]
+    close, far = re.findall(r"lookAt\(Vector3.new\(([^)]*)\)",views)
+    camera = tuple(map(float,far.split(",")))
+    cx,cy,cz = map(float,close.split(","))
+    tx,ty,tz = map(float,re.search(r"Focus = CFrame.new\(([^)]*)",views)[1].split(","))
+    assert cx == tx == 1400 and cy > ty and cz > tz
+    angle = tan(radians(float(re.search(r"FieldOfView = (\d+)",views)[1])/2))
+    length = hypot(cy-ty,cz-tz)
+    down, ahead = (cy-ty)/length, (cz-tz)/length
+    ranks, = [g for g in groups if name(g)=="Assembly"]
+    assert len(list(ranks.iter("Item"))) == 61
+    check_approach((cx,cy,cz),pieces,ranks)
+    slots = {"Robe":set(),"Cap":set()}
+    for p in ranks.findall("Item"):
+        kind = name(p).rstrip("0123456789")
+        def vector(field):
+            v = p.find(f"Properties/*[@name='{field}']")
+            return tuple(float(v.findtext(axis)) for axis in "XYZ")
+        x,y,z = vector("CFrame")
+        w,h,d = vector("size")
+        assert abs(x-cx)-w/2 >= 32*.4/2, "Procession aisle blocked"
+        slots[kind].add((round((x-cx)/.4), round(z/.4)))
+        if kind=="Robe":
+            assert abs(y-h/2-176*.4)<.001
+        for i,j,k in product((-.5,.5),repeat=3):
+            dy,dz = y+j*h-cy, cz-z-k*d
+            depth = ahead*dz-down*dy
+            assert max(abs(x+i*w-cx),abs(ahead*dy+down*dz)) < depth*angle, "Rank clipped in square view"
+    expected = set(product((-38,-33,-28,-23,-18,18,23,28,33,38),(-22,-14,-6)))
+    assert slots["Robe"] == slots["Cap"] == expected
+    hall, = [g for g in groups if name(g)=="HighCourt"]
+    crown, = [p for p in hall.findall("Item") if name(p).startswith("Finial")
+              and float(p.findtext("Properties/CoordinateFrame/X"))==cx]
+    dy = float(crown.findtext("Properties/CoordinateFrame/Y"))+float(crown.findtext("Properties/*[@name='size']/Y"))/2-cy
+    dz = cz-float(crown.findtext("Properties/CoordinateFrame/Z"))
+    assert abs(ahead*dy+down*dz) < (ahead*dz-down*dy)*angle, "High hall clipped"
+    assert len(pieces) <= 538
     for prefix,count in {"Court":15,"Finial":7,"Span":18,"Vapor":28,
-                         "Seal":48,"Orbit":108,"Nimbus":48}.items():
+                         "Seal":48,"Orbit":72,"Nimbus":32}.items():
         assert sum(name(p).startswith(prefix) for p in pieces)==count, prefix
     for p in pieces:
         assert p.get("class")=="Part"
@@ -99,6 +174,12 @@ def check_sect(doc):
         assert p.findtext("Properties/bool[@name='Anchored']")=="true"
         for flag in ("CanQuery","CanCollide","CanTouch","CastShadow"):
             assert p.findtext(f"Properties/bool[@name='{flag}']")=="false"
+    from sect import precinct
+    original = precinct(7319)
+    assert original == precinct(7319)
+    for seed in range(8):
+        other = precinct(seed)
+        assert [k for k in original if original[k]!=other[k]] == ["Assembly"]
     print("PeakCourt",len(pieces),"static parts offstage")
 
 
