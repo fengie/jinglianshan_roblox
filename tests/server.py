@@ -1,9 +1,32 @@
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parent))
+from build import gallery
+
+
+def destinations():
+    """Drive the server with the browser's keys and the actual rack pivots."""
+    tree = gallery()
+    rows = tree["ReplicatedStorage"]["Catalogue"]
+    seen = set()
+    for label, row in rows.items():
+        if label.startswith("$"):
+            continue
+        for name in row["$properties"]["Value"].split("|")[2:]:
+            assert name not in seen and name not in ("Lake", "Home")
+            seen.add(name)
+            rack, = [r for r in ("Kit", "Exhibits") if name in tree["Workspace"][r]]
+            model = tree["Workspace"][rack][name]
+            x, y, z = model["Origin"]["$properties"]["CFrame"][:3]
+            yield f'{{{json.dumps(name)}, {rack.lower()}, vector.create({x},{y},{z})}},'
+    assert seen
+
+
 for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers"),
                      ("bench/LightCheck","views")]:
     side = "client" if case == "views" else "server"
@@ -41,7 +64,11 @@ with tempfile.TemporaryDirectory() as directory:
     fit = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8")
     arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
     path = Path(directory) / "arrivals.luau"
-    path.write_text((here/"arrivals.luau").read_text(encoding="utf8").replace("-- ARRIVALS",arrivals), encoding="utf8")
+    simulation = (here/"arrivals.luau").read_text(encoding="utf8")
+    for marker, code in [("-- ARRIVALS", arrivals), ("-- DESTINATIONS", "\n".join(destinations()))]:
+        assert simulation.count(marker) == 1
+        simulation = simulation.replace(marker, code)
+    path.write_text(simulation, encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
     light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
