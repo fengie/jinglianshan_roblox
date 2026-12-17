@@ -20,6 +20,7 @@ with TemporaryDirectory() as tmp:
     outputs = [out / "Models.zip", out / "SHA256SUMS.txt"]
     baseline = [path.read_bytes() for path in outputs]
     for filename, before, after in (
+        ("AssetBench.rbxlx", b"Build AssetBench ", b"Build CheckBench "),
         ("CheckBench.rbxlx", b"BenchPlayers", b"OtherPlayers"),
         ("CheckBench.rbxlx", b"ServerScriptService", b"ServerStorage"),
         ("WindBell.rbxmx", b'CanQuery">false', b'CanQuery">true'),

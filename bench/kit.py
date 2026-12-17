@@ -4,6 +4,7 @@ import json, math, subprocess, sys
 import xml.etree.ElementTree as ET
 from copy import deepcopy
 import courtyard
+from place_origin import add_origin, origin_fields, label
 
 INK, GOLD, RED, PAPER, WOOD = "242637", "e5ad54", "ad3930", "fff0cf", "552d2a"
 STONE, JADE = "807675", "215659"
@@ -148,6 +149,7 @@ def standalone_tree(item, origin=None):
 def build(rojo):
     OUT.mkdir(exist_ok=True)
     models,tree=assemble()
+    add_origin(tree, "AssetBench")
     project=OUT/"bench.project.json"
     project.write_text(json.dumps({"name":"Bench","tree":tree}))
     path=OUT/"AssetBench.rbxlx"
@@ -178,6 +180,8 @@ def build(rojo):
     script(scripts,"LocalScript","Check",(HERE/"Check.client.luau").read_text(encoding="utf-8"))
     server=ET.SubElement(doc.getroot(),"Item",{"class":"ServerScriptService","referent":"KIT_SSS"})
     script(server,"Script","Peers",(HERE/"Peers.server.luau").read_text(encoding="utf-8"))
+    (title, revision), = origin_fields(doc)
+    title.text = label("CheckBench", None if revision.text == "local" else revision.text)[0]
     doc.write(OUT/"CheckBench.rbxlx",encoding="utf-8")
 
 if __name__=="__main__":

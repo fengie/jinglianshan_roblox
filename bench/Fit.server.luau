@@ -145,6 +145,10 @@ local run = game:GetService("RunService")
 if run:IsStudio() then
     local stats = game:GetService("Stats")
     local roster = game:GetService("Players")
+    local changed = false
+    local function markChanged() changed = true end
+    roster.PlayerAdded:Connect(markChanged)
+    roster.PlayerRemoving:Connect(markChanged)
     local elapsed, samples, slow, peak = 0, 0, 0, 0
     run.Heartbeat:Connect(function(dt)
         elapsed += dt
@@ -152,9 +156,14 @@ if run:IsStudio() then
         peak = math.max(peak,dt)
         if dt > .05 then slow += 1 end
         if elapsed < 30 then return end
-        print(string.format("Kit server %.1fs players=%d steps=%d over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f sendKbps=%.1f",
-            elapsed,#roster:GetPlayers(),samples,slow,peak*1000,stats.InstanceCount,
-            gcinfo(),stats:GetTotalMemoryUsageMb(),stats.DataSendKbps))
+        if changed then
+            print("Kit server excluded. Players changed during window.")
+            changed = false
+        else
+            print(string.format("Kit server %.1fs players=%d steps=%d over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f sendKbps=%.1f",
+                elapsed,#roster:GetPlayers(),samples,slow,peak*1000,stats.InstanceCount,
+                gcinfo(),stats:GetTotalMemoryUsageMb(),stats.DataSendKbps))
+        end
         elapsed, samples, slow, peak = 0, 0, 0, 0
     end)
 end

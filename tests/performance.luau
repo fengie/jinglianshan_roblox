@@ -10,8 +10,24 @@ local services={RunService=run,Stats={InstanceCount=99,DataSendKbps=17,
 local game={GetService=function(_,name) return services[name] end}
 local count,report=0,nil
 local input = {InputBegan=signal(),WindowFocused=signal(),WindowFocusReleased=signal()}
-local Enum = {KeyCode={K="K",Y="Y",U="U"}}
-local player = {Character={GetAttribute=function() return false end}}
+local Enum = {KeyCode={K="K",Y="Y",U="U",J="J"}}
+local live=0
+local Color3={fromRGB=function(r) return r end}
+local Instance={new=function(kind)
+    assert(kind=="SelectionBox")
+    live+=1
+    return {Destroy=function(self)
+        assert(self.Parent and self.Adornee==self.Parent and self.Parent.Name~="HumanoidRootPart")
+        self.Parent=nil
+        live-=1
+    end}
+end}
+local function parts()
+    local list={{Name="HumanoidRootPart",IsA=function() return true end},{IsA=function() return false end}}
+    for i=1,16 do table.insert(list,{Name="Part"..i,IsA=function(_,kind) return kind=="BasePart" end}) end
+    return list
+end
+local player = {CharacterRemoving=signal(),Character={GetChildren=parts,GetAttribute=function() return false end}}
 local effects,rippleConnection,atLake = nil,nil,false
 local motions = {}
 local workspace = {FindFirstChild=function() return effects end}
@@ -48,6 +64,8 @@ local task = {wait=function(seconds)
     -- Starting a second exercise while one is active must do nothing.
     input.InputBegan.fire({KeyCode="Y"},false)
     input.InputBegan.fire({KeyCode="U"},false)
+    input.InputBegan.fire({KeyCode="J"},false)
+    assert(live==0)
 end}
 local function start()
     local print=function(line)
@@ -58,7 +76,8 @@ local function start()
 end
 start()
 assert(not run.Heartbeat.fire and not run.PreRender.fire and not input.InputBegan.fire
-    and not input.WindowFocused.fire and not input.WindowFocusReleased.fire)
+    and not input.WindowFocused.fire and not input.WindowFocusReleased.fire
+    and not services.Players.PlayerAdded.fire and not services.Players.PlayerRemoving.fire and not player.CharacterRemoving.fire)
 studio=true
 start()
 local step=run.Heartbeat.fire or run.PreRender.fire
@@ -88,6 +107,42 @@ if run.PreRender.fire then
     window(false)
     count=0
     print("Unknown, mixed, inactive and restored client windows passed")
+    local roster=services.Players
+    roster.GetPlayers=function() return {player,{}, {Character=player.Character},{Character=player.Character}} end
+    local function toggle() input.InputBegan.fire({KeyCode="J"},false) end
+    input.InputBegan.fire({KeyCode="J"},true)
+    assert(live==0)
+    for _,stop in {toggle,player.CharacterRemoving.fire,roster.PlayerRemoving.fire,roster.PlayerAdded.fire} do
+        toggle()
+        assert(live==30)
+        input.InputBegan.fire({KeyCode="Y"},false)
+        assert(calls==0)
+        window(true)
+        window(true)
+        stop()
+        assert(live==0)
+        window(true)
+        window(false)
+    end
+    for _=1,100 do toggle() toggle() end
+    assert(live==0)
+    window(true)
+    window(false)
+    count=0
+    print("Body box limits, teardown and clean sample recovery passed")
+end
+if run.Heartbeat.fire then
+    local roster=services.Players
+    for _,events in {{roster.PlayerRemoving,roster.PlayerAdded},{roster.PlayerAdded},{roster.PlayerRemoving}} do
+        step(1/16)
+        for _,event in events do if event.fire then event.fire() end end
+        for _=1,1916 do step(1/64) end
+        assert(count==1 and report=="Kit server excluded. Players changed during window.",report)
+        for _=1,1920 do step(1/64) end
+        assert(count==2 and report:find("players=2 steps=1920 over50ms=0 maxMs=15.6",1,true))
+        count=0
+    end
+    print("Server join, leave, replacement and clean recovery passed")
 end
 for window=1,120 do
     -- Binary fractions sum to exactly 30 seconds. Alternate smooth and stalled.

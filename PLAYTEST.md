@@ -1,5 +1,11 @@
 # First walk
 
+Before Play, expand ServerStorage in Explorer. Look for **Build**, the place name and
+the eight-character prefix of the [release](https://github.com/fengie/jinglianshan_roblox/releases)
+revision. Select it to compare the full Value with the Studio tag after removing `studio-`.
+Manual builds normally say `local`. Older copies may have no label. A label identifies the input
+build only. Check version history for later edits and preserve them before replacing a copy.
+
 Use [Studio testing modes](https://create.roblox.com/docs/studio/testing-modes) with a fresh place. Check the Output window on both sides. Record actual Studio version, place source revision and device. Builds do not establish the observations below.
 
 1. Start without instructions. Can you find the first lantern and distinguish the choices without help? Record where you first hesitate.
@@ -64,6 +70,20 @@ print `Kit client excluded` instead of frame statistics. Repeat a phase if
 any window was excluded. Switching away during Y invalidates the whole
 comparison even if the avatar returns normally. Stop Play and start fresh.
 These events do not measure visibility, hardware tier or the cause of a stall.
+
+If a name floats above an empty lane, first [compare against a plain spawn](https://github.com/fengie/jinglianshan_roblox/issues/2#issuecomment-7790439734).
+In local Studio Play press **J** for [body part boxes](https://create.roblox.com/docs/reference/engine/classes/SelectionBox)
+on your current character (jade) and one other (amber). Walk through the gate
+and check separation. Press J to clear. Refresh after a respawn. A roster
+change clears the boxes. They show part extents, not collision shapes or
+loaded appearances. Ignore all timings from this diagnostic session. Restart
+Play with visible moving avatars before a graphics comparison or soak.
+
+A join or departure prints `Kit server excluded` for that window, even if
+a replacement restores the count. Keep that marker. Restart an interrupted
+comparison after warmup. During the hour test, schedule churn outside the
+steady samples. Check a leave and rejoin within 30 seconds, then confirm
+the next full stable window reports steps again.
 
 1. Record build, device class, resolution, graphics quality and actual client count.
    Start with low graphics on the weakest available machine, then repeat on a faster one.
