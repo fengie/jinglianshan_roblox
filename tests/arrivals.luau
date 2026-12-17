@@ -17,6 +17,7 @@ local now = 0
 local os = {clock=function() return now end}
 local task = {wait=coroutine.yield,spawn=function(f,c) coroutine.wrap(f)(c) end}
 local workspace = {}
+local exhibits, kit
 -- ARRIVALS
 
 local function arrive()
@@ -101,6 +102,62 @@ end
 leave(a)
 assert(not next(bindings) and not next(moved))
 print("Workshop churn at 2 to 64 simulated players, late requests and survivor travel passed")
+-- The separate workshop above has no Exhibits. Mount the main gallery racks
+-- now and send the same two players through every browser destination.
+local function rack()
+    return {FindFirstChild=function(self,key) return self[key] end}
+end
+exhibits, kit = rack(), rack()
+local catalogue = {
+    -- DESTINATIONS
+}
+for _,entry in catalogue do
+    local name,parent,pos = table.unpack(entry)
+    parent[name] = {Parent=parent,PrimaryPart={Position=pos},
+        IsA=function(_,class) return class=="Model" end}
+end
+local visitor,left,readyLeft=arrive()
+local peer,right,readyRight=arrive()
+readyLeft()
+readyRight()
+local key,parent=table.unpack(catalogue[1])
+local pivot=parent[key].PrimaryPart
+parent[key].PrimaryPart=nil
+local gate=left.Position
+for _,bad in {key,"Missing",{},string.rep("x",49)} do
+    remote.fire(visitor,bad)
+    assert(left.Position==gate and not moved[visitor])
+end
+parent[key].PrimaryPart=pivot
+for _,entry in catalogue do
+    local name,folder,pos=table.unpack(entry)
+    now+=1
+    local waiting=right.Position
+    remote.fire(visitor,name)
+    assert(right.Position==waiting,name)
+    local firstVisit=left.Position
+    remote.fire(visitor,"Home")
+    remote.fire(peer,name)
+    assert(left.Position==firstVisit,name)
+    for _,body in {left,right} do
+        local point=body.Position
+        assert(point.Y==4 and math.abs(point.X-pos.X)<=9,name)
+        assert(point.Z==pos.Z+(if folder==kit then 21 else 10),name)
+        assert(math.abs(point.X)<192 and point.Z>-392 and point.Z<200,name)
+    end
+    assert(math.abs(left.Position.X-right.Position.X)>=5,name)
+    now+=1
+    remote.fire(visitor,"Home")
+    assert(right.Position.Z~=96,name)
+    remote.fire(peer,"Home")
+    assert(left.Position.Z==96 and right.Position.Z==96,name)
+    assert(math.abs(left.Position.X-right.Position.X)>=5,name)
+end
+leave(visitor)
+leave(peer)
+assert(not next(bindings) and not next(moved))
+print(#catalogue,"gallery destinations with two visitors, invalid requests, cooldown, return and cleanup passed")
+
 local slots={}
 for i=1,13 do
     local _,body,done=arrive()
