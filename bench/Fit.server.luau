@@ -125,6 +125,7 @@ players.PlayerRemoving:Connect(function(player)
     bindings[player], moved[player] = nil, nil
 end)
 visit.OnServerEvent:Connect(function(player, destination)
+    if not bindings[player] then return end
     if destination ~= nil and destination ~= "Lake" then return end
     local avatar = player.Character
     local body = avatar and avatar:FindFirstChildOfClass("Humanoid")

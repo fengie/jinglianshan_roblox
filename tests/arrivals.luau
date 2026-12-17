@@ -65,7 +65,42 @@ local late,root,finish=arrive()
 leave(late)
 finish()
 assert(root.Position.X==0)
+-- Keep one visitor connected while other characters turn over. Hold references
+-- after departure so garbage collection cannot hide an uncleared cooldown.
+local function count(entries)
+    local total=0
+    for _ in entries do total+=1 end
+    return total
+end
+for _,size in {2,4,8,16,32,64} do
+    local guests={}
+    for i=2,size do
+        local p,body,ready=arrive()
+        ready()
+        remote.fire(p,"Lake")
+        assert(p.Character.AtLake and moved[p])
+        table.insert(guests,{p,body,body.Position})
+    end
+    assert(count(bindings)==size and count(moved)==size)
+    now+=1
+    for _,guest in guests do
+        local p,body,position=table.unpack(guest)
+        leave(p)
+        remote.fire(p,"Lake")
+        assert(not moved[p], "Late travel restored a departed player's cooldown")
+        assert(body.Position==position and p.Character.AtLake)
+    end
+    assert(count(bindings)==1 and count(moved)==1 and r.Position==idle)
+    remote.fire(a,"Lake")
+    assert(a.Character.AtLake)
+    now+=1
+    remote.fire(a,"Lake")
+    assert(not a.Character.AtLake and r.Position.Z==96)
+    idle=r.Position
+end
 leave(a)
+assert(not next(bindings) and not next(moved))
+print("Workshop churn at 2 to 64 simulated players, late requests and survivor travel passed")
 local slots={}
 for i=1,13 do
     local _,body,done=arrive()

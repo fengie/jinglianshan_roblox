@@ -92,9 +92,13 @@ the next full stable window reports steps again.
    Repeat with clouds and effects toggled, keeping the camera and route identical.
    Compare p50 and p95, frames over 50 ms, server steps, outbound rate and peak.
    Initially investigate sustained p95 over 34 ms on low or 17 ms on fast hardware.
-3. Repeat K return, swaps, respawn and staggered departures for an hour.
-   Hold one client connected. Every ten minutes restore the same occupancy and camera,
-   allow 60 seconds idle and compare instances, heap and process memory at that point.
+3. Keep one client connected for six blocks of 20 server windows after warmup.
+   In windows 1 through 15 repeat K returns, swaps and respawns. Have another
+   client leave during travel and rejoin in each block. Check the remaining
+   player can still travel. Restore occupancy and camera before window 16.
+   Rest for windows 16 and 17. Compare the lowest instances, heap and process
+   memory in windows 18 through 20. Repeat with both clients idle throughout
+   as a control. Keep all exclusion markers and restart if recovery is interrupted.
    Investigate repeated rising floors across three recoveries, lingering effects,
    duplicate callbacks or lost controls. Profile the responsible phase before scaling.
 4. Repeat on a private server with real clients and the Developer Console before
