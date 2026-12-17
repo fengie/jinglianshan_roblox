@@ -197,7 +197,7 @@ def build(rojo, seed):
             "Lighting":morning(),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
-            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(),
+            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed),
                                  "VisitCourt":node("RemoteEvent")},
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
