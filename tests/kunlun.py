@@ -79,6 +79,47 @@ def check_light(doc):
                                        "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
+def blocks_view(camera, target, box):
+    # Clip the camera-to-target segment against each pair of local box faces.
+    center, size, rotation = box
+    near, far = 0., 1.
+    for axis, width in enumerate(size):
+        normal = rotation[axis::3]
+        start = sum((x-y)*r for x,y,r in zip(camera,center,normal))
+        delta = sum((x-y)*r for x,y,r in zip(target,camera,normal))
+        if abs(delta) < 1e-8:
+            if abs(start) > width/2:
+                return False
+            continue
+        a,b = sorted(((-width/2-start)/delta, (width/2-start)/delta))
+        near,far = max(near,a), min(far,b)
+        if near >= far:
+            return False
+    return True
+
+
+def check_approach(camera, pieces, ranks):
+    # Only solid shapes in the packaged study. Mesh clouds need a rendered check.
+    boxes = {}
+    for part in pieces:
+        if name(part).startswith("Vapor"):
+            continue
+        frame = part.find("Properties/CoordinateFrame")
+        size = part.find("Properties/*[@name='size']")
+        boxes[part] = (tuple(float(frame.findtext(k)) for k in "XYZ"),
+                       tuple(float(size.findtext(k)) for k in "XYZ"),
+                       tuple(float(frame.findtext(f"R{i}{j}")) for i,j in product(range(3),repeat=2)))
+    targets = [(p,boxes[p][0]) for p in ranks.findall("Item") if name(p).startswith("Cap")]
+    assert len(targets)==30
+    # Sample the center and both edges just above the paving at workshop scale.
+    targets.extend((None,(1400+x*.4,176*.4+.04,z*.4))
+                   for x,z in product((-15,0,15),range(-30,4)))
+    for owner,point in targets:
+        for part,box in boxes.items():
+            if part is not owner:
+                assert not blocks_view(camera,point,box), (name(part),point)
+
+
 def check_sect(doc):
     root, = [p for p in doc.findall("./Item[@class='ReplicatedStorage']/Item") if name(p)=="PeakCourt"]
     groups = root.findall("Item")
@@ -96,6 +137,7 @@ def check_sect(doc):
     down, ahead = (cy-ty)/length, (cz-tz)/length
     ranks, = [g for g in groups if name(g)=="Assembly"]
     assert len(list(ranks.iter("Item"))) == 61
+    check_approach((cx,cy,cz),pieces,ranks)
     slots = {"Robe":set(),"Cap":set()}
     for p in ranks.findall("Item"):
         kind = name(p).rstrip("0123456789")
