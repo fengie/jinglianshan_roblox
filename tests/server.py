@@ -4,8 +4,10 @@ import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers")]:
-    script = (here.parent / f"{source}.server.luau").read_text(encoding="utf8")
+for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), ("bench/Peers","peers"),
+                     ("bench/LightCheck","views")]:
+    side = "client" if case == "views" else "server"
+    script = (here.parent / f"{source}.{side}.luau").read_text(encoding="utf8")
     if case == "valley":
         marker = "local last=os.clock()"
         assert script.count(marker) == 1

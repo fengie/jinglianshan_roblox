@@ -33,6 +33,8 @@ local sea = court:WaitForChild("Sea")
 local prompts = game:GetService("ProximityPromptService")
 local saved
 local view
+local assembly = court:WaitForChild("Assembly")
+local elevated = false
 local refresh
 local rippleConnection
 local function stopRipples()
@@ -42,6 +44,8 @@ local function restore()
     if not saved then return end
     court.Parent = storage
     formation.Parent = court
+    assembly.Parent = court
+    elevated = false
     sea.Parent = if clouds.Enabled then court else storage
     view = nil
     local camera = workspace.CurrentCamera
@@ -249,6 +253,18 @@ local function enterLake()
     refresh()
 end
 
+local function sectCamera(camera)
+    if elevated then
+        camera.FieldOfView = 48
+        camera.Focus = CFrame.new(1400,86,-10)
+        camera.CFrame = CFrame.lookAt(Vector3.new(1400,104,47),camera.Focus.Position)
+    else
+        camera.FieldOfView = 51
+        camera.Focus = CFrame.new(1400,76,0)
+        camera.CFrame = CFrame.lookAt(Vector3.new(1400,32,204),camera.Focus.Position)
+    end
+end
+
 local function selectView(code)
     if code == Enum.KeyCode.K then
         stopWalk()
@@ -278,6 +294,18 @@ local function selectView(code)
             ring.Parent = if ring.Parent == lake then storage else lake
             return
         elseif code ~= Enum.KeyCode.H and code ~= Enum.KeyCode.B then
+            return
+        end
+    end
+    if view == Enum.KeyCode.G then
+        if code == Enum.KeyCode.H then
+            elevated = not elevated
+            sectCamera(workspace.CurrentCamera)
+            refresh()
+            return
+        elseif code == Enum.KeyCode.B then
+            assembly.Parent = if assembly.Parent == court then storage else court
+            refresh()
             return
         end
     end
@@ -347,9 +375,7 @@ local function selectView(code)
         end
         if view == Enum.KeyCode.G then
             court.Parent = workspace
-            camera.FieldOfView = 51
-            camera.Focus = CFrame.new(1400,76,0)
-            camera.CFrame = CFrame.lookAt(Vector3.new(1400,32,204),camera.Focus.Position)
+            sectCamera(camera)
             return
         end
         camera.FieldOfView = 55
@@ -397,6 +423,7 @@ refresh = function()
         tour.Visible = not view
         tour.Position = UDim2.new(.5,0,1,-42)
         tour.Text = if walking then "B  Stop" else "B  Walk"
+        high.Position = UDim2.new(.5,96,1,-6)
         high.Visible, gate.Visible = true,true
         gate.Position, gate.Text = UDim2.new(.5,0,1,-6),"K  Return"
         high.Text = if view then "H  Return" else "H  Shore"
@@ -409,10 +436,17 @@ refresh = function()
     ward.Visible = view == Enum.KeyCode.G
     weather.Visible = ward.Visible
     walk.Visible = not ward.Visible
-    high.Visible = not ward.Visible
+    high.Visible = true
+    high.Position = UDim2.new(.5,96,1,if ward.Visible then -42 else -6)
     high.Text = if view == Enum.KeyCode.H then "H  Return" else "H  Vista"
     walk.Text = if player.Character and player.Character:GetAttribute("InCourt") then "M  Return" else "M  Court"
     peaks.Text = if ward.Visible then "G  Return" else "G  Sect"
+    if ward.Visible then
+        high.Text = if elevated then "H  Peaks" else "H  Court"
+        tour.Visible = true
+        tour.Position = UDim2.new(.5,-96,1,-42)
+        tour.Text = if assembly.Parent == court then "B  Hide ranks" else "B  Ranks"
+    end
     ward.Text = if formation.Parent == court then "F  Hide array" else "F  Show array"
 end
 local observers = {}
