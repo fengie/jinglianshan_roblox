@@ -51,26 +51,27 @@ local function test(k,at,dir,wall)
         rise=math.max(rise,math.abs(gap(last)-ground))
         cross=math.max(cross,math.abs((last-p):Dot(dir:Cross(Vector3.yAxis))))
         back=math.max(back,-step:Dot(dir))
-        if peak>70 and step:Dot(dir)>.05 and step:Dot(dir)<dt*70 then brake=true end
-        active=active or root.Dash.Enabled
+        if peak>200 and step:Dot(dir)>.05 and step:Dot(dir)<dt*150 then brake=true end
         local speed=root.AssemblyLinearVelocity:Dot(dir)
+        active=active or speed>50
         peak=math.max(peak,speed)
-        if root.Dash.Enabled and speed>60 and step:Dot(dir)<.05 then stuck+=1 end
+        if speed>60 and step:Dot(dir)<.05 then stuck+=1 end
         if t>.43 then drift=math.max(drift,math.abs(speed)) end
         table.insert(speeds,math.round(speed))
     end
     local d=(root.Position-p):Dot(dir)
     print("G81 dash",k.Name,math.round(d*10)/10,math.round(peak),math.round(drift),stuck,math.round(worst*1000),table.concat(speeds,","))
-    local valid=if wall then d>=1 and d<9 else d>=18 and d<=23 and brake and peak>=95
+    local valid=if wall then d>=1 and d<9 else d>=33 and d<=41 and brake and peak>=230
     print("G81 dash check",math.round(rise*100),math.round(cross*100),math.round(back*100),brake)
-    if not active or not valid or drift>1 or rise>.55 or cross>.6 or back>.45 or stuck>1 or root.Dash.Enabled or worst>.1 then failures+=1 end
+    if not active or not valid or drift>1 or rise>.55 or cross>.6 or back>.45 or stuck>1 or root.Flicker.Enabled or worst>.1 then failures+=1 end
 end
+assert(char.Humanoid.RigType==Enum.HumanoidRigType.R6)
 local at=Vector3.new(3072,262,92)
 local z,x=Vector3.zAxis,Vector3.xAxis
 test(Enum.KeyCode.W,at,-z)
 test(Enum.KeyCode.S,at,z)
-test(Enum.KeyCode.A,at,-x)
-test(Enum.KeyCode.D,at,x)
+test(Enum.KeyCode.A,at-z*40,-x)
+test(Enum.KeyCode.D,at-z*40,x)
 test(Enum.KeyCode.D,at+x*16+z*40,x,true)
 local wall=Instance.new("Part")
 wall.Anchored=true
@@ -87,8 +88,8 @@ for _,a in workspace.PeakCourt:GetChildren() do
         local side=if a.Position.Z < -3400 then 1 else -1
         local edge=a.Position+Vector3.yAxis*6-z*side*17
         print("G81 dash seam",a.Name)
-        test(Enum.KeyCode.S,edge-z*11,z)
-        test(Enum.KeyCode.W,edge+z*11,-z)
+        test(Enum.KeyCode.S,edge-z*20,z)
+        test(Enum.KeyCode.W,edge+z*20,-z)
     end
 end
 travel:FireServer("@01 Gate")

@@ -20,18 +20,17 @@ local function form(t)
 end
 -- The second press commits immediately. Releasing the first is mandatory.
 local function press(taps,key,now)
-    local pair=taps.key==key and taps.up and now-taps.at<=.255
+    local pair=taps.key==key and taps.up and now-taps.at<=.27
     taps.key,taps.at,taps.up=key,now,false
     if pair then taps.key=nil end
     return pair
 end
-local duration=.32
--- Integral of a linear kick, short crest and quadratic brake.
+-- Commit most of the step in the first tenth, then catch the body.
+local duration=.24
 local function distance(t)
     t=math.clamp(t,0,duration)
-    if t<.05 then return 68*t+600*t*t end
-    if t<.10 then return 4.9+128*(t-.05) end
-    return 11.3+128*.22/3*(1-((duration-t)/.22)^3)
+    if t<.075 then return 300*t end
+    return 22.5+16.5*(1-((duration-t)/.165)^3)
 end
 -- Runtime
 local run=game:GetService("RunService")
@@ -140,10 +139,10 @@ function Flow.start(blocked)
         [Enum.KeyCode.A]=Vector2.new(-1,0),[Enum.KeyCode.D]=Vector2.new(1,0),
     }
     local taps,ready={},0
-    local dash,drive,rush,query
+    local dash,rush,query,wake
     local function cancel()
         if not dash then return end
-        drive.Enabled=false
+        wake.Enabled=false
         trail.Enabled=false
         rush:Stop()
         dash=nil
@@ -153,15 +152,19 @@ function Flow.start(blocked)
             root.AssemblyLinearVelocity=Vector3.new(walk.X,v.Y,walk.Z)
         end
     end
+    local state=Enum.HumanoidStateType
+    local allowed={[state.Running]=true,[state.Landed]=true,[state.Jumping]=true,[state.Freefall]=true}
     local function canMove()
         return root and root.Parent and not root.Anchored and human.Health>0
             and not human.Sit and not human.PlatformStand and not blocked()
-            and not input:GetFocusedTextBox() and human:GetState()==Enum.HumanoidStateType.Running
+            and not input:GetFocusedTextBox() and allowed[human:GetState()]
     end
     local function puff(scale)
+        if human.FloorMaterial==Enum.Material.Air then return end
         local hit=workspace:Raycast(root.Position,-Vector3.yAxis*6,query)
         if hit and hit.Material~=Enum.Material.Water then
             Flow.contact(hit.Position+hit.Normal*.24,if hit.Instance==workspace.Terrain then workspace.Terrain:GetMaterialColor(hit.Material) else hit.Instance.Color,scale,false)
+            return hit.Distance
         end
     end
     listen(input.WindowFocusReleased,function() taps.key=nil cancel() end)
@@ -183,35 +186,58 @@ function Flow.start(blocked)
         dash={t=0,dir=dir,last=root.Position}
         landing=nil
         rush:Play()
-        puff(.43)
+        Flow.contact(root.Position,Color3.fromHex("74e7df"),.82,true)
+        dash.gap=puff(.5)
     end)
+    local function plant(blockedStep)
+        cancel()
+        if human.FloorMaterial~=Enum.Material.Air then
+            landing={os.clock(),if blockedStep then 1 else .78}
+            puff(landing[2])
+        else
+            Flow.contact(root.Position,Color3.fromHex("ffe2a0"),.55,true)
+        end
+    end
     local function step(dt)
-        if not canMove() or (root.Position-dash.last).Magnitude>12 or dt>.10 then cancel() return end
+        if not canMove() or (root.Position-dash.last).Magnitude>math.max(16,(dash.advance or 0)+9) or dt>.10 then cancel() return end
         if dt<=0 then return end
         local t=dash.t
         local dir=dash.dir
         local delta=distance(t+dt)-distance(t)
-        if delta<.01 or t>=duration then cancel() puff(.26) return end
+        if dash.stop or delta<.01 or t>=duration then plant(dash.stop) return end
         local frame=CFrame.lookAt(root.Position,root.Position+dir)
-        local hit=workspace:Blockcast(frame,Vector3.new(2.7,3.7,1.7),dir*(delta+.48),query)
+        local hit=workspace:Blockcast(frame,Vector3.new(2.7,3.7,1.7),dir*(delta+1.65),query)
         if hit and hit.Normal.Y<.65 then
-            cancel()
-            puff(.76)
-            return
+            -- Stop just short even when one fast frame spans the obstacle.
+            delta=math.min(delta,hit.Distance-1.65)
+            if delta<.05 then plant(true) return end
+            dash.stop=true
         end
         dash.last=root.Position
+        dash.advance=delta
         dash.t+=dt
-        drive.PlaneVelocity=Vector2.new(dir.X,dir.Z)*(delta/dt)
-        drive.Enabled=true
-        trail.Enabled=t<.19 and not gui.ReducedMotionEnabled
+        local vy=root.AssemblyLinearVelocity.Y
+        -- Follow gentle ramps only while supported. Never pull a jump back down.
+        if human.FloorMaterial==Enum.Material.Air or human.Jump or human:GetState()==state.Jumping then
+            dash.gap=nil
+        elseif dash.gap and not dash.stop then
+            local floor=workspace:Raycast(root.Position+dir*delta,-Vector3.yAxis*6,query)
+            if floor and floor.Normal.Y>.95 then
+                local dy=dash.gap-floor.Distance
+                if math.abs(dy)<.18*delta+.15 then vy=dy/dt end
+            end
+        end
+        root.AssemblyLinearVelocity=dir*(delta/dt)+Vector3.yAxis*vy
+        trail.Enabled=t<.12 and not gui.ReducedMotionEnabled
+        wake.Enabled=trail.Enabled
         local lean=root.CFrame:VectorToObjectSpace(dir)*math.min(1,delta/dt/95)
-        bend(waist,lean.Z*.46,0,-lean.X*.4)
-        bend(shoulder,-.68*lean.Magnitude,0,.18*lean.Magnitude)
+        bend(waist,-lean.Z*.56,lean.X*.38,0)
+        bend(shoulder,0,0,-.76*lean.Magnitude)
     end
     local function clear()
         cancel()
         taps.key,ready=nil,0
-        query,drive,rush=nil,nil,nil
+        query,rush,wake=nil,nil,nil
         restore()
         if air then air:Disconnect() air=nil end
         if trail then
@@ -228,9 +254,9 @@ function Flow.start(blocked)
         local r=char:WaitForChild("HumanoidRootPart",8)
         if avatar~=char or not h or not r or not char.Parent then return end
         human,root=h,r
-        local hand=char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm") or root
-        shoulder=char:FindFirstChild("RightShoulder",true) or char:FindFirstChild("Right Shoulder",true)
-        waist=char:FindFirstChild("Waist",true) or char:FindFirstChild("RootJoint",true)
+        local hand=char:FindFirstChild("Right Arm") or root
+        shoulder=char:FindFirstChild("Right Shoulder",true)
+        waist=char:FindFirstChild("RootJoint",true)
         trail=Instance.new("Trail")
         trail.Attachment0=Instance.new("Attachment",hand)
         trail.Attachment1=Instance.new("Attachment",hand)
@@ -244,23 +270,25 @@ function Flow.start(blocked)
         query.FilterDescendantsInstances={char}
         query.RespectCanCollide=true
         query.CollisionGroup=r.CollisionGroup
-        local pivot=Instance.new("Attachment",r)
-        drive=Instance.new("LinearVelocity")
-        drive.Name="Dash"
-        drive.Enabled=false
-        drive.Attachment0=pivot
-        drive.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
-        drive.PrimaryTangentAxis=Vector3.xAxis
-        drive.SecondaryTangentAxis=Vector3.zAxis
-        drive.ForceLimitsEnabled=true
-        drive.MaxForce=r.AssemblyMass*12000
-        drive.Parent=r
+        -- One tapering body echo, independent of the swinging hand.
+        wake=trail:Clone()
+        wake.Name="Flicker"
+        local edge=Instance.new("Attachment",r)
+        local hem=Instance.new("Attachment",r)
+        hem.Position=Vector3.new(0,-1.15,0)
+        table.insert(tails,hem)
+        edge.Position=Vector3.new(0,1.35,0)
+        wake.Attachment0,wake.Attachment1=hem,edge
+        wake.Lifetime=.095
+        wake.WidthScale=NumberSequence.new(1,0)
+        wake.Transparency=NumberSequence.new(.42,1)
+        wake.Parent=r
+        table.insert(tails,edge)
+        table.insert(tails,wake)
         rush=Instance.new("Sound")
         rush.SoundId="rbxasset://sounds/action_falling.ogg"
-        rush.Volume,rush.PlaybackSpeed=.32,1.65
+        rush.Volume,rush.PlaybackSpeed=.48,1.35
         rush.Parent=r
-        table.insert(tails,pivot)
-        table.insert(tails,drive)
         table.insert(tails,rush)
         trail.Parent=hand
         air=h.StateChanged:Connect(function(_,state)
@@ -279,7 +307,7 @@ function Flow.start(blocked)
                     Flow.contact(hit.Position+hit.Normal*.27,if hit.Instance==workspace.Terrain then workspace.Terrain:GetMaterialColor(hit.Material) else hit.Instance.Color,power,false)
                 end
             else fall=nil end
-            if not swing then trail.Enabled=false end
+            if not swing and not dash then trail.Enabled=false end
         end)
     end
     function Flow.practice()
@@ -296,7 +324,15 @@ function Flow.start(blocked)
     listen(run.PreAnimation,function() if pose and next(pose) then restore() end end)
     listen(run.PreSimulation,function(dt)
         if not root or not trail then return end
-        if dash then pose=pose or {} step(dt) return end
+        if dash then
+            if fall then
+                fall.top=math.max(fall.top,root.Position.Y)
+                fall.last=root.Position
+            end
+            pose=pose or {}
+            step(dt)
+            return
+        end
         if fall then
             local p=root.Position
             if (p-fall.last).Magnitude>16 then fall=nil
@@ -325,10 +361,8 @@ function Flow.start(blocked)
             end
             if t>=.67 then swing=nil end
         end
-        bend(waist,-dip*.54-a*.17,a*.68,0)
-        if human.RigType==Enum.HumanoidRigType.R15 then
-            bend(shoulder,a*1.72+dip*.4,0,a*.28)
-        else bend(shoulder,0,0,a*1.7+dip*.4) end
+        bend(waist,dip*.48+a*.17,0,a*.52)
+        bend(shoulder,0,0,a*1.7+dip*.4)
     end)
     listen(player.CharacterRemoving,function(char) if char==avatar then clear() end end)
     listen(player.CharacterAdded,attach)

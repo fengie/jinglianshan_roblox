@@ -5,24 +5,24 @@ assert(not press(taps,"W",.04))
 taps.up=true
 assert(not press(taps,"A",.1))
 taps.up=true
-assert(not press(taps,"A",.36))
+assert(not press(taps,"A",.38))
 taps.up=true
 assert(press(taps,"A",.58))
 assert(not press(taps,"A",.63))
-assert(math.abs(distance(.05)-4.9)<.001 and math.abs(distance(.1)-11.3)<.001)
-assert(distance(.32)>20 and distance(.32)<21 and distance(1)==distance(.32))
+assert(math.abs(distance(.05)-15)<.001 and math.abs(distance(.075)-22.5)<.001)
+assert(distance(.1)>28 and distance(.24)==39 and distance(1)==distance(.24))
 for _,hz in {20,30,60,144,240} do
-    local t,total,prev=0,0,130
+    local t,total,prev=0,0,301
     while t<duration do
         local nextT=t+1/hz
         local step=distance(nextT)-distance(t)
-        assert(step>=0 and step*hz<=128.001)
+        assert(step>=0 and step*hz<=300.001)
         if t>.1 then assert(step*hz<=prev+.001) end
         prev=step*hz
         total+=step
         t=nextT
     end
-    assert(math.abs(total-20.68667)<.001 and prev<4)
+    assert(math.abs(total-39)<.001 and prev<15)
 end
 print("Release, timing, direction change, braking and distance at five rates passed")
 

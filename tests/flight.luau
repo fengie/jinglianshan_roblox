@@ -1,0 +1,64 @@
+-- Solo Studio client. Focus the viewport before the countdown ends.
+if not game then return end
+local r=game:GetService("RunService")
+assert(r:IsStudio() and r:IsClient() and r:IsRunning() and #game.Players:GetPlayers()==1)
+local v=game:GetService("UserInputService"):CreateVirtualInput()
+local char=game.Players.LocalPlayer.Character
+local root=char.HumanoidRootPart
+local cam=workspace.CurrentCamera
+local function tap(k)
+    v:SendKey(true,k,false)
+    task.wait(.055)
+    v:SendKey(false,k,false)
+end
+task.wait(9)
+local travel=game.ReplicatedStorage.VisitCourt
+travel:FireServer("@08 Mirror lake")
+task.wait(3)
+print("G81 air rig",char.Humanoid.RigType,root:FindFirstChild("Dash"))
+assert(char.Humanoid.RigType==Enum.HumanoidRigType.R6 and not root:FindFirstChild("Dash"))
+local W,J=Enum.KeyCode.W,Enum.KeyCode.Space
+local at=Vector3.new(3072,262,88)
+local function flight(mode)
+    root.CFrame=CFrame.new(at)
+    root.AssemblyLinearVelocity=Vector3.zero
+    cam.CFrame=CFrame.lookAt(at+Vector3.new(0,7,14),at)
+    task.wait(.8)
+    local floor=root.Position.Y
+    if mode=="rising" or mode=="falling" then tap(J) end
+    if mode=="falling" then task.wait(.17) end
+    tap(W)
+    task.wait(.055)
+    local p=root.Position
+    local up=root.AssemblyLinearVelocity.Y
+    v:SendKey(true,W,false)
+    local upright=true
+    local released,jumpUp=false,false
+    local t,first,early,high,peak,enabled=0,0,0,p.Y,0,false
+    while t<.8 do
+        t+=r.PreRender:Wait()
+        upright=upright and root.CFrame.UpVector.Y>.85 and char.Humanoid:GetState()~=Enum.HumanoidStateType.FallingDown
+        if first==0 and -root.AssemblyLinearVelocity.Z>80 then
+            enabled=true
+            first=t
+            if mode=="during" then v:SendKey(true,J,false) end
+        end
+        if t<.07 then early=p.Z-root.Position.Z end
+        if t>=.07 and not released then released=true v:SendKey(false,W,false) end
+        if t>=.14 and not jumpUp and mode=="during" then jumpUp=true v:SendKey(false,J,false) end
+        high=math.max(high,root.Position.Y)
+        peak=math.max(peak,-root.AssemblyLinearVelocity.Z)
+    end
+    local d=p.Z-root.Position.Z
+    print("G81 air",mode,math.round(up),math.round(d*10)/10,math.round(peak),math.round(high-floor),math.round(early),enabled,upright)
+    local phase=if mode=="rising" then up>0 elseif mode=="falling" then up<0 else true
+    return phase and upright and enabled and d>33 and d<41 and peak>230 and (mode=="ground" or high-floor>3) and not root.Flicker.Enabled and root.AssemblyLinearVelocity.Magnitude<1
+end
+local ok=true
+for _,mode in {"ground","rising","falling","during"} do
+    local pass=flight(mode)
+    ok=ok and pass
+end
+travel:FireServer("@01 Gate")
+print("G81 air complete",ok)
+assert(ok)
