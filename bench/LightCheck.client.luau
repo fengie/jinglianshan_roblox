@@ -74,7 +74,12 @@ local residents = if script then require(script.Parent:WaitForChild("Residents")
 local tweens = game:GetService("TweenService")
 local lake = workspace:WaitForChild("MirrorLake")
 local flow = if routes and script then require(storage:WaitForChild("Flow")) else nil
-if flow then flow.start() end
+local travelMenu
+if flow then
+    flow.start(function()
+        return view or player:GetAttribute("BrowsingGallery") or (travelMenu and travelMenu.Visible)
+    end)
+end
 local effects
 local motions = {}
 local function clearActivity()
@@ -558,7 +563,6 @@ end
 player.CharacterAdded:Connect(bind)
 if player.Character then bind(player.Character) else refresh() end
 -- A single menu for touch and keyboard. Travel also exits tours and fixed cameras.
-local travelMenu
 if routes then
     local stops = routes:GetChildren()
     table.sort(stops,function(a,b) return a.Name < b.Name end)

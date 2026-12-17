@@ -133,8 +133,9 @@ def grounds(seed):
             crossing(scene,a,b,clear_width=72,walkable=True)
             if a[2]!=b[2]:
                 # Continuous support under the oblique ends even at full lane width.
-                for x,h,z in (a,b):
-                    apron = solid(stroke(scene,"Apron",x,h-2,z,116,4,68, WALL))
+                # Extend from each court edge toward the span only.
+                for (x,h,z),direction in ((a,1),(b,-1)):
+                    apron = solid(stroke(scene,"Apron",x,h-2,z+17*direction,116,4,34, WALL))
                     apron["$properties"]["Material"] = "Marble"
     for key,piece in scene.items():
         if key.startswith("Span"):

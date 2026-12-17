@@ -124,6 +124,15 @@ def build(rojo):
             shadow = props.find("bool[@name='CastShadow']")
             if shadow is not None and shadow.text == "true":
                 props.remove(shadow)
+    # Solid scenery is queryable by default. Preserve all opt-outs and
+    # explicit collision contracts on both inspectable model racks.
+    for section in doc.find(".//Item[@class='Workspace']").findall("Item"):
+        if section.findtext("Properties/string[@name='Name']") in ("Exhibits","Kit"):
+            continue
+        for props in section.findall(".//Item[@class='Part']/Properties"):
+            query = props.find("bool[@name='CanQuery']")
+            if query is not None and query.text == "true" and props.findtext("bool[@name='CanCollide']") == "true":
+                props.remove(query)
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():

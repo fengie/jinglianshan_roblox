@@ -27,7 +27,7 @@ def mounted_parts(scene):
         for item in folder.findall("Item[@class='Part']"):
             props = item.find("Properties")
             tag = value(item,"Name").rstrip("0123456789")
-            if tag not in {"Curb","Lamp","Gallery","Pillar","Plaza","Court","Capital","Bracket",
+            if tag not in {"Apron","Side","Front","Rear","Curb","Lamp","Gallery","Pillar","Plaza","Court","Capital","Bracket",
                            "Eave","Column","Dais","Lintel","Fringe","Chain","Cap","Silk","Arm","Valance"}:
                 continue
             x,y,z,w,h,d = [float(props.findtext(key+"/"+a))
@@ -68,18 +68,32 @@ def mounted_parts(scene):
     for shaft,cap in runs(posts+sky["Capital"],2,30):
         seat(shaft,sky["Court"])
         seat(cap,sky["Eave"],True)
-    towns = 0
-    for folder in child(scene,"PeakCourt").findall("Item[@class='Folder']"):
+    peak = child(scene,"PeakCourt")
+    courts = []
+    for folder in peak.findall("Item[@class='Folder']"):
         parts = boxes(folder)
         if not parts["Court"]:
             continue
-        towns += 1
+        courts.extend(parts["Court"])
         for shaft,cap in runs(parts["Pillar"]+parts["Bracket"],2,12):
             seat(shaft,parts["Court"])
             seat(cap,parts["Eave"],True)
-    assert towns==5
+    assert len(courts)==5
+    aprons = boxes(peak)["Apron"]
+    assert len(aprons)==8
+    for apron in aprons:
+        court, = [c for c in courts if close(c[3],apron[3])
+                  and abs(c[0]-apron[0])+apron[4]/2<=c[4]/2]
+        assert close(abs(court[1]-apron[1]),(court[5]+apron[5])/2), ("court seam",apron[:2])
+        assert apron[5]>=34 and apron[4]>=116
     river = child(scene,"RiverCourt")
     hall = boxes(child(river,"Hall"))
+    rear, = hall["Rear"]
+    assert len(hall["Side"])==len(hall["Front"])==2
+    for wall in hall["Side"]:
+        front, = [f for f in hall["Front"] if abs(f[0]-wall[0])<(f[4]+wall[4])/2]
+        assert close(wall[1]-wall[5]/2,rear[1]+rear[5]/2), ("rear seam",wall[:2])
+        assert close(wall[1]+wall[5]/2,front[1]-front[5]/2), ("front seam",wall[:2])
     for group in runs(hall["Column"]+hall["Bracket"],5,12):
         seat(group[0],hall["Dais"])
         seat(group[-1],hall["Lintel"],True)

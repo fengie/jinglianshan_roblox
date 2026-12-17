@@ -83,7 +83,7 @@ def palace(walkable=False):
             block(p,"Throne",0,13+2*j,-168,w,2,10,(IVORY,RED,GOLD)[j],solid=True)
         block(p,"Carpet",0,12.04,-147,30,.08,53,"993527")
         for side in (-1,1):
-            block(p,"Side",side*78,28,-155,2,32,46,RED,solid=True,shadow=True)
+            block(p,"Side",side*78,28,-155,2,32,42,RED,solid=True,shadow=True)
             block(p,"Front",side*50,28,-133,57,32,2,RED,solid=True)
             for i in range(4):
                 x = side*(21+i*14)

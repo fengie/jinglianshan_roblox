@@ -112,12 +112,15 @@ if __name__=="__main__":
     scene = doc.find("Item[@class='Workspace']")
     ground = child(child(scene,"MirrorLake"),"Ground")
     court = child(child(scene,"PeakCourt"),"High court")
-    for parent,tag,offset in [(ground,"Lamp",-1),(court,"Bracket",.25)]:
+    hall = child(child(scene,"RiverCourt"),"Hall")
+    for parent,tag,offset in [(ground,"Lamp",-1),(court,"Bracket",.25),
+                              (child(scene,"PeakCourt"),"Apron",34),(hall,"Side",4)]:
         piece = min((p for p in parent.findall("Item") if named(p).startswith(tag)),
                     key=lambda p:float(p.findtext("Properties/CoordinateFrame/Y")))
-        y = piece.find("Properties/CoordinateFrame/Y")
-        original = [(y,y.text)]
-        y.text = str(float(y.text)+offset)
+        field = "Vector3/Z" if tag in ("Apron","Side") else "CoordinateFrame/Y"
+        target = piece.find("Properties/"+field)
+        original = [(target,target.text)]
+        target.text = str(float(target.text)+offset)
         if tag=="Lamp":
             for axis,extent in zip("XYZ",("2","4","2")):
                 node = piece.find("Properties/Vector3/"+axis)
