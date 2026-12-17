@@ -28,6 +28,7 @@ def check(doc):
         for model in models:
             name = value(model,"Name")
             assert model.get("class")=="Model", name
+            joints(model)
             pivot = child(model,"Origin")
             assert value(pivot,"Transparency")=="1" and value(pivot,"CanCollide")=="false", name
             pieces = [p for p in model.iter("Item") if p is not model and p is not pivot]
@@ -63,6 +64,54 @@ def check(doc):
 
 def vector(part,key):
     return tuple(float(part.findtext(f"Properties/*[@name='{key}']/{axis}")) for axis in "XYZ")
+
+
+def joints(model):
+    """Box seams after serialization, including quarter-turned patch copies."""
+    from itertools import combinations
+    name = value(model,"Name")
+    boxes = {}
+    kind = next((value(p,"Value") for p in model.findall("Item[@class='StringValue']")
+                 if value(p,"Name")=="Kind"),None)
+    origin = vector(child(model,"Origin"),"CFrame")
+    for p in model.findall("Item[@class='Part']"):
+        key = value(p,"Name")
+        if key=="Origin":
+            continue
+        frame = p.find("Properties/CoordinateFrame")
+        axes = [abs(float(frame.findtext(f"R{i}{j}"))) for i in range(3) for j in range(3)]
+        if any(.0001<x<.9999 for x in axes):
+            continue  # A rotated box's outer bounds are not its faces.
+        size = vector(p,"size")
+        bounds = []
+        for i,x in enumerate(vector(p,"CFrame")):
+            half = sum(axes[i*3+j]*size[j] for j in range(3))/2
+            bounds.append((x-half,x+half))
+        boxes[key] = bounds,(value(p,"Color3uint8"),value(p,"Material"))
+    eps = .001
+    for (a,(left,finish)),(b,(right,other)) in combinations(boxes.items(),2):
+        if finish==other and kind not in ("Bay","Roof","Clear"):
+            continue
+        if any(min(i[1],j[1])-max(i[0],j[0])<=eps for i,j in zip(left,right)):
+            continue  # Butt joints and edge contact have no shared volume.
+        for axis,(i,j) in enumerate(zip(left,right)):
+            for side in (0,1):
+                if axis==1 and side==0 and abs(i[0]-origin[1])<=eps:
+                    continue  # Underside seated on the floor.
+                assert abs(i[side]-j[side])>eps,(name,a,b,"coplanar","XYZ"[axis],side)
+    if kind=="Bay":
+        def join(a,b):
+            for i,j in zip(boxes[a][0],boxes[b][0]):
+                assert min(i[1],j[1])+eps>=max(i[0],j[0]),(name,a,b,"gap")
+        for i in (-1,1):
+            for j in (-1,1):
+                suffix = f"{i}_{j}"
+                post = "Post"+suffix
+                join("Floor","Foot"+suffix)
+                for key in ("Foot","Band","Bracket"):
+                    join(post,key+suffix)
+                join(post,"Lintel"+str(j))
+                join("Rail"+str(i),"Lintel"+str(j))
 
 
 def towns(scene):
