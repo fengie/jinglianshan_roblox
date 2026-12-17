@@ -9,6 +9,7 @@ local services={RunService=run,Stats={InstanceCount=99,DataSendKbps=17,
         PlayerAdded=signal(),PlayerRemoving=signal()}}
 local game={GetService=function(_,name) return services[name] end}
 local count,report=0,nil
+local residents,diagnostics,expectedSlow={},0,0
 local input = {InputBegan=signal(),WindowFocused=signal(),WindowFocusReleased=signal()}
 local Enum = {KeyCode={K="K",Y="Y",U="U",J="J"}}
 Enum.AssetFetchStatus = {Success="ok",Failure="failed"}
@@ -77,6 +78,11 @@ end}
 local function start()
     local print=function(line)
         assert(not line:find("private"))
+        if line:find("^Motion ") then
+            diagnostics+=1
+            assert(line:find("over33ms="..expectedSlow.." farSteps=0 maxGapMs=0.0 maxStepMs=0.00 rigs=0",1,true))
+            return
+        end
         report=line count+=1
         if line:find("^Lake .* cycle=") then table.insert(samples,elapsed) end
     end
@@ -91,9 +97,9 @@ start()
 local step=run.Heartbeat.fire or run.PreRender.fire
 if run.PreRender.fire then
     local function window(excluded)
-        local before=count
+        local before,measured=count,diagnostics
         for _=1,1920 do step(1/64) end
-        assert(count==before+1)
+        assert(count==before+1 and diagnostics==measured+(if excluded then 0 else 1))
         assert((report:find("Kit client excluded",1,true)~=nil)==excluded)
         assert(excluded==(report:find("frames=",1,true)==nil))
     end
@@ -187,6 +193,7 @@ end
 for window=1,120 do
     -- Binary fractions sum to exactly 30 seconds. Alternate smooth and stalled.
     local slow=window%2==1
+    expectedSlow=if slow then 128 else 0
     for _=1,(slow and 1408 or 1920) do step(1/64) end
     assert(count==window-(slow and 1 or 0))
     if slow then for _=1,128 do step(1/16) end end

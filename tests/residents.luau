@@ -6,6 +6,7 @@ mt.__add = function(a,b) return point(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
 mt.__mul = function(a,b) return point(a.X*b,a.Y*b,a.Z*b) end
 mt.__index = function(v,key)
     if key=="Magnitude" then return math.sqrt(v.X*v.X+v.Z*v.Z) end
+    if key=="Dot" then return function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end end
     assert(key=="Unit")
     return v*(1/v.Magnitude)
 end
@@ -75,3 +76,70 @@ assert((q-Schedule.sample(make("Master",281),now+12)).Magnitude<.001)
 local fixed = box(point(0,0,0),0,0)
 local still = Schedule.new("Guard",1,4,{fixed,fixed,fixed})
 assert(Schedule.sample(still,50).Magnitude==0)
+
+-- Drive the shipping presentation loop, including its scheduling decisions.
+local prototype = true
+local residents = {}
+local created, writes,poses = 0,0,0
+local cf = {}
+local turn = {LookVector=point(0,0,-1)}
+function turn:Lerp(other) return other end
+cf.__mul = function(a,b) return setmetatable({p=a.p,Rotation=b,LookVector=b.LookVector},cf) end
+local CFrame = {
+    lookAt=function(p,q)
+        local r=setmetatable({LookVector=(q-p).Unit},{__index=turn})
+        return {p=p,Rotation=r,LookVector=r.LookVector}
+    end,
+    new=function(p) return setmetatable({p=p},cf) end,
+    Angles=function() return turn end
+}
+local function create(actor)
+    created+=1
+    actor.root=setmetatable({},{__newindex=function(_,key,val)
+        assert(key=="CFrame")
+        writes+=1
+        if actor.out then actor.jump=math.max(actor.jump,(val.p-actor.out).Magnitude) end
+        actor.out=val.p
+    end})
+    actor.joints={{setmetatable({},{__newindex=function() poses+=1 end}),CFrame.new(),turn}}
+end
+-- STEP
+local view={Position=point(0,0,300),LookVector=point(0,0,-1)}
+for _,fps in {25,30,36,60,90,144} do
+    local actors={}
+    created,writes,poses=0,0,0
+    residents.profile={far=0,gap=0,burst=0,created=0}
+    for i=1,16 do
+        local actor=make("Disciple",i)
+        actor.nextUpdate,actor.jump=0,0
+        table.insert(actors,actor)
+    end
+    for tick=1,fps*12 do
+        local previous=created
+        residents.step(actors,view,1800000000+tick/fps)
+        assert(created-previous<=1)
+    end
+    local profile=residents.profile
+    assert(created==16 and profile.created==16 and profile.far>100)
+    assert(profile.gap<=math.ceil(fps/60)/fps+.002,profile.gap)
+    assert(writes<=16*12*61 and poses<=16*12*16)
+    for _,actor in actors do assert(actor.jump<.8,actor.jump) end
+    local t=1800000012
+    local away={Position=view.Position,LookVector=point(0,0,1)}
+    local before=writes
+    for i=1,fps do residents.step(actors,away,t+i/fps) end
+    assert(writes-before<=16*6)
+    residents.step(actors,view,t+1.001)
+    for _,actor in actors do assert(not actor.hidden) end
+    assert(Schedule.interrupt(actors[1],"Hit",t+1.002))
+    residents.step(actors,view,t+1.003)
+    assert(actors[1].pose=="Brace")
+    before=writes
+    residents.step(actors,view,t+4)
+    assert(writes-before<=16)
+    table.clear(actors)
+    before=writes
+    residents.step(actors,view,t+5)
+    assert(writes==before)
+    print("Presentation",fps,"fps, max visible walking gap",profile.gap)
+end

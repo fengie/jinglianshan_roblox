@@ -158,10 +158,12 @@ local function glints(folder)
     local elapsed, last = 1, nil
     rippleConnection = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
-        if elapsed < 1/24 or not workspace.CurrentCamera then return end
+        if not workspace.CurrentCamera then return end
+        local view = workspace.CurrentCamera.CFrame
+        if residents then residents.step(motions,view,workspace:GetServerTimeNow()) end
+        if elapsed < 1/24 then return end
         elapsed = 0
-        local eye = workspace.CurrentCamera.CFrame.Position
-        if residents then residents.step(motions,eye,workspace:GetServerTimeNow()) end
+        local eye = view.Position
         if last then
             local delta = eye-last
             if delta.X^2+delta.Y^2+delta.Z^2 < .035^2 then return end
@@ -934,6 +936,10 @@ if routes then
     local heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
         skyElapsed += dt
+        local camera = workspace.CurrentCamera
+        if camera and (#walkers>0 or #ranks>0) then
+            residents.step(if #ranks>0 then ranks else walkers,camera.CFrame,workspace:GetServerTimeNow())
+        end
         if elapsed < (if activeTown or #ranks>0 then 1/20 else .25) then return end
         elapsed = 0
         local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -958,7 +964,6 @@ if routes then
                     end
                 end
             end
-            residents.step(ranks,workspace.CurrentCamera.CFrame.Position,workspace:GetServerTimeNow())
         elseif #ranks>0 then clearRanks() end
         if selected ~= activeTown then
             clearTown()
@@ -976,7 +981,6 @@ if routes then
             if started then banner.Text = string.format("East hall   /   %.1f s",now-started) end
         end
         local clock = workspace:GetServerTimeNow()
-        residents.step(walkers,body.Position,clock)
         for part,frame in lanterns do
             if (body.Position-frame.Position).Magnitude<210 then
                 part.CFrame = frame*CFrame.new(0,5.5,0)*CFrame.Angles(0,0,.12*math.sin(clock*1.7+frame.X))*CFrame.new(0,-5.5,0)
@@ -1072,12 +1076,16 @@ if run:IsStudio() then
         error("Missing frame samples")
     end
     local recovering = false
+    local motion = {gap=0,far=0,burst=0,created=0}
+    if residents then residents.profile = motion end
+    local over33 = 0
     run.PreRender:Connect(function(dt)
         local bin = math.clamp(math.ceil(dt*2000),1,#bins)
         bins[bin] += 1
         elapsed += dt
         frames += 1
         peak = math.max(peak,dt)
+        if dt > 1/30 then over33 += 1 end
         if dt > .05 then slow += 1 end
         if elapsed < 30 then return end
         local ready,summary = meshStatus(player.Character)
@@ -1090,12 +1098,17 @@ if run:IsStudio() then
         elseif recovering then
             print("Kit client excluded. Body meshes recovering.")
         elseif entireWindow then
+            if residents then
+                print(string.format("Motion over33ms=%d farSteps=%d maxGapMs=%.1f maxStepMs=%.2f rigs=%d",
+                    over33,motion.far,motion.gap*1000,motion.burst*1000,motion.created))
+            end
             print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
                 elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
                 stats.InstanceCount,gcinfo(),stats:GetTotalMemoryUsageMb()))
         else
             print("Kit client excluded. Focus the viewport for a full window.")
         end
+        motion.gap,motion.far,motion.burst,motion.created,over33 = 0,0,0,0,0
         recovering = not ready
         entireWindow = focused == true
         usedBoxes = #boxes > 0

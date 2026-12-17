@@ -1,5 +1,13 @@
 # Gallery playtest
 
+## Resident motion and frame time
+
+In solo Studio Play, use J to reach High court. Face the north hall with residents beyond 160 studs, focus the viewport, leave J closed and let loading settle. Save two consecutive 30 second Motion and Kit client pairs locally. Repeat with the same camera, lighting and graphics. Compare a turn away, the full crowd, a near greeting and return to Gate separately. Reject focus loss, missing bodies and intervals without distant walking. A low update count includes idle time.
+
+- Compare p95 and over33ms against frame budget. Compare maxGapMs with the longest frame. This measures time between samples for continuously walking distant residents outside the rear cull, including some offscreen actors. Check actual visible displacement from the player camera too.
+- maxStepMs measures the worst single resident batch, including rig creation. It excludes rendering, physics and building the district. Record rigs separately on arrival and at steady state. Watch for long frames even when the batch is cheap.
+- Run tests/server.py with Luau. Exercise the production presentation loop at 25 through 144 fps. Keep route selection cached. Render moving roots on frame time, limit joint updates separately and spread rig creation over frames. Verify quick turns, interruptions, cleanup and return. Restore the previous pair of Residents and LightCheck scripts together if a regression appears.
+
 ## Lighting and recovery
 
 From the gate compare the shadow under the eaves, warm lanterns, edge mist and far ridge at each T stop. Confirm the live shadow moves again. Swap assemblies at night and check both extra lights disappear with the lanterns. Compare G, River town and Mirror Lake at the same hour. Walk through a bank to check visibility. Toggle C twice, switch L off and back on outside the lake and respawn. Repeat with a second viewer on Live.
