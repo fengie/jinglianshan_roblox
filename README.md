@@ -2,6 +2,8 @@
 
 Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 100 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
 
+Press **X** or tap **Palm** while walking around to practice a strike. Watch the hand gather and release, then jump or drop from a ledge to compare the landing pose, dust and thud. These local cues deal no damage. Try **T** for dusk, **G** for High Court and **K** for Mirror Lake. Use **C** to compare drifting cloud banks with clear air. See [the effects test](PLAYTEST.md#motion-and-impact-effects).
+
 Press **J** or tap **Travel** to jump between 16 landings. **G** takes you straight to the high court. Walk into the great hall or cross the bridges to four neighbouring peaks. At Mirror Lake, follow either rising path to the palace and take the bridges behind it to the shrines. Choose **Gate** from Travel to return. **P** opens the optional high hall overview outside the lake. Use Left Shift + J for Studio body diagnostics in this place.
 
 ## Sky and mist

@@ -1,5 +1,11 @@
 # Gallery playtest
 
+## Motion and impact effects
+
+Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and four Gate banks. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.
+
+In a separate pass, check a distant warning during a burst. Listen for a heavier landing after a longer fall. Travel should never count as a landing. Reset during recovery and check a single trail on the new avatar. With reduced motion enabled check that the trail and contour drift stop. In the gallery keep Flow and LightCheck together when restoring the previous release. The separate combat client retains its fallback when Flow is absent.
+
 ## High court duty checks
 
 In solo Play run both west hall jobs from README. Try reporting early and twice. Expect zero then nine points for a first hunt and no extra payment. Leave before trading and return. Buy once, fail a second purchase, practice once, and check two points remain. Compare the two named residents while travelling and after a return. Count 16 rigs and no PeakLife folder after leaving. Compare timed travel and focused windows. Check the same identities with a second client and separate point balances before multiplayer claims.

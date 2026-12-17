@@ -73,6 +73,8 @@ end
 local residents = if script then require(script.Parent:WaitForChild("Residents")) else nil
 local tweens = game:GetService("TweenService")
 local lake = workspace:WaitForChild("MirrorLake")
+local flow = if routes and script then require(storage:WaitForChild("Flow")) else nil
+if flow then flow.start() end
 local effects
 local motions = {}
 local function clearActivity()
@@ -112,6 +114,18 @@ local function veil(folder,x,y,z,width,origin)
         fog.Squash = NumberSequence.new(-.6)
         fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
             NumberSequenceKeypoint.new(.4,.44),NumberSequenceKeypoint.new(1,1)})
+    end
+    if flow then
+        fog.Drag = .48
+        fog.WindAffectsDrag = true
+        fog.Squash = NumberSequence.new(-.62)
+        fog.Lifetime = NumberRange.new(4,6)
+        fog.Speed = NumberRange.new(1,4)
+        fog.Acceleration = Vector3.new(1,.65,0)
+        fog.LightInfluence = .42
+        fog.Rate = if origin then 2 else 2.4
+        fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+            NumberSequenceKeypoint.new(.3,.39),NumberSequenceKeypoint.new(.68,.66),NumberSequenceKeypoint.new(1,1)})
     end
     fog.Parent = anchor
 end
@@ -472,6 +486,14 @@ local function button(label, offset, code, action)
     b.Activated:Connect(action or function() selectView(code) end)
     return b
 end
+if flow then
+    local function practice()
+        if not view and not player:GetAttribute("BrowsingGallery") then flow.practice() end
+    end
+    local formButton=button("X  Palm",0,Enum.KeyCode.X,practice)
+    formButton.AnchorPoint=Vector2.new(0,1)
+    formButton.Position=UDim2.new(0,8,1,-115)
+end
 local gate = button("K  Lake",0,Enum.KeyCode.K)
 gate.Position = UDim2.new(.5,-96,1,-42)
 local sun = button("T  Dusk",-96,Enum.KeyCode.T)
@@ -597,6 +619,7 @@ input.InputBegan:Connect(function(key, handled)
         end
         if travelMenu.Visible then return end
     end
+    if flow and key.KeyCode==Enum.KeyCode.X and not view then flow.practice() return end
     selectView(key.KeyCode)
 end)
 player.CharacterRemoving:Connect(function()
@@ -1011,6 +1034,10 @@ if routes then
         if skyElapsed>=.25 then
             skyElapsed = 0
             if active and preview==0 then skyLight() end
+            local air=if atLake then lake:FindFirstChild("Mists")
+                elseif activeTown or view==Enum.KeyCode.G then sea
+                elseif body and math.abs(body.Position.X)<330 and math.abs(body.Position.Z)<760 then backdrop else nil
+            flow.weather(if active and clouds.Enabled then air else nil,active)
             haze(body)
         end
         if not selected then return end
@@ -1034,6 +1061,7 @@ if routes then
         clearActivity()
         for _,marker in markers do marker:Destroy() end
         clearRanks()
+        flow.close()
         haze(nil)
         residents.close()
     end)
