@@ -9,6 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo
 
+from place_origin import add_origin
 from clouds import landscape, festival
 from sect import precinct
 from river import study
@@ -201,6 +202,7 @@ def build(rojo, seed):
             "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
+    add_origin(tree, "KunlunKit")
     project = out/"kunlun.project.json"
     project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
     path = out/"KunlunKit.rbxlx"
