@@ -126,34 +126,64 @@ local function create(actor)
     end
 end
 
-function residents.step(list,viewer,clock)
+function residents.step(list,view,clock)
     if not prototype then return end
+    local profile = residents.profile
+    local started = profile and os.clock()
+    local made = false
+    local eye,forward = view.Position,view.LookVector
     for _,actor in list do
-        if actor.dead or clock<actor.nextUpdate then continue end
-        if not actor.root then create(actor) end
+        if actor.dead then continue end
+        if not actor.root then
+            if made then continue end
+            create(actor)
+            made = true
+        elseif clock<actor.nextUpdate then
+            -- Refresh immediately on camera turns or when an interruption resets the deadline.
+            if not actor.hidden or (actor.point-eye):Dot(forward)<-12 then continue end
+        end
         local point,heading,pack,walking = Schedule.sample(actor,clock)
         if actor.action~=pack then
             actor.action = pack
             if actor.prompt then actor.prompt.ObjectText = actor.role.." / "..pack.name end
         end
         local pose = if walking then "Walk" else pack.pose
-        local near = (viewer-point).Magnitude<160
-        actor.nextUpdate = clock+(if near then .045 else .21)
+        local delta = point-eye
+        local near = delta.Magnitude<160
+        local wasVisible = actor.tickAt and not actor.hidden
+        actor.hidden = not near and delta:Dot(forward)<-12
+        actor.point = point
+        local gap = clock-(actor.tickAt or clock)
+        if profile and wasVisible and not actor.hidden and not near and walking and actor.walking then
+            profile.far += 1
+            profile.gap = math.max(profile.gap,gap)
+        end
+        local dt = math.min(.2,gap)
+        actor.tickAt = clock
+        -- Follow the cached leg every visible frame up to 60 Hz. Never replay missed ticks.
+        actor.nextUpdate = if actor.hidden then clock+.2
+            else math.clamp(actor.nextUpdate,clock-1/120,clock)+1/60
         local t = clock+actor.seed
         local stride = if walking then math.sin(t*9)*.54 else 0
         local pos = point+Vector3.new(0,3+math.abs(stride)*.2,0)
-        local facing = CFrame.lookAt(pos,pos+heading)
-        if actor.last then facing = CFrame.new(pos)*actor.last:Lerp(facing.Rotation,if near then .36 else .8) end
-        actor.last = facing.Rotation
-        actor.root.CFrame = facing
-        if near or actor.posed then
-            actor.posed = near
+        if walking or actor.walking or actor.heading~=heading or actor.position~=pos or actor.turning then
+            local facing = CFrame.lookAt(pos,pos+heading)
+            if actor.last then
+                facing = CFrame.new(pos)*actor.last:Lerp(facing.Rotation,1-math.exp(-10*dt))
+            end
+            actor.last,actor.heading,actor.position = facing.Rotation,heading,pos
+            actor.turning = facing.LookVector:Dot(heading)<.9999
+            actor.root.CFrame = facing
+        end
+        actor.walking = walking
+        if actor.pose~=pose or clock>=(actor.nextPose or 0) then
+            actor.pose = pose
+            actor.nextPose = clock+(if actor.hidden then .2 elseif near then .035 else .075)
             local wave = if near and pose=="Wave" then 2+.44*math.sin(t*4) else 0
             local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
             local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
             local arms,leg = 0,0
-            if not near then stride=0
-            elseif pose=="Form" then
+            if pose=="Form" then
                 arms,wave = .8+.6*math.sin(t*3),.75*math.cos(t*3)
             elseif pose=="Brace" then
                 arms,bow = 1.65,-.4
@@ -170,6 +200,10 @@ function residents.step(list,viewer,clock)
                 j[1].C0 = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
             end
         end
+    end
+    if profile then
+        profile.burst = math.max(profile.burst,os.clock()-started)
+        if made then profile.created += 1 end
     end
 end
 

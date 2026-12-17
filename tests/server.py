@@ -80,7 +80,12 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
     people_test = Path(directory) / "residents.luau"
-    people_test.write_text((here/"residents.luau").read_text(encoding="utf8").replace("-- SAMPLER",sampler),encoding="utf8")
+    presenter = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
+    step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]
+    assert light.index("residents.step(motions") < light.index("if elapsed < 1/24")
+    assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
+    test = (here/"residents.luau").read_text(encoding="utf8")
+    people_test.write_text(test.replace("-- SAMPLER",sampler).replace("-- STEP",step),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(people_test)],check=True)
     cycle = light[light.index("-- Shared 18 minute"):light.index("skyLight = function()")]
     sky_test = Path(directory) / "sky.luau"
@@ -130,6 +135,7 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
 
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"tour.luau")],check=True)
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
         test = (here/"performance.luau").read_text(encoding="utf8")
