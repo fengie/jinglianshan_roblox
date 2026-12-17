@@ -255,12 +255,12 @@ end
 
 local function sectCamera(camera)
     if elevated then
-        camera.FieldOfView = 48
-        camera.Focus = CFrame.new(1400,86,-10)
-        camera.CFrame = CFrame.lookAt(Vector3.new(1400,104,47),camera.Focus.Position)
+        camera.FieldOfView = 55
+        camera.Focus = CFrame.new(1400,78,0)
+        camera.CFrame = CFrame.lookAt(Vector3.new(1400,129,81),camera.Focus.Position)
     else
-        camera.FieldOfView = 51
-        camera.Focus = CFrame.new(1400,76,0)
+        camera.FieldOfView = 68
+        camera.Focus = CFrame.new(1400,111,0)
         camera.CFrame = CFrame.lookAt(Vector3.new(1400,32,204),camera.Focus.Position)
     end
 end

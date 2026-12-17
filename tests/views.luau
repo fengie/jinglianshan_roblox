@@ -38,10 +38,10 @@ local function key(code)
 end
 for i=1,100 do
     key("G")
-    assert(peak.Parent==workspace and cam.FieldOfView==51 and peak.Assembly.Parent==peak)
+    assert(peak.Parent==workspace and cam.FieldOfView==68 and peak.Assembly.Parent==peak)
     assert(high.Visible and tour.Visible and not game.ProximityPromptService.Enabled)
     high.Activated[1]()
-    assert(cam.FieldOfView==48)
+    assert(cam.FieldOfView==55)
     local fixed = cam.CFrame
     key("B")
     assert(peak.Assembly.Parent==store and cam.CFrame==fixed)

@@ -127,41 +127,68 @@ def check_sect(doc):
     pieces = root.findall("Item/Item")
     script, = [p.findtext("Properties/*[@name='Source']") for p in doc.iter("Item") if name(p)=="LightCheck"]
     views = script.split("local function sectCamera(camera)")[1].split("local function selectView")[0]
-    close, far = re.findall(r"lookAt\(Vector3.new\(([^)]*)\)",views)
-    camera = tuple(map(float,far.split(",")))
-    cx,cy,cz = map(float,close.split(","))
-    tx,ty,tz = map(float,re.search(r"Focus = CFrame.new\(([^)]*)",views)[1].split(","))
-    assert cx == tx == 1400 and cy > ty and cz > tz
-    angle = tan(radians(float(re.search(r"FieldOfView = (\d+)",views)[1])/2))
-    length = hypot(cy-ty,cz-tz)
-    down, ahead = (cy-ty)/length, (cz-tz)/length
+    close, far = [tuple(map(float,v.split(","))) for v in re.findall(r"lookAt\(Vector3.new\(([^)]*)",views)]
+    targets = [tuple(map(float,v.split(","))) for v in re.findall(r"Focus = CFrame.new\(([^)]*)",views)]
+    angles = [tan(radians(float(v)/2)) for v in re.findall(r"FieldOfView = (\d+)",views)]
+    assert len(targets)==len(angles)==2
+
+    def fits(index, point):
+        # Vertical FOV in a 3:4 Studio pane. Both cameras look down the central axis.
+        cx,cy,cz = (close,far)[index]
+        tx,ty,tz = targets[index]
+        assert cx == tx == 1400 and cz > tz
+        length = hypot(cy-ty,cz-tz)
+        down, ahead = (cy-ty)/length, (cz-tz)/length
+        x,y,z = point
+        dy,dz = y-cy,cz-z
+        depth = ahead*dz-down*dy
+        return max(abs(x-cx)/.75,abs(ahead*dy+down*dz)) < depth*angles[index]
+
+    def vector(part, field):
+        v = part.find(f"Properties/*[@name='{field}']")
+        return tuple(float(v.findtext(axis)) for axis in "XYZ")
+
+    for wing in (g for g in groups if name(g) in ("East","West")):
+        roofs = [p for p in wing.findall("Item") if name(p).startswith("Eave")]
+        assert len(roofs)==4
+        for roof in roofs:
+            x,y,z = vector(roof,"CFrame")
+            w,_,d = vector(roof,"size")
+            for i,k in product((-.5,.5),repeat=2):
+                assert fits(1,(x+i*w,y,z+k*d)), "Side roof clipped"
+        decks = [p for p in wing.findall("Item") if name(p).startswith("Span")
+                 and vector(p,"size")[2]>4]
+        # The ascent is the only deck ending at the high court from the front.
+        deck, = [p for p in decks if 15<vector(p,"CFrame")[2]<28 and vector(p,"CFrame")[1]>55]
+        frame = deck.find("Properties/CoordinateFrame")
+        axis = [float(frame.findtext(f"R{i}0")) for i in range(3)]
+        for fraction in (.25,.5):
+            offset = fraction*vector(deck,"size")[0]
+            point = tuple(c+offset*r for c,r in zip(vector(deck,"CFrame"),axis))
+            assert fits(0,point), "Approach bridge clipped"
+
+    cx,cy,cz = close
     ranks, = [g for g in groups if name(g)=="Assembly"]
     assert len(list(ranks.iter("Item"))) == 61
     check_approach((cx,cy,cz),pieces,ranks)
     slots = {"Robe":set(),"Cap":set()}
     for p in ranks.findall("Item"):
         kind = name(p).rstrip("0123456789")
-        def vector(field):
-            v = p.find(f"Properties/*[@name='{field}']")
-            return tuple(float(v.findtext(axis)) for axis in "XYZ")
-        x,y,z = vector("CFrame")
-        w,h,d = vector("size")
+        x,y,z = vector(p,"CFrame")
+        w,h,d = vector(p,"size")
         assert abs(x-cx)-w/2 >= 32*.4/2, "Procession aisle blocked"
         slots[kind].add((round((x-cx)/.4), round(z/.4)))
         if kind=="Robe":
             assert abs(y-h/2-176*.4)<.001
         for i,j,k in product((-.5,.5),repeat=3):
-            dy,dz = y+j*h-cy, cz-z-k*d
-            depth = ahead*dz-down*dy
-            assert max(abs(x+i*w-cx),abs(ahead*dy+down*dz)) < depth*angle, "Rank clipped in square view"
+            assert fits(0,(x+i*w,y+j*h,z+k*d)), "Rank clipped"
     expected = set(product((-38,-33,-28,-23,-18,18,23,28,33,38),(-22,-14,-6)))
     assert slots["Robe"] == slots["Cap"] == expected
     hall, = [g for g in groups if name(g)=="HighCourt"]
     crown, = [p for p in hall.findall("Item") if name(p).startswith("Finial")
               and float(p.findtext("Properties/CoordinateFrame/X"))==cx]
-    dy = float(crown.findtext("Properties/CoordinateFrame/Y"))+float(crown.findtext("Properties/*[@name='size']/Y"))/2-cy
-    dz = cz-float(crown.findtext("Properties/CoordinateFrame/Z"))
-    assert abs(ahead*dy+down*dz) < (ahead*dz-down*dy)*angle, "High hall clipped"
+    x,y,z = vector(crown,"CFrame")
+    assert fits(0,(x,y+vector(crown,"size")[1]/2,z)), "High hall clipped"
     assert len(pieces) <= 538
     for prefix,count in {"Court":15,"Finial":7,"Span":18,"Vapor":28,
                          "Seal":48,"Orbit":72,"Nimbus":32}.items():
@@ -170,7 +197,7 @@ def check_sect(doc):
         assert p.get("class")=="Part"
         frame = p.find("Properties/CoordinateFrame[@name='CFrame']")
         center = tuple(float(frame.findtext(axis)) for axis in "XYZ")
-        assert dist(center,camera) < 330, ("Review distant sect geometry",name(p))
+        assert dist(center,far) < 330, ("Review distant sect geometry",name(p))
         assert p.findtext("Properties/bool[@name='Anchored']")=="true"
         for flag in ("CanQuery","CanCollide","CanTouch","CastShadow"):
             assert p.findtext(f"Properties/bool[@name='{flag}']")=="false"
