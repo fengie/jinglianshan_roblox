@@ -90,6 +90,13 @@ change clears the boxes. They show part extents, not collision shapes or
 loaded appearances. Ignore all timings from this diagnostic session. Restart
 Play with visible moving avatars before a graphics comparison or soak.
 
+J also prints aggregate mesh status for each snapshot. Every 30 seconds
+Studio checks the first 15 local body parts, skipping the root. A failed
+or unresolved mesh, an empty body or a missing character excludes the
+window. Discard the first clear window after a failure too. Keep these
+markers in the log. A clear boundary cannot prove visibility between
+samples, successful animations or a fully loaded peer.
+
 A join or departure prints `Kit server excluded` for that window, even if
 a replacement restores the count. Keep that marker. Restart an interrupted
 comparison after warmup. During the hour test, schedule churn outside the

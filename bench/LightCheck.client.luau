@@ -486,8 +486,36 @@ if run:IsStudio() then
         for _,box in boxes do box:Destroy() end
         table.clear(boxes)
     end
-    local function showParts(avatar, tint)
+    -- Read cached status only at sample boundaries or on J. Never fetch or log IDs.
+    local content = game:GetService("ContentProvider")
+    local function status(part)
+        return content:GetAssetFetchStatus(part.MeshId)
+    end
+    local function meshStatus(avatar)
+        if not avatar then return false,"no character" end
+        local parts, meshes, failed, unknown = 0,0,0,0
+        for _,part in avatar:GetChildren() do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                parts += 1
+                if part:IsA("MeshPart") then
+                    meshes += 1
+                    local ok,state = pcall(status,part)
+                    if ok and state == Enum.AssetFetchStatus.Failure then
+                        failed += 1
+                    elseif not ok or state ~= Enum.AssetFetchStatus.Success then
+                        unknown += 1
+                    end
+                end
+                if parts == 15 then break end
+            end
+        end
+        return parts > 0 and failed+unknown == 0,
+            string.format("parts=%d meshes=%d failed=%d unknown=%d",parts,meshes,failed,unknown)
+    end
+    local function showParts(avatar, tint, role)
         if not avatar then return end
+        local _,summary = meshStatus(avatar)
+        print("Body snapshot "..role.." "..summary)
         local count = 0
         for _,part in avatar:GetChildren() do
             if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
@@ -519,6 +547,7 @@ if run:IsStudio() then
         end
         error("Missing frame samples")
     end
+    local recovering = false
     run.PreRender:Connect(function(dt)
         local bin = math.clamp(math.ceil(dt*2000),1,#bins)
         bins[bin] += 1
@@ -527,10 +556,15 @@ if run:IsStudio() then
         peak = math.max(peak,dt)
         if dt > .05 then slow += 1 end
         if elapsed < 30 then return end
+        local ready,summary = meshStatus(player.Character)
         if #boxes > 0 then
             print("Kit client excluded. Press J to clear body boxes.")
         elseif usedBoxes then
             print("Kit client excluded. Body boxes changed during window.")
+        elseif not ready then
+            print("Kit client excluded. Body meshes "..summary)
+        elseif recovering then
+            print("Kit client excluded. Body meshes recovering.")
         elseif entireWindow then
             print(string.format("Kit client %.1fs frames=%d p50Ms=%.1f p95Ms=%.1f over50ms=%d maxMs=%.1f instances=%d heapKB=%.0f processMB=%.1f",
                 elapsed,frames,percentile(.5),percentile(.95),slow,peak*1000,
@@ -538,6 +572,7 @@ if run:IsStudio() then
         else
             print("Kit client excluded. Focus the viewport for a full window.")
         end
+        recovering = not ready
         entireWindow = focused == true
         usedBoxes = #boxes > 0
         for i=1,#bins do bins[i]=0 end
@@ -600,10 +635,10 @@ if run:IsStudio() then
         if key.KeyCode == Enum.KeyCode.J then
             usedBoxes = true
             if #boxes > 0 then clearBoxes() return end
-            showParts(player.Character,Color3.fromRGB(70,226,196))
+            showParts(player.Character,Color3.fromRGB(70,226,196),"local")
             for _,peer in players:GetPlayers() do
                 if peer ~= player and peer.Character then
-                    showParts(peer.Character,Color3.fromRGB(255,179,63))
+                    showParts(peer.Character,Color3.fromRGB(255,179,63),"peer")
                     break
                 end
             end
