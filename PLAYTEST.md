@@ -2,6 +2,15 @@
 
 ## Resident motion and frame time
 
+### Automated sweep before a performance claim
+
+In the gallery start a fresh solo Studio Play at Gate. Keep J closed. Paste tests/tour.luau as a single command in the Play client command bar, run once and focus the viewport during the ten second countdown. Leave it foreground and untouched until Tour complete. Stop Play on interruption or input failure. Never put this driver into the shipped place. Use a single paste, since simulating individual keystrokes can stall the editor during entry.
+
+The sweep reads the travel list, drives the server request for each landing, checks arrival, measures entry, a fixed view and a full turn, then checks Gate recovery. It also clicks Browse, Next and Back and switches assembly on, off and on. Expect 56 rows and no invalid focus. Check resident counts at each phase (16 peak, 6 lake, 12 river or assembly, zero at Gate), activity folders and the first and last Gate turn instance counts. Missing bodies or routes invalidate comparisons. Save only Tour lines from ready to complete locally. GameDev windows.py tour accepts these on stdin.
+
+Investigate p95 above 33 ms, any frame above 100 ms or visible root step above one stud. These are short screening windows. Steps count changes between consecutive viewport projections beyond 160 studs, including occluded residents. A low count may mean idle residents or no sightline. Repeat flagged views at fixed lighting for two focused 30 second windows. Compare sky and crowd at the same location, then a second device tier, multiplayer and repeated travel with a matched idle soak. Keep load, server and client results separate.
+
+
 In solo Studio Play, use J to reach High court. Face the north hall with residents beyond 160 studs, focus the viewport, leave J closed and let loading settle. Save two consecutive 30 second Motion and Kit client pairs locally. Repeat with the same camera, lighting and graphics. Compare a turn away, the full crowd, a near greeting and return to Gate separately. Reject focus loss, missing bodies and intervals without distant walking. A low update count includes idle time.
 
 - Compare p95 and over33ms against frame budget. Compare maxGapMs with the longest frame. This measures time between samples for continuously walking distant residents outside the rear cull, including some offscreen actors. Check actual visible displacement from the player camera too.
