@@ -5,9 +5,15 @@ import subprocess
 import sys
 from xml.etree import ElementTree as ET
 from tempfile import TemporaryDirectory
+from standards import joints
 
 package = Path(__file__).resolve().parents[1] / "bench" / "package.py"
 
+
+for path in Path("dist").glob("*.rbxmx"):
+    item = ET.parse(path).find("Item")
+    if item.get("class")=="Model":
+        joints(item)
 
 with TemporaryDirectory() as tmp:
     out = Path(tmp) / "dist"

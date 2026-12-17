@@ -21,6 +21,8 @@ def name(item):
 
 
 def validate(m):
+    from standards import joints
+    joints(m)
     children = m.findall("Item")
     parts = {name(p):p for p in children if p.get("class")=="Part"}
     assert len(parts)+1 == len(children) and len(list(m.iter("Item")))==len(children)+1
@@ -363,6 +365,23 @@ def check(folder):
             assert ET.tostring(expected,encoding="utf-8")==data
             m = ET.fromstring(data).find("Item")
             validate(m)
+            if key=="Gallery":
+                for label,field,axis,damage,reason in (
+                    ("Post1_1","Vector3","Y","14","coplanar"),
+                    ("Rail1","Vector3","Z","23","gap"),
+                    ("Bracket1_1","CoordinateFrame","Y","18","gap"),
+                ):
+                    part = next(p for p in m.findall("Item") if name(p)==label)
+                    node = part.find(f"Properties/{field}/{axis}")
+                    original,node.text = node.text,damage
+                    try:
+                        validate(m)
+                    except AssertionError as error:
+                        assert reason in str(error),error
+                    else:
+                        raise AssertionError((label,"damage accepted"))
+                    node.text = original
+                    validate(m)
             if key=="Court":
                 next(p for p in m.findall("Item") if name(p)=="Floor").find(".//bool[@name='CanCollide']").text="false"
                 try:

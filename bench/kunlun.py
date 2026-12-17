@@ -52,7 +52,7 @@ def road(exits):
               "b8ab94",material="Cobblestone")
         for side in (-1,1):
             block(m,name+str(side),dx*14+dz*side*12,.025,dz*14+dx*side*12,
-                  4 if dx else .3,.05,.3 if dx else 4,GOLD,material="Metal")
+                  3.7 if dx else .3,.05,.3 if dx else 3.7,GOLD,material="Metal")
     return m
 
 
@@ -62,7 +62,8 @@ def bay(style):
         for j in (-1,1):
             x,z = i*13,j*13
             key = f"{i}_{j}"
-            block(m,"Post"+key,x,7,z,1.8,14,1.8,RED,True)
+            # House the ends inside the foot and lintel. A flush cap flickers from above.
+            block(m,"Post"+key,x,7,z,1.8,13,1.8,RED,True)
             block(m,"Foot"+key,x,.75,z,2.8,1.5,2.8,SLATE,True,"Slate")
             block(m,"Band"+key,x,12,z,2.25,.65,2.25,GOLD,material="Metal")
             block(m,"Bracket"+key,x,13,z,5,1.4,3,WOOD)
@@ -76,20 +77,20 @@ def bay(style):
             block(m,"Inset"+str(side),side*11,6,12.6,4,8,.3,WOOD)
         elif style=="Balcony":
             block(m,"Fence"+str(side),0,1.75,side*13,25,3.5,.8,RED,True)
-            block(m,"Lip"+str(side),0,3.5,side*13,25,.3,1,GOLD)
+            block(m,"Lip"+str(side),0,3.5,side*13,25.2,.3,1,GOLD)
     if style in ("Screen","Lattice","Corner","Door"):
         block(m,"Facade",0,6,12,32,12,1,PAPER,True)
         if style=="Corner":
-            block(m,"Return",15,6,0,1,12,32,PAPER,True)
+            block(m,"Return",15,5.96,0,1,11.92,32,PAPER,True)
         if style=="Door":
             block(m,"Closed",0,5,12.7,12,10,.4,RED)
             block(m,"Seam",0,5,13,.16,10,.2,GOLD)
         if style=="Lattice":
             block(m,"Glass",0,7,12.6,21,7,.25,"edaa54")
             for i in range(-5,6):
-                block(m,f"Slat{i}",2*i,7,12.8,.3,7,.3,WOOD)
+                block(m,f"Slat{i}",2*i,7,12.8,.3,6.9,.3,WOOD)
             for i in (-1,1):
-                block(m,f"Rung{i}",0,7+2*i,12.8,21,.3,.3,WOOD)
+                block(m,f"Rung{i}",0,7+2*i,12.85,20.9,.3,.3,WOOD)
     if style=="Portal":
         for side in (-1,1):
             block(m,f"Plaque{side}",side*9,7,13.1,1,8,.3,GOLD,material="Metal")
@@ -106,7 +107,7 @@ def roof(style):
         w = 32 if style in ("Ridge","Eave") else 32-i*4
         d = 32 if style=="Flat" else 32-i*4
         z = -i*2 if style=="Eave" else 0
-        block(m,f"Tile{i}",0,.95+i,z,w,1.1,d,JADE if i%2==0 else "27504c",True,"Slate")
+        block(m,f"Tile{i}",0,.9+i,z,w,1,d,JADE if i%2==0 else "27504c",True,"Slate")
         if style=="Flat":
             break
     if style!="Flat":
@@ -118,7 +119,7 @@ def roof(style):
         for sx in (-1,1):
             for sz in (-1,1):
                 for i in range(3):
-                    block(m,f"Horn{sx}_{sz}_{i}",sx*(13+i),1.8+i,sz*(13+i),
+                    block(m,f"Horn{sx}_{sz}_{i}",sx*(13+i),1.85+i,sz*(13+i),
                           4-i,1.2,4-i,JADE if i<2 else GOLD)
     return m
 

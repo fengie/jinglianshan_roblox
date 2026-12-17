@@ -247,3 +247,9 @@ the formation with C and F off, check the gallery sightlines, walk both
 ways, then check K restores the workbench prompt. Test two real clients
 before accepting movement comfort for a group. Static geometry still
 replicates. Profile before repeating the district in a larger map.
+
+## Joints and trim
+
+Give each exposed surface one owner. End a post inside its footing and beam, keep a band proud of its support and join rail ends to the lintel. Inspect from overhead, underneath and at grazing angles while moving. Recheck a rotated copy and the seam with the next floor.
+
+The gallery, workshop and model tests use tests/standards.py on serialized parts. It checks axis-aligned boxes including quarter turns. It flags overlapping faces of unlike finishes and also identical finishes on structural tiles. Contact without shared volume is valid. Undersides on the floor, oblique details, moving parts and joins between separate models still need inspection. Restore a flush post cap and shorten a rail in disposable copies. Require both failures and clean recovery before shipping.
