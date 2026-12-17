@@ -1,5 +1,6 @@
 """Courtyard studies. Upright editable parts, local display face toward +Z."""
 from math import pi, sin, cos
+from design import DEFAULT, layout
 
 NAMES = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar LatticeWall MoonWindow CourtyardDoor CornerPost TileFence RainAwning HouseFront WatchTower RicePaddy TeaBush PersimmonTree Trellis GrainMill StrawStack SeedCart WindBell".split()
 
@@ -8,7 +9,7 @@ BRASS, IVORY, JADE, CELADON = "e5ad54", "fff0cf", "215659", "80bfab"
 SLATE, ASH, MOSS, BLOOM = "535369", "a39888", "739047", "eb8172"
 
 
-def collection(model, part):
+def collection(model, part, seed=DEFAULT):
     result = {}
 
     def block(label, x, y, z, w, h, d, color, material="Wood", angle=0):
@@ -42,10 +43,15 @@ def collection(model, part):
     disc("Kettle", -1.6,3.14,0, 1,.88, INK)
     disc("Lid", -1.6,3.64,0, .8,.12, BRASS)
     block("Spout",-1,3.3,0, .6,.27,.26, INK,"Metal")
-    for i in range(3):
-        disc(f"Cup{i}", .2+i*.85,2.9,.38, .46,.4, IVORY,"Marble")
-        disc(f"Tea{i}", .2+i*.85,3.11,.38, .36,.03, CEDAR)
+    for side in (-1,1):
+        block(f"Handle{side}",-1.6+side*.48,3.62,0,.1,1.04,.12,BRASS,"Metal")
+    block("Grip",-1.6,4.14,0,1.1,.16,.18,OAK)
+    block("Knob",-1.6,3.76,0,.21,.14,.21,JADE,"Marble")
+    for i,(x,z) in enumerate(layout("TeaCounter",seed)):
+        disc(f"Cup{i}", x,2.9,z, .46,.4, IVORY,"Marble")
+        disc(f"Tea{i}", x,3.11,z, .36,.03, CEDAR)
 
+    bindings = layout("BookShelf",seed)
     for herbs in (True, False):
         start("HerbRack" if herbs else "BookShelf", 5.5,5.6,1.3)
         for row in range(3):
@@ -61,9 +67,9 @@ def collection(model, part):
                         block(prefix+f"Sprig{j}", x+.17*j,y+.92,1, .24,.38+.14*((i+j+row)%3),.42,
                               (MOSS,CELADON,JADE)[(i+row)%3],"Grass",j*.55)
                 else:
-                    h = .9+.19*((i+row)%3)
+                    h,cloth = bindings[row][i]
                     block(prefix+"Volume", x,y+.09+h/2,.91, .86,h,.54,
-                          (LACQUER,JADE,INK)[(i+row)%3],"Fabric")
+                          (LACQUER,JADE,INK)[cloth],"Fabric")
                     block(prefix+"Title", x+.18,y+h-.2,1.2, .21,.46,.04, IVORY)
         block("Crown", 0,5.74,0, 6.1,.28,2.7, INK)
         rim(5.55,5.9,2.5,BRASS)
@@ -79,11 +85,11 @@ def collection(model, part):
 
     start("CeramicStand", 4.8,1.25,2,INK)
     rim(1.3,5.2,2.4,BRASS)
-    for i, color in enumerate((JADE,IVORY,CELADON)):
-        h = (1.3,2.2,.85)[i]
+    for i,(h,z) in enumerate(layout("CeramicStand",seed)):
+        color = JADE if h>2 else IVORY if i==1 else CELADON
         for j,(offset,w,height,c) in enumerate(((0,.8,.18,BRASS),(.18,1.08,h,color),
                                                (.18+h,.56,.44,color),(.62+h,.76,.15,BRASS))):
-            disc(f"Vase{i}Band{j}", (i-1)*1.6,1.36+offset+height/2,0,w,height,c,"Marble")
+            disc(f"Vase{i}Band{j}", (i-1)*1.6,1.36+offset+height/2,z,w,height,c,"Marble")
 
     start("ScrollDesk", 5.4,1.9,2.5)
     legs(2.66,2,1.22)
@@ -94,6 +100,12 @@ def collection(model, part):
     for i,w in enumerate((1.7,2.3,1.1,1.6)):
         block(f"Ink{i}",w/2-1.32,2.19,i*.35-.65,w,.04,.09,INK)
     block("Seal",1.12,2.2,.64,.42,.06,.42,LACQUER)
+
+    tool = layout("ScrollDesk",seed)
+    block("Stone",tool*2.46,2.18,-.73,.74,.14,.84,SLATE,"Slate")
+    block("InkWell",tool*2.46,2.26,-.73,.5,.04,.52,INK,"Marble")
+    block("Brush",tool*2.38,2.18,.49,.12,.14,1.28,OAK)
+    block("Bristles",tool*2.38,2.18,-.24,.08,.1,.24,INK,"Fabric")
 
     start("BellFrame", 6,.44,2.4,SLATE,"Slate")
     for side in (-1,1):
