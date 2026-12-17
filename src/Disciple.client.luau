@@ -135,6 +135,9 @@ widget(shop,268,194,132,38,"Refresh",function() send("Shop") end)
 player:GetAttributeChangedSignal("InkMode"):Connect(paint)
 paint()
 
+-- Optional presentation layer. Warning geometry never spends the accent budget.
+local module=storage:FindFirstChild("Flow")
+local flow=if module then require(module) else nil
 local warnings={}
 local burstLimit,burstsPerSecond=8,10
 local bursts,lastBurst=burstLimit,os.clock()
@@ -168,6 +171,7 @@ local function effect(pos,key,delay,id)
     lastBurst=now
     if bursts<1 then return end
     bursts-=1
+    if flow then flow.contact(pos,ring.Color,1,true) return end
     for i=1,6 do
         local petal=ring:Clone()
         petal.Shape=Enum.PartType.Ball

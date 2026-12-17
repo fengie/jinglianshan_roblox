@@ -280,6 +280,7 @@ do
     local task={delay=function(_,fn) table.insert(pending,fn) end}
     local workspace={}
     local pulse={OnClientEvent=signal()}
+    local flow
     -- EFFECT_SOURCE
     local receive=pulse.OnClientEvent.fire
     for i=1,128 do receive("FX",V(0,0,0),"Petal",.13,900000+i) end
@@ -297,4 +298,14 @@ do
     now+=10
     for i=1,12 do effect(V(0,0,0),"Petal",0,i) end
     assert(petals==before+6+48 and rings==270 and expires==rings+petals)
+    local accents=0
+    flow={contact=function() accents+=1 end}
+    now+=10
+    for i=1,128 do effect(V(0,0,0),"Petal",.12,i) end
+    assert(accents==0)
+    for i=1,128 do effect(V(0,0,0),"Petal",0,i) end
+    assert(accents==8 and rings==526 and not next(warnings))
+    now+=1
+    effect(V(0,0,0),"Petal",0,0)
+    assert(accents==9)
 end

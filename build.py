@@ -42,6 +42,7 @@ def gallery():
     tree = workshop(SEED,walkable=True)
     add_origin(tree, "Jinglianshan")
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
+    tree["ReplicatedStorage"]["Flow"] = {"$path":"../bench/Flow.luau"}
     tree["ServerScriptService"]["Sect"] = {"$path":"../bench/Sect.server.luau"}
     world = tree["Workspace"]
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")

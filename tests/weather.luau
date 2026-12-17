@@ -1,0 +1,66 @@
+-- In fresh solo Studio Play at Gate, paste the client command and focus the viewport.
+-- Use normal motion and the default cloud setting. Stop Play to restore the preview.
+if not game then return end
+local r=game:GetService("RunService")
+assert(r:IsStudio() and r:IsClient() and r:IsRunning() and #game.Players:GetPlayers()==1)
+local v=game:GetService("UserInputService"):CreateVirtualInput()
+local function key(k)
+    v:SendKey(true,k,false)
+    task.wait(.08)
+    v:SendKey(false,k,false)
+    task.wait(.6)
+end
+local function bench(folder,on)
+    local mesh=folder:FindFirstChild("Contour",true)
+    local initial=mesh.Offset
+    local dt,times,slow=0,{},0
+    while dt<10 do
+        local t=r.PreRender:Wait()
+        dt+=t
+        table.insert(times,t*1000)
+        if t>1/30 then slow+=1 end
+    end
+    table.sort(times)
+    local n=#times
+    local travel=(mesh.Offset-initial).Magnitude
+    print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d motion %.2f",n/dt,times[math.ceil(n*.95)],times[n],slow,travel))
+    assert((travel>.1)==on)
+    if not on then assert(mesh.Offset==Vector3.zero) end
+end
+task.wait(10)
+local avatar=game.Players.LocalPlayer.Character
+local pool=workspace.LocalEffects
+assert(#pool:GetChildren()==0)
+key(Enum.KeyCode.X)
+assert(#pool:GetChildren()==1)
+key(Enum.KeyCode.Space)
+task.wait(1)
+assert(#pool:GetChildren()==2)
+avatar.HumanoidRootPart.CFrame+=Vector3.yAxis*34
+task.wait(1.6)
+assert(#pool:GetChildren()==3)
+for i=1,10 do key(Enum.KeyCode.X) task.wait(.1) end
+assert(#pool:GetChildren()==3)
+for _,anchor in pool:GetChildren() do
+    assert(anchor.Sound.IsLoaded and anchor.PointLight.Brightness==0)
+end
+key(Enum.KeyCode.T)
+local function compare(folder)
+    bench(folder,true)
+    key(Enum.KeyCode.C)
+    bench(folder,false)
+    key(Enum.KeyCode.C)
+    bench(folder,true)
+end
+compare(workspace.CloudPass)
+local function go(where)
+    game.ReplicatedStorage.VisitCourt:FireServer("@"..where)
+    task.wait(3)
+end
+go("02 High court")
+compare(workspace.PeakCourt.Sea)
+go("08 Mirror lake")
+compare(workspace.MirrorLake.Mists)
+go("01 Gate")
+assert(#workspace.ValleyAir:GetChildren()==4 and not workspace:FindFirstChild("LakeActivity"))
+print("Effects complete",#workspace.LocalEffects:GetChildren(),#workspace.ValleyAir:GetChildren())

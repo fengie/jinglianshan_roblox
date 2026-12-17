@@ -79,6 +79,10 @@ with tempfile.TemporaryDirectory() as directory:
     court.write_text((here/"court.luau").read_text(encoding="utf8").replace("-- FRAME",frame),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
+    flow = (here.parent/"bench/Flow.luau").read_text(encoding="utf8").split("-- Runtime")[0]
+    fx = Path(directory) / "flow.luau"
+    fx.write_text((here/"flow.luau").read_text().replace("-- FLOW RULES",flow),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fx)],check=True)
     rules, adapter = (here.parent/"bench/Sect.server.luau").read_text(encoding="utf8").split("-- Studio gallery adapter")
     duties = Path(directory) / "duties.luau"
     doubles = (here/"residents.luau").read_text(encoding="utf8").split("local Schedule =")[0]
@@ -143,6 +147,7 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
 
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"tour.luau")],check=True)
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"weather.luau")],check=True)
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
         test = (here/"performance.luau").read_text(encoding="utf8")
