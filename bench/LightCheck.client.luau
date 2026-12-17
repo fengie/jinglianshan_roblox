@@ -266,6 +266,7 @@ local function sectCamera(camera)
 end
 
 local function selectView(code)
+    if player:GetAttribute("BrowsingGallery") then return end
     if code == Enum.KeyCode.K then
         stopWalk()
         restore()
@@ -416,6 +417,7 @@ local high = button("H  Vista",96,Enum.KeyCode.H)
 refresh = function()
     tour.Position = UDim2.new(.5,-96,1,-6)
     gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
+    ui:SetAttribute("AtGallery",gate.Visible)
     sun.Visible = inLake() == true
     sun.Text = if dusk then "T  Dawn" else "T  Dusk"
     if inLake() then
@@ -430,6 +432,9 @@ refresh = function()
         return
     end
     gate.Position, gate.Text = UDim2.new(.5,-96,1,-42),"K  Lake"
+    if workspace:FindFirstChild("Exhibits") and gate.Visible then
+        gate.Position = UDim2.new(.5,96,1,-42)
+    end
     tour.Visible = not view and player.Character ~= nil and player.Character:GetAttribute("InCourt") == true
     tour.Text = if walking then "B  Stop" else "B  Walk"
     peaks.Visible = not tour.Visible

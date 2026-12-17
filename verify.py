@@ -1,56 +1,87 @@
-"""Check a built place directly. No Studio or gameplay claim."""
+"""Verify the primary place, including catalogue reachability and all shipped scripts."""
 from pathlib import Path
-import json
 import hashlib
-import math
+import json
+import sys
 import xml.etree.ElementTree as ET
 
-def check(ok, reason):
-    if not ok:
-        raise SystemExit("ERROR " + reason)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
+from kit import assemble
+from kunlun import catalogue
+from place_origin import verify_origin
 
-contract = Path('contracts/playtest-v1.json').read_bytes()
-pin = json.loads(Path('.heaven/domain.json').read_text(encoding='utf8'))
-check(hashlib.sha256(contract).hexdigest()==pin['sha256'], "Contract drift")
-check(pin['contract']=="playtest-receipt/v1","Review inherited receipt version")
-place = Path("dist/Jinglianshan.rbxlx")
-root = ET.parse(place).getroot()
-# The editor migrates a missing legacy token on open, even before Play.
-lights = root.findall("./Item[@class='Lighting']/Properties")
-check(len(lights) == 1 and lights[0].findtext("token[@name='Technology']") == "1"
-      and lights[0].findtext("token[@name='LightingStyle']") == "1",
-      "Expected Voxel compatibility and Soft lighting on first open")
-items = {item.findtext("Properties/string[@name='Name']"): item for item in root.iter("Item")}
-for key, kind, suffix in (("Cultivation","Script",".server"),("Disciple","LocalScript",".client"),("Dao","ModuleScript",""),("Wayfinder","LocalScript",".client"),("Pilgrimage","Script",".server"),("Trial","ModuleScript","")):
-    check(items[key].get("class")==kind and items[key].findtext("Properties/*[@name='Source']").strip()
-          == Path("src/"+key+suffix+".luau").read_text(encoding='utf8').strip(), "Wrong packaged script " + key)
-check(sum(i.get('class') in ('Script','LocalScript','ModuleScript') for i in root.iter('Item')) == 6,
-      "Unexpected script")
-check(items["Landing"].get("class") == "SpawnLocation","Missing spawn")
-def vec(name, field="CFrame"):
-    element = items[name].find("Properties/*[@name='"+field+"']")
-    return tuple(float(element.findtext(k)) for k in "XYZ")
-check(items["Pulse"].get("class")=="RemoteEvent","Missing action remote")
-for zone in ("Bank","Crossing","Arena"):
-    check(items[zone].findtext("Properties/bool[@name='CanCollide']")=="true",zone)
-for obj in ("Market","Vein","Arena",*(f"Wisp{i}" for i in range(4))):
-    x,y,z = vec(obj)
-    check(30<x<160 and -87<z<57 and 0<=y<=4,"Off bank "+obj)
-for index in range(4):
-    steps = sorted([n for n in items if n.startswith(f"Step{index}_")], key=lambda n:int(n.split("_")[1]))
-    check(len(steps)>10,"Missing path")
-    last = None
-    for name in steps:
-        p = items[name].find("Properties")
-        check(all(p.findtext("bool[@name='"+k+"']")=="true" for k in ("Anchored","CanCollide")), name)
-        x,y,z = vec(name)
-        if last:
-            check(math.hypot(x-last[0],z-last[2]) < vec(name,"size")[2] and abs(last[1]-y)<1, "Gap at "+name)
-        last = x,y,z
-    for step, court in ((steps[0],index),(steps[-1],index+1)):
-        check(math.dist(vec(step),vec("Court"+str(court)))<4, "Disconnected court")
-for court, stations in enumerate([["Take"],["Fork","Carry","Spend"],["Pines"],["Falls"],["Summit","Bell","Return"]]):
-    for name in stations:
-        check(math.dist(vec(name), vec("Court"+str(court)))<11,"Station outside court "+name)
-print("Place contents passed. Studio interaction remains unverified.")
-Path("dist/SHA256SUMS.txt").write_text(hashlib.sha256(place.read_bytes()).hexdigest()+"  "+place.name+"\n", encoding="ascii")
+pin = json.loads(Path(".heaven/domain.json").read_text(encoding="utf8"))
+assert pin["contract"] == "playtest-receipt/v1"
+assert hashlib.sha256(Path("contracts/playtest-v1.json").read_bytes()).hexdigest() == pin["sha256"]
+
+
+def named(node):
+    return node.findtext("Properties/string[@name='Name']")
+
+
+def child(parent, name):
+    item, = [i for i in parent.findall("Item") if named(i)==name]
+    return item
+
+
+def check(doc):
+    verify_origin(doc, "Jinglianshan")
+    scene = doc.find("Item[@class='Workspace']")
+    storage = doc.find("Item[@class='ReplicatedStorage']")
+    scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
+               for i in doc.iter("Item") if i.get("class").endswith("Script")]
+    bench = Path(__file__).resolve().parent / "bench"
+    expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
+                for kind,file in (("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),
+                                  ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
+    assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
+    for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
+                       (storage,"VisitCourt"),(storage,"PeakCourt")):
+        child(parent,key)
+    entries = [x.findtext("Properties/string[@name='Value']").split("|")
+               for x in child(storage,"Catalogue").findall("Item")]
+    assert sorted(int(e[0]) for e in entries)==list(range(1,len(entries)+1))
+    assert all(len(e)>2 and e[1] for e in entries)
+    names = [k for e in entries for k in e[2:]]
+    assert len(set(names))==len(names)
+    positions = []
+    for rack,models in (("Exhibits",assemble()[0]),("Kit",catalogue(7319))):
+        items = child(scene,rack).findall("Item")
+        assert sorted(map(named,items))==sorted(models)
+        for item in items:
+            key = named(item)
+            names.remove(key)
+            pivot = child(item,"Origin")
+            assert item.findtext("Properties/Ref[@name='PrimaryPart']")==pivot.get("referent")
+            assert {named(p) for p in item.findall("Item")}=={k for k in models[key] if not k.startswith("$")}
+            assert all(p.findtext("Properties/bool[@name='Anchored']")=="true"
+                       for p in item.findall("Item[@class='Part']"))
+            x,z = (float(pivot.findtext(f"Properties/CoordinateFrame[@name='CFrame']/{a}")) for a in "XZ")
+            radius = 16 if rack=="Kit" else 5
+            assert abs(x)+radius<=192 and -392<=z-radius and z+radius<=200
+            assert all(max(abs(x-a),abs(z-b))>=radius+r for a,b,r in positions)
+            positions.append((x,z,radius))
+    assert not names
+    return len(positions)
+
+
+if __name__=="__main__":
+    path = Path("dist/Jinglianshan.rbxlx")
+    assert path.stat().st_size <= 4*1024*1024
+    doc = ET.parse(path)
+    count = check(doc)
+    row = child(doc.find("Item[@class='ReplicatedStorage']"),"Catalogue").find("Item/Properties/string[@name='Value']")
+    baseline = row.text
+    row.text = baseline+"|TeaCounter"
+    try:
+        check(doc)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("Duplicate catalogue entry accepted")
+    row.text = baseline
+    assert check(doc)==count
+    print(f"Gallery verified. {count} exhibits, all scripts, placement, duplicate rejection and recovery.")
+
+    place = Path("dist/Jinglianshan.rbxlx")
+    Path("dist/SHA256SUMS.txt").write_text(hashlib.sha256(place.read_bytes()).hexdigest()+"  "+place.name+"\n", encoding="ascii", newline="\n")
