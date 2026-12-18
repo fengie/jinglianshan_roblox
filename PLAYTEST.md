@@ -225,3 +225,14 @@ The wallet already reflects settlement. Discard old windows.
 No persisted currency or client authority. Run tests/server.py with Luau for
 rate, incident, resource and settlement checks. Visual and multiplayer behavior
 require a later adapter trial.
+
+### Pursuit animation
+
+Watch a distant disciple go from guard to running and back to guard.
+Compare arm rotation relative to the root on each moving frame. Check
+the first change separately. Look for repeated holds followed by a snap.
+Follow visible running at the existing root cadence and ease into guard
+for 0.2 seconds. Verify the counter still lands or misses on time and
+that the resident returns to its ordinary pose budget. Repeat with the
+camera turned away and unload mid-run. Restore Residents and its replay
+test together if movement, contact timing or frame cost regresses.

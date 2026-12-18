@@ -190,7 +190,12 @@ function residents.step(list,view,clock)
             actor.root.CFrame = facing
         end
         actor.walking = walking
-        if actor.pose~=pose or clock>=(actor.nextPose or 0) then
+        -- Only the visible runner and its short guard recovery need the root cadence.
+        -- Leave contact poses, deadlines and ordinary crowd budgets alone.
+        local leg = actor.advance
+        local follow = leg and not actor.hidden and (walking or
+            (pose=="Brace" and not leg.back and clock<leg.start+leg.distance/leg.speed+.2))
+        if follow or actor.pose~=pose or clock>=(actor.nextPose or 0) then
             actor.pose = pose
             actor.nextPose = clock+(if actor.hidden then .2 elseif near then .035 else .075)
             local wave = if near and pose=="Wave" then 2+.44*math.sin(t*4) else 0
@@ -212,10 +217,12 @@ function residents.step(list,view,clock)
             elseif pose=="Still" then
                 bow = -.2
             end
+            local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
             for i,j in actor.joints do
                 local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
                     elseif i==3 then leg-stride elseif i==4 then stride else bow
-                j[1].C0 = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
+                local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
+                j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
             end
         end
     end
