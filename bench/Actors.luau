@@ -144,12 +144,17 @@ function Actors.sight(a,other,reputation)
     end
 end
 
+local function expire(a,now)
+    if a.untilTime and now>=a.untilTime then resolve(a) end
+end
+
 -- Supply only the local duty roster. Prefer the least sufficient defender.
-function Actors.alarm(sect,enemy,roster)
+function Actors.alarm(sect,enemy,roster,now)
     if not sect or enemy.dead then return end
     local defender,leader
     for _,a in roster do
         if a.sect~=sect or a.dead or a.id==enemy.id then continue end
+        if now then expire(a,now) end
         if defending(a,enemy) then return a,a.mode end
         if a.target then continue end
         if response(a,enemy)=="Plead" then continue end
@@ -170,7 +175,11 @@ function Actors.call(a,grounds)
     return a.called
 end
 
-function Actors.arrive(request,leader,enemy,ally)
+function Actors.arrive(request,leader,enemy,ally,now)
+    if leader.untilTime then
+        if not now or not (now > -math.huge and now < math.huge) then return false end
+        expire(leader,now)
+    end
     if request.used or leader.called~=request or enemy.dead or request.target~=enemy.id or ally.dead or ally.target
         or ally.id==enemy.id or ally.rank<enemy.rank then return false end
     if request.channel=="Alliance" then
@@ -214,6 +223,31 @@ function Actors.turn(a,enemy,now,range,visible,grounds,outcome)
     if a.stamina<12 then return "Recover" end
     if now<a.strikeAt then return "Guard" end
     return "Attack",Actors.strike(a,enemy,now,range,visible,grounds)
+end
+
+-- Host entry points share the venue clock. Only touch participants and only
+-- inspect a duty roster on an alarm. The host still owns validation and travel.
+function Actors.dispatchHit(clock,now,roster,victim,enemy,damage,grounds)
+    clock:advance(now)
+    expire(victim,now)
+    local mode,alarm,death=Actors.hit(victim,enemy,damage,grounds)
+    local defender=if alarm then Actors.alarm(grounds,enemy,roster,now) else nil
+    return mode,alarm,death,defender
+end
+
+function Actors.dispatchTurn(clock,now,roster,a,enemy,range,visible,grounds,outcome)
+    clock:advance(now)
+    expire(a,now)
+    expire(enemy,now)
+    local mode,detail,reaction,alarm,death=Actors.turn(a,enemy,now,range,visible,grounds,outcome)
+    local defender=if alarm then Actors.alarm(grounds,a,roster,now) else nil
+    return mode,detail,reaction,alarm,death,defender
+end
+
+function Actors.dispatchArrival(clock,now,request,leader,enemy,ally)
+    clock:advance(now)
+    expire(ally,now)
+    return Actors.arrive(request,leader,enemy,ally,now)
 end
 
 return table.freeze(Actors)

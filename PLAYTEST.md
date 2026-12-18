@@ -124,10 +124,10 @@ use Flow.runTrail with a dedicated pooled trail. Disable and clear it on stop,
 death, reduced motion and teardown. Actors.dash shares the existing distance
 curve, cooldown and one air use. Only confirmed ground support resets air use.
 
-Use Actors.hit only after server validation. Resolve its alarm against a local
-duty roster. Assign sect, guard, leader, righteous and steadfast from authored
-data. Actors.turn returns the next decision and any move, alarm, death record
-or aid request. Route those results once. The host supplies visibility, pursuit,
+After server validation use the shared clock and local duty roster below.
+Assign sect, guard, leader, righteous and steadfast from authored data.
+The dispatchers resolve alarms once and append the chosen defender. The host
+supplies visibility, pursuit,
 navigation, search timeout ticks and available allies. Only pass confirmed
 Mercy, Escaped or Departed outcomes. Feed a death record to the existing
 bounded memorial workflow and only eligible kin. Require a witness or active
@@ -143,8 +143,20 @@ Call Schedule.withdraw on departure. Outbid actors have no remaining obligation.
 Reopen bidding from reserve within the original window and require fresh offers.
 Use one Schedule.session(lots) for the simulation window. Supply fresh lots
 from all venues, keep their deadlines fixed and use one server time source.
-Use clock:bid(now,actor,lot) and clock:at(now,Actors.hit,victim,enemy,damage,grounds).
-Wrap other actions the same way, passing their usual arguments including time
+Use clock:bid(now,actor,lot) and these entry points for separate events.
+
+```luau
+local reaction, alarm, death, defender = Actors.dispatchHit(clock, now, roster, victim, enemy, damage, grounds)
+local action, detail, response, alarmFromStrike, fatal, relief = Actors.dispatchTurn(clock, now, roster, actor, target, range, visible, grounds, outcome)
+local joined = Actors.dispatchArrival(clock, now, request, leader, enemy, ally)
+```
+
+Pass an empty roster when nobody is on duty. For Attack, detail is the move
+and the strike has already landed. For SaluteAndWard, forward a non-nil detail
+as the request once. Dispatch arrival only when the ally actually reaches the
+fight. At the search deadline the old request expires even if arrival runs
+before the next turn. A dispatched turn already processes the search timeout.
+Use clock:at(now,action,...) for other actions, passing their usual arguments including time
 where required. Never dispatch a raw hit first. Process equal-time actions in
 server order. Expiry wins ties. Earlier hits withdraw the bid. Late events
 must use observation time, since the clock rejects backdating.
