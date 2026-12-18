@@ -68,6 +68,28 @@ assert(not Actors.arrive(request,master,invader,ally))
 ally.righteous=true
 assert(Actors.arrive(request,master,invader,ally) and ally.mode=="Fight")
 assert(not Actors.arrive(request,master,invader,actor(7,4)))
+for _,rank in {0,1,4,5} do
+    local chief,threat,other,help=actor(31,2),actor(32,4),actor(33,rank),actor(34,4)
+    chief.leader,chief.sect,help.sect=true,"A","A"
+    Actors.hit(chief,threat,1,"A")
+    local _,aid=Actors.turn(chief,threat,1,4,true,"A")
+    Actors.update(chief,threat,2,false)
+    assert(select(2,Actors.hit(chief,other,1,"A")))
+    assert(not select(2,Actors.hit(chief,other,1,"A")))
+    assert(chief.hp==97)
+    if rank<=4 then
+        assert(chief.target==threat.id and chief.ward==30 and chief.untilTime==14)
+        assert(Actors.arrive(aid,chief,threat,help))
+        assert(not Actors.update(chief,threat,14,false))
+        assert(not chief.ward and not chief.flank and not chief.targetRank)
+    else
+        assert(chief.target==other.id and not chief.ward and not Actors.arrive(aid,chief,threat,help))
+        local _,newAid=Actors.turn(chief,other,3,4,true,"A")
+        local state,_,fatal=Actors.hit(chief,threat,100,"A")
+        assert(state=="Dead" and fatal.killer==threat.id and not chief.called)
+        assert(not Actors.arrive(newAid,chief,other,help))
+    end
+end
 assert(not Actors.update(mortal,qi,21,true,"Mercy"))
 assert(Schedule.activity(mortal,lesson,22)=="Listen")
 assert(Schedule.activity(mortal,lesson,30)=="Routine")
