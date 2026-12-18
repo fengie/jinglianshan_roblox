@@ -133,6 +133,15 @@ Mercy, Escaped or Departed outcomes. Feed a death record to the existing
 bounded memorial workflow and only eligible kin. Require a witness or active
 treasure plus tracker ability. Use fresh identities on succession.
 
+Repeat a hit on the same resident while the guard searches. Expect one call
+until the guard resumes duty. At the 12-second search deadline another hit
+must recall a defender even before a combat tick. Test direct hits and strikes.
+With an empty post, further hits retry at most every two seconds per caller
+and threat. A responder shares a notice with callers without retaining them.
+Before removing a defender, resolve its current encounter with Departed via
+dispatchTurn. Removing it from a roster alone sends no event. Use the dispatch
+functions for repeated attacks so calls and defense stay connected.
+
 At calendar boundaries call Schedule.activity before moving a routine forward.
 Hold the ordinary duty while committed. Recompute from current venue time on
 resolution. Never pay a skipped duty. Use separate session coins for sample
