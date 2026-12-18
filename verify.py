@@ -119,6 +119,32 @@ if __name__=="__main__":
     ground = child(child(scene,"MirrorLake"),"Ground")
     court = child(child(scene,"PeakCourt"),"High court")
     hall = child(child(scene,"RiverCourt"),"Hall")
+    # A real assembled roof must fail even when the two physics flags agree.
+    import copy
+    tile = next(p for p in hall.findall("Item") if named(p).startswith("Tile"))
+    for changes,reason in [({"CanCollide":"false","CanQuery":"false"},"structural collision"),
+                           ({"Material":"272"},"missing surface"),
+                           ({"Color3uint8":"16711680"},"outside palette")]:
+        broken = copy.deepcopy(tile)
+        props = broken.find("Properties")
+        for key,raw in changes.items():
+            field = props.find(f"*[@name='{key}']")
+            if field is None:
+                assert key == "CanQuery"
+                field = ET.SubElement(props,"bool",name=key)
+            field.text = raw
+        hall.remove(tile)
+        hall.append(broken)
+        try:
+            standards.check(doc)
+        except (ValueError,AssertionError) as error:
+            assert reason in str(error), error
+        else:
+            raise AssertionError(f"Accepted roof with {changes}")
+        finally:
+            hall.remove(broken)
+            hall.append(tile)
+    standards.check(doc)
     for parent,tag,offset in [(ground,"Lamp",-1),(court,"Bracket",.25),
                               (child(scene,"PeakCourt"),"Apron",34),(hall,"Side",4)]:
         piece = min((p for p in parent.findall("Item") if named(p).startswith(tag)),

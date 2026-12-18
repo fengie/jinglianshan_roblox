@@ -103,6 +103,9 @@ def gallery():
     part(world, "NorthWalk", (0,-1,0), (368,2,32), "827d7a", "Slate", solid=True)
     for side in (-1,1):
         part(world, "Guide"+str(side), (side*27,-1.96,-168), (.5,.08,332), GOLD, "Metal", solid=False)
+    from finish import finish, check_playable
+    finish(world)
+    check_playable(world)
     validate_collision(tree)
     return tree
 

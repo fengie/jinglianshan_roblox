@@ -71,14 +71,14 @@ def collection(model, part, seed=DEFAULT):
                     block(prefix+"Volume", x,y+.09+h/2,.91, .86,h,.54,
                           (LACQUER,JADE,INK)[cloth],"Fabric", solid=False)
                     block(prefix+"Title", x+.18,y+h-.2,1.2, .21,.46,.04, IVORY, solid=False)
-        block("Crown", 0,5.74,0, 6.1,.28,2.7, INK, solid=False)
+        block("Crown", 0,5.74,0, 6.1,.28,2.7, INK, solid=True)
         rim(5.55,5.9,2.5,BRASS)
 
     start("RiceChest", 4,2.3,2.8,CEDAR)
     for side in (-1,1):
         block(f"Hoop{side}", side*1.42,1.23,0, .21,2.46,2.92, INK,"Metal", solid=False)
     rim(.16,4.1,2.94,INK)
-    block("Lid",0,2.4,0, 4.25,.2,3, OAK, solid=False)
+    block("Lid",0,2.4,0, 4.25,.2,3, OAK, solid=True)
     block("Clasp",0,2,1.52, .51,.64,.12, BRASS,"Metal", solid=False)
     disc("GrainBowl",0,2.75,0, 1.3,.5,JADE, solid=False)
     disc("Rice",0,3.06,0, 1.06,.14,IVORY,"Sand", solid=False)
@@ -190,7 +190,7 @@ def collection(model, part, seed=DEFAULT):
 
     start("BannerPole", .48,9,.48,OAK)
     disc("Foot",0,.44,0,1.67,.88,SLATE,"Slate", solid=True)
-    block("Yoke",0,8.44,0,5,.23,.33,BRASS,"Metal", solid=False)
+    block("Yoke",0,8.44,0,5,.23,.33,BRASS,"Metal", solid=True)
     for i in (-1,1):
         block(f"Silk{i}",i*1.09,5.64,0,1.87,5.5,.13,LACQUER,"Fabric", solid=False)
         block(f"Stripe{i}",i*1.85,5.64,.08,.1,5.4,.05,BRASS,"Fabric", solid=False)
@@ -251,8 +251,8 @@ def collection(model, part, seed=DEFAULT):
     block("Arch",0,5.45,0,5.64,.36,1,CEDAR, solid=True)
     for i,color in enumerate((BLOOM,IVORY,JADE)):
         block(f"Fold{i}",0,2.67+.3*i,0,3.84,.3,2.46,color,"Fabric", solid=False)
-    block("Plate",0,3.62,0,4.42,.4,2.58,INK, solid=False)
-    disc("Screw",0,5,0,.56,2.4,BRASS, solid=False)
+    block("Plate",0,3.62,0,4.42,.4,2.58,INK, solid=True)
+    disc("Screw",0,5,0,.56,2.4,BRASS, solid=True)
     block("Bar",0,6.2,0,3.8,.22,.26,OAK,"Wood",.36, solid=False)
 
     start("PaperDryer",5.7,1,1.74)
@@ -317,14 +317,14 @@ def collection(model, part, seed=DEFAULT):
     for i in range(4):
         disc(f"Basket{i}",0,2.81+i,0,3.44,1.04,CEDAR,"Wood", solid=True)
         disc(f"Rim{i}",0,3.24+i,0,3.58,.15,OAK,"Wood", solid=False)
-    disc("Lid",0,6.44,0,3.16,.27,IVORY,"Wood", solid=False)
+    disc("Lid",0,6.44,0,3.16,.27,IVORY,"Wood", solid=True)
     disc("Handle",0,6.76,0,.76,.38,INK, solid=False)
 
     start("SpiceBins",5.3,2.3,2.5,INK)
     worktop()
     for i,color in enumerate((LACQUER,BRASS,MOSS)):
         x = (i-1)*1.82
-        block(f"Box{i}",x,2.94,0,1.68,.84,2.58,JADE, solid=False)
+        block(f"Box{i}",x,2.94,0,1.68,.84,2.58,JADE, solid=True)
         block(f"Spice{i}",x,3.39,0,1.52,.12,2.41,color,"Grass", solid=False)
         block(f"Mound{i}",x,3.55,0,1.1,.22,1.7,color,"Grass", solid=False)
         block(f"Scoop{i}",x,3.91,-.4,.17,.85,.22,IVORY, solid=False)
@@ -350,7 +350,7 @@ def collection(model, part, seed=DEFAULT):
     for i in range(12):
         a = i*pi/6
         block(f"Stone{i}",2.26*sin(a),2.65,2.26*cos(a),1.12,.5,.58,ASH,"Slate",a, solid=True)
-    block("Axle",0,5.94,0,5.84,.31,.38,CEDAR, solid=False)
+    block("Axle",0,5.94,0,5.84,.31,.38,CEDAR, solid=True)
     block("Line",0,4.97,0,.09,1.96,.09,IVORY,"Fabric", solid=False)
     disc("Bucket",0,3.64,0,1,.98,CEDAR,"Wood", solid=False)
     for i in range(3):
@@ -368,7 +368,7 @@ def collection(model, part, seed=DEFAULT):
     start("RainChain",3.1,1.04,3.1,INK,"Slate")
     disc("Basin",0,1.06,0,2.35,.08,CELADON,"Marble", solid=True)
     block("Post",0,4.6,-1.28,.39,7.2,.39,OAK, solid=True)
-    block("Eave",0,8.2,0,3.66,.34,3.56,JADE, solid=False)
+    block("Eave",0,8.2,0,3.66,.34,3.56,JADE, solid=True)
     block("Chain",0,4.57,.42,.09,7,.09,BRASS,"Metal", solid=False)
     for i in range(6):
         disc(f"Bell{i}",0,1.8+i,.42,.66,.56,BRASS, solid=False)
@@ -389,7 +389,7 @@ def collection(model, part, seed=DEFAULT):
     # Road. Brass route marks and jade travel gear.
     start("Waystone",3,.65,2,SLATE,"Slate")
     block("Tablet",0,2.4,0,2.36,3.6,1.34,ASH,"Slate", solid=True)
-    block("Crown",0,4.36,0,2.7,.36,1.6,SLATE,"Slate", solid=False)
+    block("Crown",0,4.36,0,2.7,.36,1.6,SLATE,"Slate", solid=True)
     for i,w in enumerate((1.25,.65,1)):
         block(f"Mark{i}",0,3.36-.65*i,.71,w,.22,.12,BRASS,"Metal", solid=False)
     block("Moss",-.86,.77,.69,1.1,.29,.45,MOSS,"Grass", solid=False)
@@ -407,15 +407,15 @@ def collection(model, part, seed=DEFAULT):
     posts(1.37,4,-.65)
     for i in range(4):
         block(f"Weave{i}",0,.36+.66*i,0,2.8,.26,1.8,OAK, solid=False)
-    block("Blanket",0,3.28,0,3.65,.8,1.48,JADE,"Fabric", solid=False)
+    block("Blanket",0,3.28,0,3.65,.8,1.48,JADE,"Fabric", solid=True)
     for s in (-1,1):
         block(f"Strap{s}",s*.92,1.92,0,.18,3.84,1.94,IVORY,"Fabric", solid=False)
 
     start("TravelChest",4.6,2.1,2.7,LACQUER)
-    block("Lid",0,2.37,0,4.78,.54,2.86,OAK, solid=False)
+    block("Lid",0,2.37,0,4.78,.54,2.86,OAK, solid=True)
     rim(2.13,4.85,2.91,BRASS)
     for s in (-1,1):
-        block(f"Brace{s}",1.68*s,1.36,0,.28,2.72,2.94,INK,"Metal", solid=False)
+        block(f"Brace{s}",1.68*s,1.36,0,.28,2.72,2.94,INK,"Metal", solid=True)
     block("Clasp",0,1.94,1.5,.74,.91,.18,BRASS,"Metal", solid=False)
     block("Lock",0,1.86,1.61,.16,.3,.07,INK, solid=False)
 
@@ -428,10 +428,10 @@ def collection(model, part, seed=DEFAULT):
     block("Tassel",1.31,.58,0,.34,.65,.34,BRASS,"Fabric", solid=False)
 
     start("RainCape",3.6,.38,1.86,OAK)
-    block("Hanger",0,2.83,-.4,.32,5,.38,OAK, solid=False)
+    block("Hanger",0,2.83,-.4,.32,5,.38,OAK, solid=True)
     for i in range(5):
         block(f"Reed{i}",0,1.43+i*.68,0,4.5-i*.56,.78,1.65-i*.18,
-              BRASS if i%2 else CEDAR,"Fabric", solid=False)
+              BRASS if i%2 else CEDAR,"Fabric", solid=True)
     block("Sash",0,3.04,.15,3.54,.27,1.4,JADE,"Fabric", solid=False)
     disc("Hat",0,4.85,-.18,2.14,.22,CEDAR,"Wood", solid=False)
     disc("Top",0,5.15,-.18,1.15,.4,BRASS,"Wood", solid=False)
@@ -455,9 +455,9 @@ def collection(model, part, seed=DEFAULT):
     # Shrine. Layered roofs, bells and cloth tied to lacquered wood.
     def roof(tag,y,width):
         for i in range(3):
-            block(f"{tag}Tile{i}",0,y+.32*i,0,width-i*1.2,.35,width*.64-i*.72,JADE if i else SLATE,"Slate", solid=False)
+            block(f"{tag}Tile{i}",0,y+.32*i,0,width-i*1.2,.35,width*.64-i*.72,JADE if i else SLATE,"Slate", solid=True)
         for s in (-1,1):
-            block(f"{tag}Tip{s}",s*(width/2-.28),y+.28,0,.46,.46,width*.64-.1,BRASS,"Metal", solid=False)
+            block(f"{tag}Tip{s}",s*(width/2-.28),y+.28,0,.46,.46,width*.64-.1,BRASS,"Metal", solid=True)
 
     start("ShrineRoof",5.25,.84,3.9,SLATE,"Slate")
     for s in (-1,1):
@@ -510,7 +510,7 @@ def collection(model, part, seed=DEFAULT):
         block(f"Tower{i}",0,y+.94,0,3.28-.5*i,1.9,2.36-.42*i,ASH,"Slate", solid=True)
         block(f"Window{i}",0,y+.92,1.18-.21*i,.83,1.14,.14,INK, solid=False)
         roof(f"Tier{i}",y+2,5.86-.74*i)
-    disc("Spire",0,9.84,0,.67,1.4,BRASS, solid=False)
+    disc("Spire",0,9.84,0,.67,1.4,BRASS, solid=True)
 
     start("TempleGong",6.34,.54,2.06,SLATE,"Slate")
     posts(2.88,6.52)
@@ -518,7 +518,7 @@ def collection(model, part, seed=DEFAULT):
     for s in (-1,1):
         block(f"Cord{s}",s,5.62,0,.16,1.52,.16,JADE,"Fabric", solid=False)
     for i,w in enumerate((2.52,3.76,4.32,4.58,4.32,3.76,2.52)):
-        block(f"Plate{i}",0,3.36+.61*(i-3),0,w,.61,.36,BRASS,"Metal", solid=False)
+        block(f"Plate{i}",0,3.36+.61*(i-3),0,w,.61,.36,BRASS,"Metal", solid=True)
     block("Boss",0,3.36,.25,1.34,1.34,.4,OAK,"Metal", solid=False)
 
     start("RibbonPillar",2.52,.81,2.52,SLATE,"Slate")
@@ -535,7 +535,7 @@ def collection(model, part, seed=DEFAULT):
     # Village facades face +Z. Their solid cores are scenery, never door triggers.
     def posts(tag, x, low, high, z, width=.36):
         for side in (-1,1):
-            block(f"{tag}{side}",side*x,(low+high)/2,z,width,high-low,width,OAK, solid=False)
+            block(f"{tag}{side}",side*x,(low+high)/2,z,width,high-low,width,OAK, solid=True)
 
     def lattice(tag, x, y, z, width, height):
         block(tag+"Paper",x,y,z,width,height,.1,IVORY,"Fabric", solid=False)
@@ -548,7 +548,7 @@ def collection(model, part, seed=DEFAULT):
     posts("Pillar",3.26,0,5.6,.38)
     lattice("Light",0,3,.38,5.9,3)
     block("Sill",0,1.45,.48,6,.25,.68,OAK, solid=True)
-    block("Eave",0,5.37,0,7.65,.4,1.85,JADE,"Slate", solid=False)
+    block("Eave",0,5.37,0,7.65,.4,1.85,JADE,"Slate", solid=True)
     block("Ridge",0,5.7,0,7.5,.3,.55,SLATE,"Slate", solid=True)
 
     start("MoonWindow",6.4,6,.7,IVORY,"Marble")
@@ -561,7 +561,7 @@ def collection(model, part, seed=DEFAULT):
             block(f"Arc{i}_{side}",side*half,3+y,.52,.26,.42,.3,OAK, solid=False)
     for side in (-1,1):
         block(f"ArcCap{side}",0,3+side*2.2,.52,2,.22,.3,OAK, solid=False)
-    block("Cap",0,6.12,0,7.15,.3,1.5,SLATE,"Slate", solid=False)
+    block("Cap",0,6.12,0,7.15,.3,1.5,SLATE,"Slate", solid=True)
 
     start("CourtyardDoor",5.6,6.2,.8,LACQUER)
     posts("Frame",2.84,0,6.6,.3,.52)
@@ -578,7 +578,7 @@ def collection(model, part, seed=DEFAULT):
     for i,y in enumerate((1.26,1.7,6.48,6.94)):
         disc(f"Binding{i}",0,y,0,1.31,.22,BRASS, solid=False)
     for i in range(3):
-        block(f"Bracket{i}",0,7.19+i*.28,0,2.4+i,.32,.8,JADE,"Wood",i*pi/2, solid=False)
+        block(f"Bracket{i}",0,7.19+i*.28,0,2.4+i,.32,.8,JADE,"Wood",i*pi/2, solid=True)
 
     start("TileFence",7,1.5,.9,SLATE,"Slate")
     posts("End",3.31,0,3.55,0,.52)
@@ -645,7 +645,7 @@ def collection(model, part, seed=DEFAULT):
     start("Trellis",6.3,.86,1.7,CEDAR)
     posts("Stake",2.7,.8,6.48,0)
     for j in range(4):
-        block(f"Slat{j}",0,1.8+j*1.41,0,6.4,.22,.3,OAK, solid=False)
+        block(f"Slat{j}",0,1.8+j*1.41,0,6.4,.22,.3,OAK, solid=True)
     for i in range(-2,3):
         block(f"Vine{i}",i,3.45,.19,.14,5.48,.18,MOSS,"Grass", solid=False)
         for j in range(3):
@@ -677,7 +677,7 @@ def collection(model, part, seed=DEFAULT):
         block(f"Shaft{s}",s*1.45,1.8,2.61,.23,.29,2.65,OAK, solid=True)
         block(f"Side{s}",s*2,2.53,0,.26,1.12,4.2,LACQUER, solid=True)
         for t in (-1,1):
-            disc(f"Sack{s}_{t}",s*.88,2.7,t*.95,1.43,1.38,IVORY,"Fabric", solid=False)
+            disc(f"Sack{s}_{t}",s*.88,2.7,t*.95,1.43,1.38,IVORY,"Fabric", solid=True)
             disc(f"Tie{s}_{t}",s*.88,3.47,t*.95,.51,.22,JADE,"Fabric", solid=False)
 
     start("WindBell",2.5,.57,2.5,SLATE,"Slate")

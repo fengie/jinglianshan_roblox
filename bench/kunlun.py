@@ -94,7 +94,7 @@ def bay(style):
     if style=="Portal":
         for side in (-1,1):
             block(m,f"Plaque{side}",side*9,7,13.1,1,8,.3,GOLD,material="Metal", solid=False)
-        block(m,"Crest",0,12.4,14.2,10,2.8,.6,INK, solid=False)
+        block(m,"Crest",0,12.4,14.2,10,2.8,.6,INK, solid=True)
         block(m,"Seal",0,12.4,14.6,2,2,.4,GOLD, solid=False)
     return m
 
@@ -102,7 +102,7 @@ def bay(style):
 def roof(style):
     m = tile("Roof")
     block(m,"Ceiling",0,-1,0,32,2,32,WOOD,solid=True)
-    block(m,"Gilt",0,.2,0,32,.4,32,GOLD, solid=False)
+    block(m,"Gilt",0,.2,0,32,.4,32,GOLD, solid=True)
     for i in range(7):
         w = 32 if style in ("Ridge","Eave") else 32-i*4
         d = 32 if style=="Flat" else 32-i*4
@@ -114,13 +114,13 @@ def roof(style):
         block(m,"Spine",0,7.9,z,w,1,2,GOLD,solid=True)
     if style=="Spire":
         for i in range(4):
-            block(m,f"Finial{i}",0,9+i*1.6,0,4-i,1.6,4-i,GOLD,material="Metal", solid=False)
+            block(m,f"Finial{i}",0,9+i*1.6,0,4-i,1.6,4-i,GOLD,material="Metal", solid=True)
     if style in ("Spire","Hip"):
         for sx in (-1,1):
             for sz in (-1,1):
                 for i in range(3):
                     block(m,f"Horn{sx}_{sz}_{i}",sx*(13+i),1.85+i,sz*(13+i),
-                          4-i,1.2,4-i,JADE if i<2 else GOLD, solid=False)
+                          4-i,1.2,4-i,JADE if i<2 else GOLD, solid=True)
     return m
 
 def patch_plan(seed, biome, district, cluster, slot, revision=0):
@@ -214,6 +214,9 @@ def build(rojo, seed):
     tree = workshop(seed)
     add_origin(tree, "KunlunKit")
     project = out/"kunlun.project.json"
+    from finish import finish, check_playable
+    finish(tree)
+    check_playable(tree["Workspace"]["Kit"])
     validate_collision(tree)
     project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
     path = out/"KunlunKit.rbxlx"

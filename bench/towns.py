@@ -35,13 +35,13 @@ def town(scene, name, scope):
 
     block("Court",(0,-6,0),(896,12,832),stone,"Limestone",collision=True)
     district["Court"] = district.pop(next(k for k in district if k.startswith("Court")))
-    block("Plinth",(0,-24,0),(872,24,814),"967958","Sandstone", collision=False)
+    block("Plinth",(0,-24,0),(872,24,814),"967958","Sandstone", collision=True)
     for j in range(9):
         angle = j*2*pi/9
         h = scope.child("ridge",j).pick("drop",(580,690,800))
         block("Crag",(296*cos(angle),-h/2-38,269*sin(angle)),(340,h,348),
-              ("34505c","526765","3e585a")[j%3],"Slate",collision=False,angle=.07*cos(angle))
-    block("Root",(0,-422,0),(626,800,608),"34505c","Rock", collision=False)
+              ("34505c","526765","3e585a")[j%3],"Slate",collision=True,angle=.07*cos(angle))
+    block("Root",(0,-422,0),(626,800,608),"34505c","Rock", collision=True)
     # The central 320 x 320 square is flush. Six 48-stud strides fit on either axis.
     for s in (-1,1):
         block("Border",(s*161,.025,0),(2,.05,324),GOLD,"Metal", collision=False)
@@ -49,10 +49,10 @@ def town(scene, name, scope):
         # A pair of monumental gates frames the approach without narrowing the court.
         for j in (-1,1):
             block("Post",(s*87,24,j*186),(8,48,8),"962d24","Wood",collision=True)
-            block("Cap",(s*87,46,j*186),(15,7,14),GOLD,"Metal", collision=False)
-            block("Beacon",(s*76,35,j*186),(5,11,5),"ffb955","Neon", collision=False)
+            block("Cap",(s*87,46,j*186),(15,7,14),GOLD,"Metal", collision=True)
+            block("Beacon",(s*76,35,j*186),(5,11,5),"ffb955","Neon", collision=True)
         block("Arch",(0,50,s*186),(208,6,18),tile,"Slate",collision=True)
-        block("Tablet",(0,43,s*186),(32,11,4),"703326","Wood", collision=False)
+        block("Tablet",(0,43,s*186),(32,11,4),"703326","Wood", collision=True)
         block("Garden",(s*347,.05,76),(166,.1,280),leaf,"Grass", collision=False)
         block("Rill",(s*250,.05,76),(16,.1,280),"61b8be","Glass", collision=False)
         block("Falls",(s*336,-205,417),(44,408,3),"94d5dd","Glass", collision=False)
@@ -67,8 +67,8 @@ def town(scene, name, scope):
         block("Silk",(a,h/2,c-w*.25+2),(w*.52,h*.69,2),"c59554","Fabric", collision=False)
         face = c-w*.25+4
         for side in (-1,1):
-            block("ScreenFrame",(a+side*w*.204,h*.5,face),(w*.038,h*.74,2),tile,"Wood", collision=False)
-            block("Brocade",(a,h*(.5+side*.31),face+.2),(w*.53,1.8,2),GOLD,"Metal", collision=False)
+            block("ScreenFrame",(a+side*w*.204,h*.5,face),(w*.038,h*.74,2),tile,"Wood", collision=True)
+            block("Brocade",(a,h*(.5+side*.31),face+.2),(w*.53,1.8,2),GOLD,"Metal", collision=True)
             block("CarpetEdge",(a+side*w*.15,.07,c+w*.08),(1,.14,w*.6),GOLD,"Metal", collision=False)
         if role=="Relay":
             for j in range(12):
@@ -76,27 +76,27 @@ def town(scene, name, scope):
                 block("Seal",(a+18*cos(angle),h*.5+18*sin(angle),face+2),
                       (9.9,1.4,2),GOLD,"Neon",collision=False,angle=angle+pi/2)
             for side in (-1,1):
-                block("Mountain",(a+side*5,h*.5,face+2),(18,2,2),tile,"Wood",collision=False,angle=-side*.95)
+                block("Mountain",(a+side*5,h*.5,face+2),(18,2,2),tile,"Wood",collision=True,angle=-side*.95)
         block("Runner",(a,.06,c+w*.08),(w*.29,.12,w*.6),"942e24","Fabric", collision=False)
         for s in (-1,1):
             for depth in (-.19,.18):
                 for layer in timber(0,h-2.5,w,GOLD,town=True):
                     block(layer.name,(a+s*w*.32,layer.y,c+depth*w),layer.size,
                           layer.color,layer.material,collision=layer.solid)
-            block("Lantern",(a+s*w*.24,h-8,c+w*.23),(4,11,4),"ffab51","Neon", collision=False)
+            block("Lantern",(a+s*w*.24,h-8,c+w*.23),(4,11,4),"ffab51","Neon", collision=True)
         for i in range(3 if role=="Relay" else 1):
             r = w*(1-.23*i)
             block("Eave",(a,h,c),(r,5,.59*r),tile,"Slate",collision=True)
-            block("Frieze",(a,h-3,c+.29*r),(r,2,3),GOLD,"Metal", collision=False)
+            block("Frieze",(a,h-3,c+.29*r),(r,2,3),GOLD,"Metal", collision=True)
             for s in (-1,1):
                 block("Wing",(a+s*r*.55,h+r*.047,c),(r*.17,5,.6*r),tile,"Slate",collision=True,angle=s*.55)
                 block("Ridge",(a+s*r*.21,h+r*.108,c),(r*.5,r*.07,r*.53),tile,"Slate",collision=True,angle=-s*.39)
-            block("Crest",(a,h+r*.21,c),(r*.33,4,r*.55),GOLD,"Metal", collision=False)
+            block("Crest",(a,h+r*.21,c),(r*.33,4,r*.55),GOLD,"Metal", collision=True)
             if i<2 and role=="Relay":
                 block("Loft",(a,h+r*.165,c),(r*.54,r*.29,r*.38),"862e25","WoodPlanks",collision=True)
-                block("Gallery",(a,h+r*.254,c+r*.196),(r*.5,r*.075,3),"dfac65","Fabric", collision=False)
+                block("Gallery",(a,h+r*.254,c+r*.196),(r*.5,r*.075,3),"dfac65","Fabric", collision=True)
                 for k in (-2,-1,0,1,2):
-                    block("Mullion",(a+k*r*.093,h+r*.254,c+r*.205),(3,r*.09,3),tile,"Wood", collision=False)
+                    block("Mullion",(a+k*r*.093,h+r*.254,c+r*.205),(3,r*.09,3),tile,"Wood", collision=True)
             h += r*.31
         desk = block(role,(a,2,c),(16,4,6),"553828","WoodPlanks",collision=True)
         desk["Service"] = node("ProximityPrompt",ActionText={"Relay":"Next peak","Trial":"Start crossing","Finish":"Check time"}[role],

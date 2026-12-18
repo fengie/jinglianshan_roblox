@@ -366,15 +366,15 @@ local function key(h,b,a,o,s,m,d,t,density,haze,glare,contrast,c,spec)
 end
 local skies
 if routes then
-    local night = key(0,1.45,"414369","647ca2","7296ed","789cde","39466f","b6d5ff",.414,3.25,0,.105,"8599d2",.65)
+    local night = key(0,1.45,"414369","647ca2","7296ed","789cde","39466f","ccdeef",.414,3.25,0,.105,"8599d2",.65)
     skies = {
         night,
         key(5,1.1,"48456f","737bac","d9a5cd","afb7ea","67618d","d5d8ff",.44,3.55,.08,.11,"b09ecb",.6),
-        key(6.42,3.35,"725775","a5959c","ffb566","ffdda5","997996","ffe4cd",.42,3.7,.48,.145,"ffd2a0",.58),
+        key(6.42,2.95,"725775","a5959c","ffb566","ffdda5","997996","fff0dc",.42,3.7,.48,.145,"ffd2a0",.58),
         key(9,3.05,"485472","859db8","ffd194","cee9ff","718cae","fff5e7",.395,2.85,.22,.125,"ffefdc",.48),
         key(13,2.55,"425378","829ab1","ffdfaa","b7e1ff","547da0","f4fbff",.37,2.5,.16,.12,"fffaf1",.48),
         key(16,3,"544c69","9c929b","ffba78","ffecd0","8085a1","ffefdd",.39,2.95,.3,.14,"ffdfbf",.54),
-        key(17.55,3.65,"674662","ac7d88","ff9445","ffc583","8c6486","ffd1ae",.412,3.55,.5,.165,"ffb474",.74),
+        key(17.55,3.15,"674662","ac7d88","ff9445","ffc583","8c6486","ffe2c6",.412,3.55,.5,.165,"ffb474",.74),
         key(18.6,1.45,"504669","8375a1","d095ab","ad96ce","5c5383","e6d2ff",.43,3.3,.12,.125,"c699bf",.69),
         table.clone(night),
     }
@@ -395,7 +395,8 @@ local function applySky(time)
     lighting.Ambient,lighting.OutdoorAmbient,lighting.ColorShift_Top = tint(3),tint(4),tint(5)
     mist.Color,mist.Decay,grade.TintColor = tint(6),tint(7),tint(8)
     mist.Density,mist.Haze,mist.Glare = mix(9),mix(10)+(if atLake then .36 else 0),mix(11)
-    grade.Contrast,clouds.Color = mix(12),tint(13)
+    grade.Contrast,clouds.Color = mix(12)*.62,tint(13)
+    grade.Saturation = -.08 - .07*math.clamp((2.55-mix(2))/1.45,0,1)
     lighting.EnvironmentSpecularScale = if atLake then .88 else mix(14)
 end
 
@@ -933,9 +934,9 @@ if routes then
     -- The arrival faces north. Build the foreground, threshold and far
     -- silhouettes together, once per active town. Nothing owns a timer.
     local function frameCourt(parent,home,trade)
-        local ink,gold,stone = "183442","dba454","516779"
-        local silk = ({TempleGong="ac2421",BronzeUrn="206579",TeaCounter="297455",
-            SpiceBins="bb4822",WaterTrough="4e4583"})[trade]
+        local ink,gold,stone = "263b43","b29564","56626a"
+        local silk = ({TempleGong="853e38",BronzeUrn="365960",TeaCounter="406253",
+            SpiceBins="955339",WaterTrough="544c67"})[trade]
         local collision={
             Stele="solid",Foot="solid",Pine="solid",Eave="solid",Roof="solid",Tier="solid",
             Light="solid",Finial="solid",Lintel="solid",Rim="solid",
@@ -1000,7 +1001,7 @@ if routes then
             piece("Script",x,rise/2,-218,4,rise-8,1,gold,metal)
             for j=0,1 do
                 local y = rise+16*j
-                piece("Light",x,y+5,-225,12,10,12,"ffb44e",Enum.Material.Neon)
+                piece("Light",x,y+5,-225,12,10,12,"dfae74",Enum.Material.Neon)
                 piece("Rim",x,y+10,-225,30-6*j,1,28-6*j,gold,metal)
                 piece("Roof",x,y+12,-225,33-6*j,3,30-6*j,ink,slate)
                 piece("Tier",x,y+15,-225,21-6*j,3,18-6*j,ink,slate)

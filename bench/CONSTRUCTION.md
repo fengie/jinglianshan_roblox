@@ -303,3 +303,26 @@ The gallery, workshop and model tests use tests/standards.py on serialized parts
 Check seams between neighboring models after assembly. A bridge apron owns only the space outside the court. The rear and front walls own the corners and the side walls end against them. Keep independent checks for shared faces and missing support. Break a join in a disposable copy and prove both rejection and restoration.
 
 For every new walkable join, extend [the motion sweep](../tests/movement.luau) with both approaches, a shoulder-width obstruction and a clear control lane. Walk, then dash. Record clearance above the actual surface, lateral deflection, reverse steps, stalls and frame time. Inspect at grazing camera angles for texture flicker. Repair rendering, physics or frame pacing according to which test fails. A still view cannot approve a moving contact.
+
+## Kunlun during the Chaotic Era
+
+Build inhabited, guarded places. Dark timber frames the entrance, tile roofs
+break the skyline, pale stone picks out the crossing, and a small warm lamp
+marks the occupied bay. Save emissive color for light and active formations.
+Check the silhouette against mist and the same red against both stone and
+shadow. Compare [Albers on relative color](https://yalebooks.yale.edu/book/9780300146936/interaction-of-color/)
+and [the three depths in the Met landscape](https://www.metmuseum.org/art/collection/search/40002).
+These are art references. Keep private story sources outside the build.
+
+Give each new body an explicit native material, contact policy and clear route.
+Compile the palette once with finish.py. Unknown plastic bodies fail. The
+playable checks cover every exported body, including assembled scenery. Mark
+structural roles even for thin posts. A new nonblocking detail at least 3
+studs long and .3 thick needs review for backing, motion or softness. Test a
+paired false collision/query mutation, a flat material and an oversaturated
+color. Keep all three failures and recovery in verify.py.
+
+Solid roof horns and loaded patches cost more contacts. Check the exact roles,
+350 rack solids and 3,000 world solids maximum. Avoid new per-frame material
+work. Use one RicePaper effect. Compare T presets at player height, run through
+a gate and return, and check movement against the same route before shipping.

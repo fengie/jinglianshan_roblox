@@ -172,6 +172,9 @@ def standalone_tree(item, origin=None):
 def build(rojo):
     OUT.mkdir(exist_ok=True)
     models,tree=assemble()
+    from finish import finish, check_playable
+    finish(tree)
+    check_playable(tree["Workspace"])
     validate_collision(tree)
     add_origin(tree, "AssetBench")
     project=OUT/"bench.project.json"
