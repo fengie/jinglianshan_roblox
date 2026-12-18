@@ -808,6 +808,7 @@ if routes then
                 left.Position,right.Position=Vector3.new(-.45,0,.5),Vector3.new(.45,0,.5)
                 left.Parent,right.Parent=root,root
                 trail=Instance.new("Trail")
+                trail.Name="SprintWake"
                 trail.Attachment0,trail.Attachment1=left,right
                 trail.Lifetime=.16
                 trail.Transparency=NumberSequence.new(.5,1)

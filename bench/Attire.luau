@@ -53,7 +53,7 @@ function A.dress(rig,code,preview)
     local function cloth(base,name,size,x,y,z,c,angle,round,wedge)
         local p=Instance.new(if wedge then "WedgePart" else "Part")
         p.Name=name
-        p.Material=Enum.Material.Fabric
+        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.SmoothPlastic
         p.Color=c
         p.CanCollide=false
         p.CanTouch=false
@@ -72,6 +72,7 @@ function A.dress(rig,code,preview)
             weld.Parent=p
         end
         p.Parent=outfit
+        return p
     end
     local v=Vector3.new
     -- Keep R6 sizes and joints. Mesh offsets affect rendering only.
@@ -82,7 +83,10 @@ function A.dress(rig,code,preview)
         mesh.Parent=part
     end
     head.Color=skin
-    shape(head,v(1.18,1.22,1.18),v(0,0,0),true)
+    -- Normalize classic and mesh heads without resizing the physical rig.
+    head.Transparency=1
+    local face=cloth(head,"Portrait",v(1,1,1),0,0,0,skin)
+    shape(face,v(1.14,1.15,1.14),v(0,0,0),true)
     for _,d in head:GetChildren() do
         if d:IsA("Decal") then d.Transparency=1 end
     end
@@ -115,14 +119,30 @@ function A.dress(rig,code,preview)
         arm.Color=skin
         leg.Color=trim
         local dx=-sign*.322
-        shape(arm,v(.49,.94,.59),v(dx,0,0),true)
+        shape(arm,v(.48,.62,.56),v(dx,-.36,0),true)
         shape(leg,v(.76,1,.78),v(-sign*.115,0,0))
-        cloth(arm,"Sleeve",v(.74,1.15,.86),dx,.43,0,robe,-sign*6,true)
-        cloth(arm,"Wrap",v(.59,.72,.66),dx,-.35,0,trim)
+        cloth(arm,"Sleeve",v(.94,1.22,.94),dx-sign*.09,.42,0,robe,-sign*6,true)
+        cloth(arm,"Wrap",v(.566,.72,.63),dx,-.35,0,trim)
         cloth(arm,"Cuff",v(.64,.086,.7),dx,-.09,0,belt)
         cloth(leg,"Boot",v(.75,.41,.91),-sign*.112,-.795,-.04,dark)
         -- Independent panels follow each hip. A dark pleat shows between them.
-        cloth(leg,"Panel",v(.76,1.92,1.04),sign*.016,.17,0,robe,sign*7)
+        local panel=cloth(leg,"Panel",v(.76,1.92,1.04),sign*.016,.17,0,robe,sign*7)
+        if not preview then
+            local embroidery=Instance.new("SurfaceGui")
+            embroidery.Face=Enum.NormalId.Front
+            embroidery.CanvasSize=Vector2.new(100,250)
+            embroidery.LightInfluence=1
+            embroidery.MaxDistance=32
+            local petals=Instance.new("TextLabel")
+            petals.Size=UDim2.fromScale(1,1)
+            petals.BackgroundTransparency=1
+            petals.TextColor3=belt
+            petals.TextTransparency=.57
+            petals.TextSize=25
+            petals.Text=if sign==1 then "   ✿\n✧\n   ✧\n ✿" else "✧\n    ✿\n✧\n   ✧"
+            petals.Parent=embroidery
+            embroidery.Parent=panel
+        end
         cloth(leg,"Piping",v(.048,1.88,.035),-sign*.326,.126,-.53,belt,sign*7)
         cloth(leg,"Hem",v(.767,.07,1.05),sign*.126,-.716,0,belt,sign*7)
     end
@@ -142,24 +162,24 @@ function A.dress(rig,code,preview)
         local sheen=hair:Lerp(Color3.fromHex("AB9E99"),.16)
         if bangs~=4 then
             for sign=-1,1,2 do
-                cloth(head,"Temple",v(.195,if cut==2 then 1.32 else .81,.41),.56*sign,.023,-.47,hair,sign*7,false,true)
+                cloth(head,"Temple",v(.216,if cut==2 then 1.54 else .95,.44),.56*sign,-.17,-.421,hair,sign*9,true)
             end
             local locks=if bangs==1 then {{-.36,.41,-28},{-.19,.37,-18},{.32,.55,28},{.51,.4,14}}
                 elseif bangs==2 then {{-.44,.36,7},{-.21,.51,33},{.015,.47,43},{.24,.36,43},{.43,.31,21}}
                 else {{-.55,.55,-30},{-.29,.62,14},{-.075,.35,-8},{.13,.73,18},{.34,.44,6},{.54,.61,24}}
             for i,t in locks do
-                cloth(head,"Fringe",v(.26,t[2]*1.22,.29),t[1],.56-t[2]*.55,-.48,if i%3==0 then sheen else hair,t[3],false,true)
+                cloth(head,"Fringe",v(.21,t[2]*1.35,.215),t[1],.545-t[2]*.54,-.554,if i%3==0 then sheen else hair,t[3],true)
             end
         end
-        cloth(head,"Hair",v(1.35,.68,1.36),0,.36,.04,hair,0,true)
+        cloth(head,"Hair",v(1.47,.862,1.45),0,.362,.008,hair,0,true)
         cloth(head,"Nape",v(1.26,1.18,.72),0,.07,.37,hair,0,true)
         if cut==1 then
             cloth(head,"Knot",v(.68,.66,.68),0,.8,.17,hair,0,true)
             cloth(head,"Pin",v(1,.085,.09),0,.72,.19,belt,12)
         elseif cut==2 then
             cloth(head,"Locks",v(1.37,2.51,.6),0,-.58,.56,hair,0,true)
-            cloth(head,"Comb",v(.82,.066,.14),0,.608,-.235,belt,9)
-            cloth(head,"Stone",v(.185,.17,.165),.25,.654,-.274,Color3.fromHex("A4D9CD"),0,true)
+            cloth(head,"Comb",v(.96,.046,.1),0,.62,-.513,belt,9)
+            cloth(head,"Stone",v(.185,.17,.165),.25,.658,-.564,Color3.fromHex("A4D9CD"),0,true)
         else
             cloth(head,"Tie",v(.54,.25,.46),0,.31,.74,belt)
             cloth(head,"Tail",v(.46,1.83,.46),0,-.63,.82,hair,-8)
