@@ -205,4 +205,83 @@ function Schedule.sample(actor,now)
     return pos,heading,actor.pack,distance<actor.length
 end
 
+-- Call at venue boundaries or when an incident resolves, never once per frame.
+-- All participants use the same absolute simulation clock and event instance.
+function Schedule.activity(a,event,now)
+    if a.dead then return "Dead" end
+    if a.target then return a.mode end
+    if not event or now<event.opens or now>=event.closes then return "Routine" end
+    if event.sect and event.sect~=a.sect then return "Routine" end
+    if event.kind=="Preaching" then return if a.leader then "Preach" else "Listen" end
+    if event.kind=="Academy" then return if a.teacher then "Teach" else "Study" end
+    if event.kind=="Training" then return "Train" end
+    if event.kind=="Auction" then return "Bid" end
+    if event.kind=="Inn" then return "Eat" end
+    if event.kind=="Shop" then return "Buy" end
+    return "Routine"
+end
+
+-- One shared day plan per venue. Windows are sorted and non-overlapping.
+-- The caller supplies fresh event objects on each new day to reset stock.
+function Schedule.calendar(windows)
+    local last=-math.huge
+    for _,event in ipairs(windows) do
+        assert(event.opens>=last and event.closes>event.opens,"overlapping venue events")
+        last=event.closes
+    end
+    return function(now)
+        local low,high=1,#windows
+        while low<=high do
+            local mid=math.floor((low+high)/2)
+            local event=windows[mid]
+            if now<event.opens then high=mid-1
+            elseif now>=event.closes then low=mid+1
+            else return event,event.closes end
+        end
+        return nil,if windows[low] then windows[low].opens else nil
+    end
+end
+
+-- One wallet per actor, with at most one live reservation. A session event
+-- represents one lot or one serving per customer. Caller owns proximity.
+function Schedule.visit(a,event,now)
+    local action=Schedule.activity(a,event,now)
+    if action~="Buy" and action~="Eat" then return false end
+    local price=event.price
+    if not (price>0 and price%1==0) or a.coins-(a.held or 0)<price then return false end
+    event.served=event.served or {}
+    if event.served[a.id] or event.stock<=0 then return false end
+    event.served[a.id]=true
+    event.stock-=1
+    a.coins-=price
+    if action=="Eat" then a.stamina=math.min(100,a.stamina+25)
+    else a.goods=(a.goods or 0)+1 end
+    return true
+end
+
+function Schedule.bid(a,lot,now)
+    if Schedule.activity(a,lot,now)~="Bid" or lot.closed or a.held then return end
+    -- Stable private valuation per lot. Repeated calls cannot reroll a budget.
+    local value=math.floor(lot.price*(90+draw(a.seed,lot.seed,419)%21)/100)
+    local opening=math.floor(lot.price*(80+draw(a.seed,lot.seed,420)%6)/100)
+    local offer=math.max(lot.reserve,(lot.high or 0)+1,opening)
+    if offer<1 or offer>math.min(value,a.coins) then return end
+    if lot.buyer then lot.buyer.held=nil end
+    lot.high,lot.buyer,a.held=offer,a,offer
+    return offer
+end
+
+function Schedule.closeLot(lot,now,cancel)
+    if lot.closed or (not cancel and now<lot.closes) then return end
+    lot.closed=true
+    local buyer=lot.buyer
+    lot.buyer=nil
+    if not buyer then return end
+    buyer.held=nil
+    if cancel or buyer.dead or buyer.coins<lot.high then return end
+    buyer.coins-=lot.high
+    buyer.goods=(buyer.goods or 0)+1
+    return buyer.id,lot.high
+end
+
 return Schedule

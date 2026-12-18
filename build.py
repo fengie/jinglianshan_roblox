@@ -43,6 +43,7 @@ def gallery():
     add_origin(tree, "Jinglianshan")
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
     tree["ReplicatedStorage"]["Flow"] = {"$path":"../bench/Flow.luau"}
+    tree["ReplicatedStorage"]["Actors"] = {"$path":"../bench/Actors.luau"}
     tree["ServerScriptService"]["Sect"] = {"$path":"../bench/Sect.server.luau"}
     tree["StarterPlayer"]["StarterPlayerScripts"]["Wardrobe"] = {"$path":"../bench/Wardrobe.client.luau"}
     tree["ReplicatedStorage"]["Attire"] = {"$path":"../bench/Attire.luau"}

@@ -73,7 +73,7 @@ def check(doc):
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
     expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
-                for kind,file in (("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
+                for kind,file in (("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
                                   ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
                                   ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]

@@ -98,3 +98,47 @@ Use fresh R6 Play. Run tests/flight.luau in the client command bar. Check both a
 At a peak face a disciple, click once and hold position. Expect a guard, a visible palm or kick and a return to the prior activity. Repeat while moving away, behind cover and during travel. Check X and clicks on menus do nothing. School comes from the peak identity, with role as the temporary rank input. Keeper, disciple or guard, elder and master unlock zero through three extra techniques. Replace these inputs with authoritative identity data before any shared damage or rewards. Never infer real progression from the cosmetic actors.
 
 Check the path under arches and through open bays. Dash against posts, bridge rails, counters and rock bases. Keep thin overlays, foliage, wind and effects intangible. Inspect moving mist after walking several hundred studs along each axis. Restore the previous gallery as a unit to roll back both the scripts and the component flags.
+
+## Session actor functions
+
+These are callable rules for the main place. There is no sprint key, new remote,
+save migration or automatic replacement of gallery training. Use the server's
+Schedule module from StarterPlayerScripts and Actors from ReplicatedStorage.
+Pass a unique life ID, a trusted rank ordinal, a stable integer seed and a
+school key from Schedule.fighter. Reuse one state per life across activities.
+
+```luau
+local Actors = require(game.ReplicatedStorage.Actors)
+local Schedule = require(game.StarterPlayer.StarterPlayerScripts.Schedule)
+local a = Actors.new(72, Actors.QiCondensation, 19, "TeaCounter", Schedule)
+local distance, speed, trail, seconds = Actors.run(a, 0.2, true, true)
+```
+
+For simulated travel use distance and ordinary pace for the remainder of dt.
+For live movement apply the returned end speed or restore the prior controller
+on nil. Never apply distance and velocity together. Pass actual moving intent.
+Ordinary running spends 10 stamina/s at 24 studs/s. Enhanced running also
+spends 20 Qi/s at 36. Qi exhaustion drops to ordinary running. Release to
+recover 10/s. Mortals have zero Qi. Send the technique only on changes and
+use Flow.runTrail with a dedicated pooled trail. Disable and clear it on stop,
+death, reduced motion and teardown. Actors.dash shares the existing distance
+curve, cooldown and one air use. Only confirmed ground support resets air use.
+
+Use Actors.hit only after server validation. Resolve its alarm against a local
+duty roster. Assign sect, guard, leader, righteous and steadfast from authored
+data. Actors.turn returns the next decision and any move, alarm, death record
+or aid request. Route those results once. The host supplies visibility, pursuit,
+navigation, search timeout ticks and available allies. Only pass confirmed
+Mercy, Escaped or Departed outcomes. Feed a death record to the existing
+bounded memorial workflow and only eligible kin. Require a witness or active
+treasure plus tracker ability. Use fresh identities on succession.
+
+At calendar boundaries call Schedule.activity before moving a routine forward.
+Hold the ordinary duty while committed. Recompute from current venue time on
+resolution. Never pay a skipped duty. Use separate session coins for sample
+commerce. Validate proximity and inventory before visit or bid. Give each lot
+an integer price, positive reserve, seed and opening interval. Close or cancel
+each lot on expiry or teardown, release reservations and discard ended windows.
+No persisted currency or client authority. Run tests/server.py with Luau for
+rate, incident, resource and settlement checks. Visual and multiplayer behavior
+require a later adapter trial.

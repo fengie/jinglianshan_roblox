@@ -80,7 +80,16 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
     subprocess.run([sys.executable,"-B",str(here/"collision.py")],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
-    flow = (here.parent/"bench/Flow.luau").read_text(encoding="utf8").split("-- Runtime")[0]
+    actors = (here.parent/"bench/Actors.luau").read_text(encoding="utf8")
+    source = (here.parent/"bench/Flow.luau").read_text(encoding="utf8")
+    dependency = 'require(script.Parent:WaitForChild("Actors"))'
+    assert source.count(dependency) == 1
+    flow = source.split("-- Runtime")[0].replace(dependency, "(function()\n"+actors+"\nend)()")
+    simulation = Path(directory) / "actors.luau"
+    simulation.write_text(flow + "\nlocal Schedule=(function()\n" + sampler + "\nend)()\n"
+                          + source[source.index("function Flow.runTrail"):source.index("local run=game")]
+                          + (here/"actors.luau").read_text(encoding="utf8"), encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(simulation)], check=True)
     weather = light
     flow += weather[weather.index("-- Cloud motion"):weather.index("local layer")]
     flow += weather[weather.index("-- Advect"):weather.index("local function windField")]
