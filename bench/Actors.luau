@@ -17,7 +17,7 @@ function Actors.new(id,rank,seed,school,schedule)
     local cap = if rank>0 then 100 else 0
     return {id=id,rank=rank,seed=seed,hp=100,maxHp=100,stamina=100,qi=cap,maxQi=cap,coins=0,
         technique=if rank>0 then techniques[school] or basic else nil,
-        fighter=schedule.fighter(seed,school,rank),ready=0,strikeAt=0}
+        fighter=schedule.fighter(seed,school,rank),withdraw=schedule.withdraw,ready=0,strikeAt=0}
 end
 
 -- Distance integrates across resource boundaries even on a long simulation step.
@@ -60,6 +60,7 @@ end
 
 -- One current commitment. Caller owns spatial evidence, actor lookup and event delivery.
 local function engage(a,target,mode)
+    if a.lot then a.withdraw(a) end
     if a.target~=target.id then a.called,a.ward=nil,nil end
     a.untilTime=nil
     a.target,a.mode=target.id,mode
@@ -92,6 +93,7 @@ function Actors.hit(a,enemy,damage,grounds)
     local alarm=grounds and a.sect==grounds and a.alerted~=enemy.id
     if alarm then a.alerted=enemy.id end
     if a.hp==0 then
+        if a.lot then a.withdraw(a) end
         resolve(a)
         a.dead=true
         return "Dead",alarm,{victim=a.id,killer=enemy.id,trace=a.treasure==true}
@@ -108,7 +110,8 @@ function Actors.update(a,enemy,now,visible,outcome)
         resolve(a)
     elseif not visible then
         a.untilTime=a.untilTime or now+12
-        if now>=a.untilTime then resolve(a) else a.mode="Search" end
+        if now>=a.untilTime then resolve(a)
+        elseif a.mode=="Fight" then a.mode="Search" end
     else
         a.untilTime=nil
         a.mode=response(a,enemy)
@@ -131,8 +134,10 @@ function Actors.alarm(sect,enemy,roster)
     local defender,leader
     for _,a in roster do
         if a.sect~=sect or a.dead or a.id==enemy.id then continue end
-        if a.target==enemy.id and (a.guard or a.leader) then return a,a.mode end
+        if a.target==enemy.id and (a.guard or a.leader)
+            and (a.mode=="Fight" or a.mode=="Search" or a.mode=="SaluteAndWard") then return a,a.mode end
         if a.target then continue end
+        if response(a,enemy)=="Plead" then continue end
         if a.leader then leader=a end
         if a.guard and a.rank>=enemy.rank and (not defender or a.rank<defender.rank) then defender=a end
     end
@@ -164,7 +169,7 @@ end
 function Actors.track(a,death,witness)
     if a.dead or a.target or a.rank==0 or not a.tracker or not a.kin or not a.kin[death.victim]
         or a.id==death.killer or not (death.trace or witness) then return false end
-    a.target,a.mode=death.killer,"Track"
+    engage(a,{id=death.killer},"Track")
     return true
 end
 

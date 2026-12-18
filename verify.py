@@ -78,6 +78,10 @@ def check(doc):
                                   ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
     assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
+    starters, = doc.findall("Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
+    for owner, pair in ((storage, ("Actors","Flow")), (starters, ("Residents","Schedule"))):
+        for key in pair:
+            assert child(owner,key).get("class")=="ModuleScript", key
     assert child(storage,"CharacterSheet").get("class")=="RemoteEvent"
     views, = [src for _,name,src in scripts if name=="LightCheck"]
     if "travelMenu.ZIndex = 4" in views:
