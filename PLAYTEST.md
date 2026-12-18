@@ -98,3 +98,9 @@ Use fresh R6 Play. Run tests/flight.luau in the client command bar. Check both a
 At a peak face a disciple, click once and hold position. Expect a guard, a visible palm or kick and a return to the prior activity. Repeat while moving away, behind cover and during travel. Check X and clicks on menus do nothing. School comes from the peak identity, with role as the temporary rank input. Keeper, disciple or guard, elder and master unlock zero through three extra techniques. Replace these inputs with authoritative identity data before any shared damage or rewards. Never infer real progression from the cosmetic actors.
 
 Check the path under arches and through open bays. Dash against posts, bridge rails, counters and rock bases. Keep thin overlays, foliage, wind and effects intangible. Inspect moving mist after walking several hundred studs along each axis. Restore the previous gallery as a unit to roll back both the scripts and the component flags.
+
+### Cinnabar and sprint trial
+
+Press N and choose Cinnabar to preview, Turn portrait to check the back, then Apply and save or Undo changes. The red robe uses separate hip panels. Check cuffs, seams and foot clearance while moving. Appearance changes leave the R6 skeleton and collision dimensions alone.
+
+Hold Left Shift while moving. In Studio, Z alternates Mortal and Qi Condensation for this session. Hold Left Alt to conserve qi. Test exhaustion, release, focus loss, respawn and double-tap dash. The gallery uses local sparring actors. A landed counter requests bounded damage only to the attacking tester in Studio. This does not establish shared combat or reputation.
