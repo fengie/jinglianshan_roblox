@@ -6,7 +6,7 @@ Apply this to visuals, maps, movement, UI, combat, residents, persistence and ne
 
 Run the [tour](#automated-sweep-before-a-performance-claim) for client changes. Compare frame tails, stalls and visible motion through entry, steady play and recovery. For shared work compare server step stalls, send rate and retained instances, heap and process memory under matched active and idle loads. Include disconnect, respawn and teardown. Repeat suspect windows and isolate one change. Use the GameDev window checks. Hold expansion on repeatable regressions until repaired or rolled back. A pass on one machine does not clear lower tiers, multiplayer capacity or long sessions.
 
-Clouds reuse the meshes in one layer with a shared 24 Hz ceiling, no new emitters and no per-cloud connections. Test C off and back on, reduced motion and passage between peaks. Compare scale as well as offset. A cloud can travel and still look frozen.
+Clouds use hidden placement guides and a local pool of up to 32 moving particle sources. Check the 16 particles per second steady emission limit and one startup puff per source. Inspect soft edges, gaps, travel and fade in Play. Test C off and on, reduced motion, travel between peaks and teardown. Script counters cannot verify rendered particles.
 
 ## R6 and flicker
 
@@ -22,7 +22,7 @@ In solo Play run [flight.luau](tests/flight.luau) in the client command bar, foc
 
 In solo Play run [movement.luau](tests/movement.luau) from the client command bar and focus the viewport during the countdown. Keep the default keyboard controls and leave them alone. The sweep places the avatar at each approach, sends actual double taps and measures only the subsequent movement. It returns to Gate. Stop Play to remove any interrupted fixture.
 
-Check the four directions, low curb, thin offset corner and both directions across the court edge and the inclined deck at each of eight peak landings. Output lists travel, peak speed, residual speed, stalls, slowest frame in ms and sampled forward speeds. Check lines show changes in ground clearance, lateral error and reverse step in hundredths of a stud, then whether braking occurred. Measure clearance relative to the local floor so climbing a bridge does not count as bouncing. Repeat lost-focus runs. Review visible texture flicker separately.
+Face an oblique camera away from the initial avatar heading. Double tap each direction. The torso and root should snap to the camera's level heading at takeoff even while strafing or retreating. Confirm rotation control returns on braking and on wall impact. Check the four directions, low curb, thin offset corner and both directions across the court edge and the inclined deck at each of eight peak landings. Output lists travel, peak speed, residual speed, stalls, slowest frame in ms and sampled forward speeds. Check lines show changes in ground clearance, lateral error and reverse step in hundredths of a stud, then whether braking occurred. Measure clearance relative to the local floor so climbing a bridge does not count as bouncing. Repeat lost-focus runs. Review visible texture flicker separately.
 
 Compare a single press, mixed directions, a held second press, menu input and a respawn. Expect immediate walking on the first tap, an immediate burst and a weighted stop. Listen for the push, air and lighter plant. Keep the same direction through the burst. Check ordinary walking immediately after release. No gamepad binding or touch gesture is assigned.
 

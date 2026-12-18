@@ -92,85 +92,106 @@ local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
 end
 
--- Cloud motion. Adjacent ridges carry the same travelling swell with a phase lag.
--- Return scalars only. No allocations, physics, or per-piece connections.
-local function billow(t,item)
-    local phase=(item.phase+t*item.rate)%1
-    local x=(phase-.5)*item.span
-    local wave=math.sin(item.seed-t*.84)
-    local curl=math.sin(item.seed*1.73-t*1.32)
-    local stretch=.18*wave+.07*curl
-    local lift=item.lift*(.65*curl-.35*wave)
-    local edge=math.clamp(math.min(phase,1-phase)*5,0,1)
-    local opacity=edge*edge*(3-2*edge)
-    return x,lift,1+stretch,1-.87*stretch+.12*curl,opacity
+-- Cloud motion. Use authored contours as placement guides only. The engine
+-- advects soft wisps in world space between the shared weather checks.
+local function cloudBudget(count)
+    local slots=math.min(count,32)
+    local rate=if slots>0 then math.min(.8,16/slots) else 0
+    return slots,rate
 end
 
 local layer
-local drift={}
+local pool,guides={},{}
 local originalWind=workspace.GlobalWind
-local function setLayer(folder)
-    if layer==folder then return end
-    for _,item in drift do
-        local mesh=item.mesh
-        if mesh.Parent then
-            mesh.Offset,mesh.Scale=item.origin,item.size
-            mesh.Parent.Transparency=item.alpha
+local function hideGuides(folder)
+    for _,part in folder:GetChildren() do
+        if part:FindFirstChild("Contour") then
+            guides[part]=part.Transparency
+            part.Transparency=1
         end
     end
-    table.clear(drift)
+end
+local function wisp(index)
+    local anchor=Instance.new("Attachment")
+    anchor.Name="CloudWind"
+    local fog=Instance.new("ParticleEmitter")
+    fog.Name="CloudSilk"
+    fog.Enabled=false
+    fog.Texture="rbxasset://textures/particles/smoke_main.dds"
+    fog.Lifetime=NumberRange.new(5,7)
+    fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+        NumberSequenceKeypoint.new(.18,.54),NumberSequenceKeypoint.new(.56,.66),
+        NumberSequenceKeypoint.new(1,1)})
+    fog.Squash=NumberSequence.new({NumberSequenceKeypoint.new(0,-.28),
+        NumberSequenceKeypoint.new(.58,-.54),NumberSequenceKeypoint.new(1,-.77)})
+    fog.LightInfluence=.48
+    fog.EmissionDirection=Enum.NormalId.Right
+    fog.SpreadAngle=Vector2.new(8,10)
+    fog.Acceleration=Vector3.new(.5,.32,1.25)
+    fog.RotSpeed=NumberRange.new(-4,4)
+    fog.Parent=anchor
+    pool[index]=anchor
+    return anchor
+end
+local function setLayer(folder)
+    if layer==folder then return end
+    for _,anchor in pool do
+        anchor.CloudSilk.Enabled=false
+        anchor.CloudSilk:Clear()
+        anchor.Parent=nil
+    end
     layer=folder
     workspace.GlobalWind=if folder then Vector3.new(16,0,4) else originalWind
     if not folder then return end
+    local parts={}
     for _,part in folder:GetChildren() do
-        local mesh=part:FindFirstChild("Contour")
-        if mesh and mesh:IsA("SpecialMesh") then
-            local p,size=part.Position,mesh.Scale
-            local span=math.clamp(size.X*2.6,116,480)
-            local speed=math.clamp(9+size.X*.04+math.abs(p.Z)%4,9,24)
-            local seed=p.X*.046+p.Z*.021+p.Y*.09
-            table.insert(drift,{mesh=mesh,size=size,origin=mesh.Offset,part=part,
-                alpha=part.Transparency,seed=seed,span=span,rate=speed/span,
-                lift=math.clamp(size.Y*.29,.6,6),phase=(seed*.31)%1,
-                strength=(1-part.Transparency)*(.54+.25*math.sin(seed))})
-        end
+        if guides[part] then table.insert(parts,part) end
+    end
+    table.sort(parts,function(a,b) return a.Name<b.Name end)
+    local slots,rate=cloudBudget(#parts)
+    for i=1,slots do
+        local part=parts[1+math.floor((i-.5)*#parts/slots)]
+        local scale=part.Contour.Scale
+        local width=math.clamp(scale.X,48,146)
+        local speed=math.clamp(width*.15,10,22)
+        local anchor=pool[i] or wisp(i)
+        anchor.Position=Vector3.new(-speed*3,0,-5)
+        local fog=anchor.CloudSilk
+        fog.Rate=rate
+        fog.Speed=NumberRange.new(speed*.8,speed*1.2)
+        fog.Size=NumberSequence.new(width*.55,width*1.12)
+        fog.Color=ColorSequence.new(part.Color)
+        anchor.Parent=part
+        fog.Enabled=true
+        fog:Emit(1)
     end
 end
-
-local accumulated,clockTime,checkLayer=0,0,1
+local checkLayer=1
 local function cloudsStep(dt)
     checkLayer+=dt
-    if checkLayer>=.25 then
-        checkLayer=0
-        local air
-        if active and clouds.Enabled and not game:GetService("GuiService").ReducedMotionEnabled then
-            local camera=workspace.CurrentCamera
-            if atLake then air=lake:FindFirstChild("Mists")
-            elseif view==Enum.KeyCode.G or (routes and camera and camera.CFrame.Position.Z< -1800) then air=sea
-            else air=backdrop end
-        end
-        setLayer(air)
+    if checkLayer<.25 then return end
+    checkLayer=0
+    local air
+    if active and clouds.Enabled and not game:GetService("GuiService").ReducedMotionEnabled then
+        local camera=workspace.CurrentCamera
+        if atLake then air=lake:FindFirstChild("Mists")
+        elseif view==Enum.KeyCode.G or (routes and camera and camera.CFrame.Position.Z< -1800) then air=sea
+        else air=backdrop end
     end
-    if not layer then return end
-    clockTime+=dt
-    accumulated+=dt
-    if accumulated<1/24 then return end
-    accumulated%=1/24
-    for _,item in drift do
-        local x,y,width,height,opacity=billow(clockTime,item)
-        local scale=item.size
-        item.mesh.Offset=item.origin+Vector3.new(x,y,x*.14)
-        item.mesh.Scale=Vector3.new(scale.X*width,scale.Y*height,scale.Z)
-        if item.last~=opacity then
-            item.part.Transparency=1-item.strength*opacity
-            item.last=opacity
-        end
-    end
+    setLayer(air)
 end
-
-if script and not routes then
-    local link=game:GetService("RunService").Heartbeat:Connect(cloudsStep)
-    script.Destroying:Connect(function() link:Disconnect() setLayer(nil) end)
+if script then
+    hideGuides(backdrop)
+    hideGuides(sea)
+    hideGuides(lake:WaitForChild("Mists"))
+    local link
+    if not routes then link=game:GetService("RunService").Heartbeat:Connect(cloudsStep) end
+    script.Destroying:Connect(function()
+        if link then link:Disconnect() end
+        setLayer(nil)
+        for _,anchor in pool do anchor:Destroy() end
+        for part,alpha in guides do if part.Parent then part.Transparency=alpha end end
+    end)
 end
 
 local function veil(folder,i)

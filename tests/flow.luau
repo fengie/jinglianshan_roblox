@@ -35,6 +35,17 @@ assert(not spend(b,.19,1) and spend(b,.21,1))
 assert(spend(b,999,1) and b.left==2)
 print("Landing thresholds, palm timing, camera cull, burst limit and recovery passed")
 
+for _,yaw in {0,.75,1.57,3.14,4.4} do
+    local front=vector.create(math.sin(yaw),0,-math.cos(yaw))
+    local right=vector.create(math.cos(yaw),0,math.sin(yaw))
+    for _,axis in {{1,0},{-1,0},{0,1},{0,-1}} do
+        for _,pitch in {0,1.3,math.pi/2} do
+            local look=front*math.cos(pitch)+vector.create(0,math.sin(pitch),0)
+            local face,dir=dashBasis(look,right,axis[1],axis[2])
+            assert(vector.dot(face,front)>.9999 and vector.dot(dir,right*axis[1]+front*axis[2])>.9999)
+        end
+    end
+end
 local forward=dashClips.forward(.5)
 local back=dashClips.back(.5)
 local left,right=dashClips.side(.5,-1),dashClips.side(.5,1)
@@ -63,22 +74,9 @@ for n=0,719 do
     end
     assert(enabled>=9 and seen[-3] and seen[-1] and seen[1] and seen[3],n)
 end
-for _,span in {116,250,480} do
-    local item={span=span,rate=14/span,phase=0,seed=1.2,lift=5}
-    local lo,hi,wraps=1,1,0
-    local prev,_,_,_,alpha=billow(0,item)
-    assert(alpha==0)
-    for i=1,2400 do
-        local x,y,w,h,a=billow(i/24,item)
-        assert(math.abs(y)<=5 and w>=.75 and w<=1.25 and h>.65 and h<1.35)
-        assert(a>=0 and a<=1)
-        if x<prev then
-            assert(a<.01 and alpha<.01)
-            wraps+=1
-        else assert(math.abs(x-prev-14/24)<.001) end
-        lo,hi=math.min(lo,w),math.max(hi,w)
-        prev,alpha=x,a
-    end
-    assert(wraps>=2 and hi-lo>.35)
+for count=0,1000 do
+    local slots,rate=cloudBudget(count)
+    assert(slots<=32 and slots<=count and slots*rate<=16.001)
+    if count>0 then assert(slots>0 and rate>0) end
 end
-print("Wind spacing, coverage, continuous travel and hidden wrap passed for 720 samples")
+print("Camera-relative dash, wind coverage and cloud emission budget passed")

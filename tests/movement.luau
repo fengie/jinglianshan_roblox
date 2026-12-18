@@ -38,6 +38,8 @@ local function test(k,at,dir,wall)
     local back,rise,cross,brake=0,0,0,false
     local speeds={}
     local active=false
+    local locked=true
+    local auto=char.Humanoid.AutoRotate
     local t=0
     local peak,drift,stuck,worst=0,0,0,0
     v:SendKey(true,k,false)
@@ -55,6 +57,10 @@ local function test(k,at,dir,wall)
         back=math.max(back,-step:Dot(dir))
         if peak>200 and step:Dot(dir)>.05 and step:Dot(dir)<dt*150 then brake=true end
         local speed=root.AssemblyLinearVelocity:Dot(dir)
+        if speed>100 then
+            locked=locked and not char.Humanoid.AutoRotate and root.CFrame.LookVector:Dot(-backView)>.99
+                and char.Torso.CFrame.LookVector:Dot(-backView)>.78
+        end
         active=active or speed>50
         peak=math.max(peak,speed)
         if speed>60 and step:Dot(dir)<.05 then stuck+=1 end
@@ -65,7 +71,7 @@ local function test(k,at,dir,wall)
     print("G82 dash",k.Name,math.round(d*10)/10,math.round(peak),math.round(drift),stuck,math.round(worst*1000),table.concat(speeds,","))
     local valid=if wall then d>=1 and d<9 else d>=64 and d<=75 and brake and peak>=315
     print("G82 dash check",math.round(rise*100),math.round(cross*100),math.round(back*100),brake)
-    if not active or not valid or drift>1 or rise>.55 or cross>.6 or back>.45 or stuck>1 or root.Flicker.Enabled or worst>.1 then failures+=1 end
+    if not locked or char.Humanoid.AutoRotate~=auto or not active or not valid or drift>1 or rise>.55 or cross>.6 or back>.45 or stuck>1 or root.Flicker.Enabled or worst>.1 then failures+=1 end
 end
 assert(char.Humanoid.RigType==Enum.HumanoidRigType.R6)
 local at=Vector3.new(3072,262,92)

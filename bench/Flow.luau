@@ -33,6 +33,15 @@ local function distance(t)
     return 48+24*(1-((duration-t)/.18)^3)
 end
 -- Clips return additive R6 joint rotations in radians at normalized progress.
+-- Freeze the camera's horizontal basis at the second tap. Skin clips use
+-- actor-local axes and cannot change the travel vector or the facing lock.
+local function dashBasis(look,right,x,z)
+    local front=vector.create(look.X,0,look.Z)
+    if vector.magnitude(front)<.001 then front=vector.create(right.Z,0,-right.X) end
+    if vector.magnitude(front)<.001 then return end
+    front=vector.normalize(front)
+    return front,front*z+vector.create(-front.Z,0,front.X)*x
+end
 local dashClips={
     forward=function(progress)
         local a=math.sin(math.pi*progress)^.55
@@ -43,7 +52,7 @@ local dashClips={
         local a=math.sin(math.pi*progress)^.55
         local lead=if side>0 then "right" else "left"
         local follow=if side>0 then "left" else "right"
-        return {waist={.16*a,.34*a*side,-.52*a*side},
+        return {waist={-.12*a,0,-.48*a*side},
             [lead.."Shoulder"]={-.48*a,0,-.64*a*side},
             [follow.."Shoulder"]={.50*a,0,.22*a*side},
             [lead.."Hip"]={-.52*a,0,.25*a*side},[follow.."Hip"]={.45*a,0,0}}
@@ -168,6 +177,7 @@ function Flow.start(blocked,dashSkin)
         wake.Enabled=false
         trail.Enabled=false
         rush:Stop()
+        if human.Parent then human.AutoRotate=dash.autoRotate end
         dash=nil
         if root.Parent and not root.Anchored and not human.Sit and human.Health>0 then
             local v=root.AssemblyLinearVelocity
@@ -256,15 +266,17 @@ function Flow.start(blocked,dashSkin)
         if not press(taps,k,now) then return end
         local camera=workspace.CurrentCamera
         if not camera then return end
-        local right=camera.CFrame.RightVector*Vector3.new(1,0,1)
-        if right.Magnitude<.01 then return end
-        right=right.Unit
-        local dir=right*axis.X+Vector3.yAxis:Cross(right)*axis.Y
+        local facing,dir=dashBasis(camera.CFrame.LookVector,camera.CFrame.RightVector,axis.X,axis.Y)
+        if not facing then return end
         local direction=if axis.Y>0 then "forward" elseif axis.Y<0 then "back" else "side"
         local clip=dashSkin and dashSkin[direction] or dashClips[direction]
         ready=now+.55
         if airStart then airDashUsed=true end
-        dash={t=0,dir=dir,last=root.Position,clip=clip,side=axis.X}
+        dash={t=0,dir=dir,last=root.Position,clip=clip,side=axis.X,
+            facing=facing,autoRotate=human.AutoRotate}
+        human.AutoRotate=false
+        root.CFrame=CFrame.lookAlong(root.Position,facing)
+        root.AssemblyAngularVelocity=Vector3.zero
         landing=nil
         rush:Play()
         Flow.contact(root.Position,Color3.fromHex("74e7df"),.82,true)
@@ -288,6 +300,10 @@ function Flow.start(blocked,dashSkin)
         if dt<=0 then return end
         local t=dash.t
         local dir=dash.dir
+        if root.CFrame.LookVector:Dot(dash.facing)<.9999 then
+            root.CFrame=CFrame.lookAlong(root.Position,dash.facing)
+            root.AssemblyAngularVelocity=Vector3.zero
+        end
         local delta=distance(t+dt)-distance(t)
         if dash.stop or delta<.01 or t>=duration then plant(dash.stop) return end
         local vy=root.AssemblyLinearVelocity.Y
@@ -445,7 +461,14 @@ function Flow.start(blocked,dashSkin)
     bend=function(joint,x,y,z)
         if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
             local prev=joint.Transform
-            joint.Transform=prev*CFrame.Angles(x,y,z)
+            if dash and joint:IsA("Motor6D") then
+                -- R6 joint frames have different axes. Suppress the walk swing
+                -- for this clip, then let PreAnimation restore the prior pose.
+                local basis=joint.C0.Rotation
+                joint.Transform=basis:Inverse()*CFrame.Angles(x,y,z)*basis
+            else
+                joint.Transform=prev*CFrame.Angles(x,y,z)
+            end
             pose[joint]={prev,joint.Transform}
         end
     end
