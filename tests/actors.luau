@@ -1,0 +1,144 @@
+local function actor(id,rank,school)
+    return Actors.new(id,rank,id,school or "TeaCounter",Schedule)
+end
+local mortal,qi=actor(1,0),actor(2,1)
+assert(not mortal.technique and mortal.qi==0 and #mortal.fighter.moves==1)
+local d,s,t=Actors.run(mortal,2,true,true)
+assert(d==48 and s==24 and not t and mortal.stamina==80)
+Actors.run(mortal,1,false,false)
+assert(mortal.qi==0 and mortal.stamina==90)
+local dist,speed,style=Actors.run(qi,2,true,true)
+assert(dist==72 and speed==36 and qi.stamina==80 and qi.qi==60)
+assert(style~=actor(3,1,"TempleGong").technique)
+local trail={Clear=function(self) self.cleared=true end}
+Color3={fromHex=function(c) return c end}
+ColorSequence={new=function(x,y) return {x,y} end}
+Flow.runTrail(trail,style,false)
+assert(trail.Enabled and trail.Color[2]==style.finish)
+Flow.runTrail(trail,style,true)
+assert(not trail.Enabled and trail.cleared)
+dist,speed,style=Actors.run(qi,4,true,true)
+assert(dist==132 and speed==24 and not style and qi.qi==0)
+Actors.run(qi,1,false,false)
+Actors.run(qi,1,true,false)
+assert(qi.qi==10)
+for _,hz in {1,10,60,144} do
+    local runner=actor(1,1)
+    local sum=0
+    for i=1,12*hz do sum+=Actors.run(runner,1/hz,true,true) end
+    assert(math.abs(sum-300)<.001 and runner.stamina==0 and runner.qi==0)
+end
+assert(Actors.dash(qi,0,true) and not Actors.dash(qi,1,true))
+Actors.land(qi,false)
+assert(not Actors.dash(qi,2,true))
+Actors.land(qi,true)
+assert(Actors.dash(qi,3,false) and not Actors.dash(qi,3.1,false))
+assert(Actors.distance(.12)==48 and Actors.distance(.3)==72)
+
+local lesson={kind="Preaching",sect="A",opens=5,closes=30}
+local training={kind="Training",sect="A",opens=30,closes=50}
+local academy={kind="Academy",sect="A",opens=60,closes=90}
+local window=Schedule.calendar({lesson,training,academy})
+assert(not pcall(Schedule.calendar,{lesson,lesson}))
+assert(window(5)==lesson and window(30)==training and window(90)==nil)
+local gap,wake=window(50)
+assert(not gap and wake==60)
+mortal.sect="A"
+assert(Schedule.activity(mortal,window(30),30)=="Train")
+assert(Schedule.activity(mortal,window(60),60)=="Study")
+assert(Schedule.activity(qi,window(60),60)=="Routine")
+assert(Schedule.activity(mortal,lesson,4)=="Routine")
+assert(Schedule.activity(mortal,lesson,5)=="Listen")
+local mode,alarm=Actors.hit(mortal,qi,10,"A")
+assert(mode=="Plead" and alarm and Schedule.activity(mortal,lesson,20)=="Plead")
+assert(Schedule.activity(mortal,window(30),30)=="Plead")
+assert(not select(2,Actors.hit(mortal,qi,1,"A")))
+local guard,master,invader=actor(3,1),actor(4,2),actor(5,3)
+guard.guard,guard.sect=true,"A"
+master.leader,master.righteous,master.sect=true,true,"A"
+assert(Actors.alarm("A",qi,{master,guard})==guard)
+assert(Actors.alarm("A",invader,{master,guard})==master)
+assert(master.mode=="SaluteAndWard")
+local stance,request=Actors.turn(master,invader,3,4,true,"A")
+assert(stance=="SaluteAndWard" and request.channel=="Alliance" and not Actors.call(master,"A"))
+Actors.hit(master,invader,40,"A")
+assert(master.hp==90 and master.ward==0)
+local ally=actor(6,4)
+assert(not Actors.arrive(request,master,invader,ally))
+ally.righteous=true
+assert(Actors.arrive(request,master,invader,ally) and ally.mode=="Fight")
+assert(not Actors.arrive(request,master,invader,actor(7,4)))
+assert(not Actors.update(mortal,qi,21,true,"Mercy"))
+assert(Schedule.activity(mortal,lesson,22)=="Listen")
+assert(Schedule.activity(mortal,lesson,30)=="Routine")
+assert(Actors.sight(mortal,qi,"Righteous")=="Bow")
+assert(Actors.sight(mortal,qi,"Evil")=="Flee")
+local honest=actor(8,1)
+honest.righteous=true
+assert(Actors.sight(honest,master,"Evil")=="Flee" and not honest.target)
+assert(Actors.sight(honest,qi,"Evil")=="Fight")
+assert(Actors.update(honest,qi,11,false)=="Search")
+assert(Actors.update(honest,qi,20,true)=="Fight")
+assert(Actors.update(honest,qi,21,false)=="Search")
+assert(not Actors.update(honest,qi,33,false))
+local a,b=actor(9,1),actor(10,1)
+a.steadfast=true
+Actors.hit(a,b,82)
+assert(a.mode=="Fight")
+assert(not Actors.strike(a,b,0,100,true) and a.stamina==100)
+local move=Actors.strike(a,b,0,4,true)
+assert(move and a.qi==90 and a.stamina==88 and b.mode=="Fight")
+assert(not Actors.strike(a,b,.1,4,true))
+assert(Actors.update(a,b,120,true)=="Fight")
+assert(Actors.hit(b,a,66)=="Plead")
+assert(not Actors.strike(b,a,121,4,true))
+b.treasure=true
+local dead,_,record=Actors.hit(b,a,100)
+assert(dead=="Dead" and record.trace and not Actors.hit(b,a,100))
+assert(not Actors.update(a,b,122,true))
+assert(not Actors.dash(b,122,false) and Actors.run(b,1,true,true)==0)
+local relative=actor(11,1)
+relative.kin={[b.id]=true}
+assert(not Actors.track(relative,record,true))
+relative.tracker=true
+record.trace=false
+assert(not Actors.track(relative,record,false))
+record.trace=true
+assert(Actors.track(relative,record,false) and relative.mode=="Track")
+assert(Actors.update(relative,a,123,true)=="Fight")
+assert(Actors.turn(relative,a,124,12,true)=="Pursue")
+assert(Actors.turn(relative,a,125,3,true)=="Attack")
+assert(Actors.turn(relative,a,125.1,3,true)=="Guard")
+assert(Actors.turn(relative,a,126,3,true)=="Attack")
+assert(a.dead and not Actors.turn(relative,a,127,3,true))
+
+local lot={opens=0,closes=10,kind="Auction",price=100,reserve=85,seed=8}
+local one,two=actor(12,0),actor(13,1)
+one.coins,two.coins=100,100
+assert(Schedule.bid(one,lot,0)==85 and not Schedule.bid(one,lot,1))
+local inn={opens=0,closes=8,kind="Inn",stock=2,price=20}
+one.stamina=40
+assert(not Schedule.visit(one,inn,1))
+assert(Schedule.bid(two,lot,2)==86 and not one.held)
+assert(Schedule.visit(one,inn,3) and one.stamina==65 and one.coins==80)
+assert(not Schedule.visit(one,inn,4))
+assert(not Schedule.closeLot(lot,9))
+assert(Schedule.closeLot(lot,10)==two.id and two.coins==14 and two.goods==1)
+assert(not Schedule.closeLot(lot,11) and not two.held and not lot.buyer)
+local prices={}
+for i=1,128 do
+    local sale={opens=0,closes=10,kind="Auction",price=100,reserve=1,seed=i}
+    local bidder=actor(i,0)
+    bidder.coins=120
+    local price=Schedule.bid(bidder,sale,1)
+    assert(price>=80 and price<=85)
+    prices[price]=true
+    if i%2==0 then Actors.hit(bidder,invader,200) end
+    assert(not Schedule.closeLot(sale,10,i%2==1))
+    assert(not bidder.held and not sale.buyer and bidder.coins==120)
+end
+assert(next(prices,next(prices))~=nil)
+local shop={opens=10,closes=12,kind="Shop",stock=1,price=5}
+assert(Schedule.visit(one,shop,11) and one.goods==1 and one.coins==75)
+assert(not Schedule.visit(two,shop,11) and not Schedule.visit(one,shop,12))
+print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")

@@ -25,13 +25,8 @@ local function press(taps,key,now)
     if pair then taps.key=nil end
     return pair
 end
--- Commit two thirds of the step in 120 ms, then catch the body.
-local duration=.30
-local function distance(t)
-    t=math.clamp(t,0,duration)
-    if t<.12 then return 400*t end
-    return 48+24*(1-((duration-t)/.18)^3)
-end
+local Actors=require(script.Parent:WaitForChild("Actors"))
+local duration,distance=Actors.duration,Actors.distance
 -- Clips return additive R6 joint rotations in radians at normalized progress.
 -- Freeze the camera's horizontal basis at the second tap. Skin clips use
 -- actor-local axes and cannot change the travel vector or the facing lock.
@@ -64,6 +59,17 @@ local dashClips={
     end,
 }
 -- Runtime
+-- Supply a pooled trail already attached to this actor. Update on mode changes only.
+function Flow.runTrail(trail,technique,reduced)
+    if not technique or reduced then
+        trail.Enabled=false
+        trail:Clear()
+        return
+    end
+    trail.Color=ColorSequence.new(Color3.fromHex(technique.start),Color3.fromHex(technique.finish))
+    trail.Lifetime=.15
+    trail.Enabled=true
+end
 local run=game:GetService("RunService")
 local gui=game:GetService("GuiService")
 local player=game.Players.LocalPlayer
@@ -170,7 +176,7 @@ function Flow.start(blocked,dashSkin)
         [Enum.KeyCode.W]=Vector2.new(0,1),[Enum.KeyCode.S]=Vector2.new(0,-1),
         [Enum.KeyCode.A]=Vector2.new(-1,0),[Enum.KeyCode.D]=Vector2.new(1,0),
     }
-    local taps,ready={},0
+    local taps,stepState={},{ready=0}
     local dash,rush,query,wake
     local function cancel()
         if not dash then return end
@@ -187,7 +193,7 @@ function Flow.start(blocked,dashSkin)
     end
     local state=Enum.HumanoidStateType
     local allowed={[state.Running]=true,[state.Landed]=true,[state.Jumping]=true,[state.Freefall]=true}
-    local airborne,airDashUsed=false,false
+    local airborne=false
     local function inAir()
         local motion=human:GetState()
         return motion==state.Jumping or motion==state.Freefall or human.FloorMaterial==Enum.Material.Air
@@ -198,7 +204,8 @@ function Flow.start(blocked,dashSkin)
         elseif airborne and human.Health>0 and not human.Sit and not human.PlatformStand and not root.Anchored then
             local support=workspace:Raycast(root.Position,-Vector3.yAxis*4,query)
             if support and support.Normal.Y>=.65 and support.Material~=Enum.Material.Water then
-                airborne,airDashUsed=false,false
+                airborne=false
+                Actors.land(stepState,true)
             end
         end
     end
@@ -259,10 +266,10 @@ function Flow.start(blocked,dashSkin)
         local axis=directions[k]
         if not axis then return end
         local now=os.clock()
-        if handled or dash or swing or not canMove() or now<ready then taps.key=nil return end
+        if handled or dash or swing or not canMove() or now<stepState.ready then taps.key=nil return end
         updateAirDash()
         local airStart=inAir()
-        if airStart and airDashUsed then taps.key=nil return end
+        if airStart and stepState.airUsed then taps.key=nil return end
         if not press(taps,k,now) then return end
         local camera=workspace.CurrentCamera
         if not camera then return end
@@ -270,8 +277,8 @@ function Flow.start(blocked,dashSkin)
         if not facing then return end
         local direction=if axis.Y>0 then "forward" elseif axis.Y<0 then "back" else "side"
         local clip=dashSkin and dashSkin[direction] or dashClips[direction]
-        ready=now+.55
-        if airStart then airDashUsed=true end
+        stepState.hp=human.Health
+        if not Actors.dash(stepState,now,airStart) then return end
         dash={t=0,dir=dir,last=root.Position,clip=clip,side=axis.X,
             facing=facing,autoRotate=human.AutoRotate}
         human.AutoRotate=false
@@ -373,8 +380,8 @@ function Flow.start(blocked,dashSkin)
     local function clear()
         cancel()
         held,extra,climb=false,true,0
-        airborne,airDashUsed=false,false
-        taps.key,ready=nil,0
+        airborne=false
+        taps.key,stepState.ready,stepState.airUsed=nil,0,false
         query,rush,wake=nil,nil,nil
         restore()
         if air then air:Disconnect() air=nil end
