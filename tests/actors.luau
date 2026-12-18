@@ -212,6 +212,34 @@ assert(Actors.turn(relative,a,125.1,3,true)=="Guard")
 assert(Actors.turn(relative,a,126,3,true)=="Attack")
 assert(a.dead and not Actors.turn(relative,a,127,3,true))
 
+-- A third party ends the threat. No final turn or despawn callback.
+do
+    local clock=Schedule.session({})
+    local victim,foe,leader,ally,kin=actor(201,0),actor(202,2),actor(203,1),actor(204,3),actor(205,2)
+    victim.sect,victim.treasure="A",true
+    leader.sect,leader.leader,leader.righteous,ally.righteous="A",true,true,true
+    local _,_,clue,responder=Actors.dispatchHit(clock,1,{leader},victim,foe,100,"A")
+    assert(responder==leader and clue.trace)
+    local _,call=Actors.dispatchTurn(clock,2,{},leader,foe,10,true,"A")
+    assert(Actors.dispatchArrival(clock,3,call,leader,foe,ally))
+    kin.tracker,kin.kin=true,{[victim.id]=true}
+    assert(Actors.track(kin,clue,false))
+    assert(Actors.dispatchTurn(clock,4,{},kin,foe,30,true)=="Pursue")
+    assert(Actors.dispatchTurn(clock,5,{},kin,foe,30,false)=="Search")
+    local training={kind="Training",opens=0,closes=20}
+    assert(Schedule.activity(leader,training,5)=="SaluteAndWard")
+    assert(Schedule.activity(ally,training,5)=="Fight")
+    local result,_,death=Actors.dispatchHit(clock,6,{},foe,ally,100)
+    assert(result=="Dead" and death.killer==ally.id and not foe.departed)
+    for _,observer in {leader,ally,kin} do
+        assert(Schedule.activity(observer,training,6)=="Train")
+        assert(not observer.target and not observer.targetLife and not observer.untilTime)
+    end
+    assert(not leader.ward and not leader.called and not leader.cover)
+    assert(Schedule.activity(foe,training,6)=="Dead")
+    clock:stop(7)
+end
+
 -- No final combat tick when a sighted killer disconnects during pursuit.
 do
     local clock=Schedule.session({})

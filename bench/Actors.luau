@@ -108,16 +108,21 @@ local function resolve(a)
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
 end
 
+-- Notify all confirmed observers without retaining or scanning a roster.
+local function endLife(a)
+    if a.lot then a.withdraw(a) end
+    resolve(a)
+    if a.life then a.life.ended=true end
+end
+
 -- Permanently retire this session identity. Due sales win ties with departure.
 -- Do not turn a disconnect into a death or rely on a final combat tick.
 function Actors.depart(clock,now,a)
     if a.departed then return false end
     assert(not a.lot or a.lot.session==clock,"departure requires the auction clock")
     clock:advance(now)
-    if a.lot then a.withdraw(a) end
-    resolve(a)
+    endLife(a)
     a.departed=true
-    if a.life then a.life.ended=true end
     return true
 end
 
@@ -162,8 +167,7 @@ function Actors.hit(a,enemy,damage,grounds)
     local lost=(mode=="Dead" or mode=="Plead") and defending(a,enemy)
     local alarm=grounds and a.sect==grounds and (a.alerted~=enemy.id or lost==true)
     if a.hp==0 then
-        if a.lot then a.withdraw(a) end
-        resolve(a)
+        endLife(a)
         a.dead=true
         return "Dead",alarm,{victim=a.id,killer=enemy.id,trace=a.treasure==true}
     end

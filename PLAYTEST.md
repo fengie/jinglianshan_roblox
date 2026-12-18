@@ -164,7 +164,7 @@ pending work and use a fresh life ID on return. A streamed-out character
 still in the simulation keeps its life. A Departed outcome on dispatchTurn
 ends only that encounter. Observers release a retired target on their next
 turn or duty check. Before first sight a tracker has only an ID and needs an explicit outcome.
-After visual confirmation a duty check releases the pursuit on departure
+After visual confirmation a duty check releases pursuit on death or departure
 even if there is no further combat turn.
 
 The offline tests/server.py replay keeps 4,096 observers and a control alive
