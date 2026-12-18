@@ -17,7 +17,8 @@ function Actors.new(id,rank,seed,school,schedule)
     local cap = if rank>0 then 100 else 0
     return {id=id,rank=rank,seed=seed,hp=100,maxHp=100,stamina=100,qi=cap,maxQi=cap,coins=0,
         technique=if rank>0 then techniques[school] or basic else nil,
-        fighter=schedule.fighter(seed,school,rank),withdraw=schedule.withdraw,ready=0,strikeAt=0}
+        fighter=schedule.fighter(seed,school,rank),withdraw=schedule.withdraw,
+        expireSearch=Actors.expireSearch,ready=0,strikeAt=0}
 end
 
 -- Repeated fractional ticks leave tiny residuals even at exact costs.
@@ -82,6 +83,11 @@ local function resolve(a)
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
 end
 
+-- Shared with the schedule so a delayed combat tick cannot suppress a current duty.
+function Actors.expireSearch(a,now)
+    if a.untilTime and now>=a.untilTime then resolve(a) end
+end
+
 local function response(a,enemy)
     if a.rank<enemy.rank then
         if a.leader then return "SaluteAndWard" end
@@ -129,14 +135,14 @@ end
 -- Call on perception changes or combat turns. Loss of sight starts a search.
 -- Only confirmed resolution or a bounded search releases a schedule.
 function Actors.update(a,enemy,now,visible,outcome)
+    Actors.expireSearch(a,now)
     if a.dead or not a.target or a.target~=enemy.id then return end
     if enemy.dead or outcome=="Escaped" or outcome=="Departed"
         or (outcome=="Mercy" and a.mode=="Plead") then
         resolve(a)
     elseif not visible then
         a.untilTime=a.untilTime or now+12
-        if now>=a.untilTime then resolve(a)
-        elseif a.mode=="Fight" then a.mode="Search" end
+        if a.mode=="Fight" then a.mode="Search" end
     else
         a.untilTime=nil
         a.targetRank=enemy.rank
@@ -154,17 +160,13 @@ function Actors.sight(a,other,reputation)
     end
 end
 
-local function expire(a,now)
-    if a.untilTime and now>=a.untilTime then resolve(a) end
-end
-
 -- Supply only the local duty roster. Prefer the least sufficient defender.
 function Actors.alarm(sect,enemy,roster,now)
     if not sect or enemy.dead then return end
     local defender,leader
     for _,a in roster do
         if a.sect~=sect or a.dead or a.id==enemy.id then continue end
-        if now then expire(a,now) end
+        if now then Actors.expireSearch(a,now) end
         if defending(a,enemy) then return a,a.mode end
         if a.target then continue end
         if response(a,enemy)=="Plead" then continue end
@@ -188,7 +190,7 @@ end
 function Actors.arrive(request,leader,enemy,ally,now)
     if leader.untilTime then
         if not now or not (now > -math.huge and now < math.huge) then return false end
-        expire(leader,now)
+        Actors.expireSearch(leader,now)
     end
     if request.used or leader.called~=request or enemy.dead or request.target~=enemy.id or ally.dead or ally.target
         or ally.id==enemy.id or ally.rank<enemy.rank then return false end
@@ -245,7 +247,7 @@ end
 -- inspect a duty roster on an alarm. The host still owns validation and travel.
 function Actors.dispatchHit(clock,now,roster,victim,enemy,damage,grounds)
     clock:advance(now)
-    expire(victim,now)
+    Actors.expireSearch(victim,now)
     local mode,alarm,death=Actors.hit(victim,enemy,damage,grounds)
     local defender=if alarm then Actors.alarm(grounds,enemy,roster,now) else nil
     return mode,alarm,death,defender
@@ -253,8 +255,7 @@ end
 
 function Actors.dispatchTurn(clock,now,roster,a,enemy,range,visible,grounds,outcome)
     clock:advance(now)
-    expire(a,now)
-    expire(enemy,now)
+    Actors.expireSearch(enemy,now)
     local mode,detail,reaction,alarm,death=Actors.turn(a,enemy,now,range,visible,grounds,outcome)
     local defender=if alarm then Actors.alarm(grounds,a,roster,now) else nil
     return mode,detail,reaction,alarm,death,defender
@@ -262,7 +263,7 @@ end
 
 function Actors.dispatchArrival(clock,now,request,leader,enemy,ally)
     clock:advance(now)
-    expire(ally,now)
+    Actors.expireSearch(ally,now)
     return Actors.arrive(request,leader,enemy,ally,now)
 end
 

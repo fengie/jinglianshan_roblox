@@ -209,6 +209,7 @@ end
 -- All participants use the same absolute simulation clock and event instance.
 function Schedule.activity(a,event,now)
     if a.dead then return "Dead" end
+    if a.untilTime then a:expireSearch(now) end
     if a.target then return a.mode end
     if not event or now<event.opens or now>=event.closes then return "Routine" end
     if event.sect and event.sect~=a.sect then return "Routine" end
@@ -326,7 +327,8 @@ end
 function Session:bid(now,a,lot)
     assert(lot.session==self or lot.closed,"unregistered lot")
     self:advance(now)
-    if not lot.closed then return Schedule.bid(a,lot,now) end
+    -- Even a missed window must release an elapsed search. Schedule.bid checks closure.
+    return Schedule.bid(a,lot,now)
 end
 
 -- Preserve all return values, including alarm and death evidence.
