@@ -1,4 +1,4 @@
--- One server session. No player identifiers or durable progression.
+-- Settled player progress persists. Missions and residents are session-local.
 local jobs = {
     Hunt={title="Hunt the ridge beast",reward=9,pose="Form",seconds=8},
     Gather={title="Collect cloudwort",reward=5,pose="Offer",seconds=5},
@@ -135,7 +135,7 @@ local function update(player,a,hint)
         elseif a.herbs>0 then "Cultivate in SW lodge" elseif a.points>=price then "Trade east or save" else "Take a west hall job"
     player:SetAttribute("SectJournal",string.format("%s   /   %d pts   /   Practice %d   /   %s",hint,a.points,a.practice,nextStep))
 end
-roster.PlayerRemoving:Connect(function(player) accounts[player]=nil end)
+local changed,active=require(script.Parent.Profiles)(accounts)
 
 local function station(action,label,at,hold)
     local anchor=Instance.new("Attachment")
@@ -157,9 +157,9 @@ local function station(action,label,at,hold)
         if player.Parent~=roster or not root or not human or human.Health<=0
             or (root.Position-anchor.WorldPosition).Magnitude>14 then return end
         local now=workspace:GetServerTimeNow()
-        local a=accounts[player] or account()
+        local a=active(player)
+        if not a then return end
         if now<(a.ready or 0) then return end
-        accounts[player]=a
         a.ready=now+.5
         if action=="Memorial" then
             update(player,a,if #book>0 then book[#book].name else "No fallen disciples")
@@ -167,6 +167,7 @@ local function station(action,label,at,hold)
             update(player,a,"Scout the bridge first")
         elseif act(a,action,"Success") then
             if jobs[action] then a.departed=now end
+            if action=="Report" or action=="Buy" or action=="Practice" then changed(player) end
             update(player,a,label)
         else update(player,a,"Check your next step") end
     end)

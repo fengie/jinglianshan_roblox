@@ -87,6 +87,7 @@ with tempfile.TemporaryDirectory() as directory:
     fx = Path(directory) / "flow.luau"
     fx.write_text((here/"flow.luau").read_text().replace("-- FLOW RULES",flow),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fx)],check=True)
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(here/"profiles.luau")],check=True)
     rules, adapter = (here.parent/"bench/Sect.server.luau").read_text(encoding="utf8").split("-- Studio gallery adapter")
     duties = Path(directory) / "duties.luau"
     doubles = (here/"residents.luau").read_text(encoding="utf8").split("local Schedule =")[0]
