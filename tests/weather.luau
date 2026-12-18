@@ -18,18 +18,24 @@ local function bench(folder,on)
         assert(#field:GetChildren()==12)
         for _,part in field:GetChildren() do from[part]=part.Position end
     end
-    local count,rate=0,0
+    local count,rate,wings=0,0,{}
     for _,part in folder:GetChildren() do
         if part:FindFirstChild("Contour") then assert(part.Transparency==1) end
         local anchor=part:FindFirstChild("CloudWind")
         if anchor then
             local fog=anchor.CloudSilk
             assert(fog.Enabled and fog.Speed.Min>=8 and fog.Lifetime.Max<=7)
+            if part.Name:sub(1,7)=="Cumulus" then
+                local center=anchor.WorldPosition+Vector3.new(fog.Speed.Min/.8*3,0,5)
+                assert(center.Y>290 and center.Z> -120 and center.Z< -85)
+                wings[math.sign(center.X-3072)]=true
+            end
             count+=1
             rate+=fog.Rate
         end
     end
     assert(count<=32 and rate<=16.001 and (count>0)==on)
+    if on and folder.Name=="Mists" then assert(wings[-1] and wings[1]) end
     local dt,times,slow=0,{},0
     while dt<10 do
         local t=r.PreRender:Wait()
@@ -39,7 +45,7 @@ local function bench(folder,on)
     end
     table.sort(times)
     local n=#times
-    print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d emitters %d",n/dt,times[math.ceil(n*.95)],times[n],slow,count))
+    print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f p99 %.1f max %.1f slow %d emitters %d",n/dt,times[math.ceil(n*.95)],times[math.ceil(n*.99)],times[n],slow,count))
     for part,p in from do
         local dx=part.Position.X-p.X
         assert(dx>80 or dx< -280)

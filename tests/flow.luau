@@ -80,3 +80,13 @@ for count=0,1000 do
     if count>0 then assert(slots>0 and rate>0) end
 end
 print("Camera-relative dash, wind coverage and cloud emission budget passed")
+
+for _,side in {-1,1} do
+    for i=0,6 do
+        local x,y,z,w=bankProfile(true,side*(61+20*i),9+i*10,-284+i*2,37+i*5)
+        assert(x*side>=69 and x*side<=130 and y>=32 and y<=72)
+        assert(z>=-112 and z<=-90 and w>=55 and w<=73)
+    end
+end
+local x,y,z,w=bankProfile(false,0,15,-145,980)
+assert(x==0 and y==15 and z==-145 and w==110)
