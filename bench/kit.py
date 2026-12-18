@@ -20,13 +20,36 @@ def pose(x,y,z,angle=0):
     c,s=math.cos(angle),math.sin(angle)
     return [x,y,z,c,0,s,0,1,0,-s,0,c]
 
-def part(model,name,pos,size,color,material="SmoothPlastic",yaw=0,solid=True,**props):
+def part(model,name,pos,size,color,material="SmoothPlastic",yaw=0,*,solid,**props):
     assert name not in model and min(size)>0
     obj=node("Part",Anchored=True,CanCollide=solid,CanTouch=False,CanQuery=solid,
              TopSurface="Smooth",BottomSurface="Smooth",Size=size,Material=material,
              Color=RGB(color),CFrame=pose(*pos,yaw),**props)
     model[name]=obj
     return obj
+
+def validate_collision(group, path=""):
+    """Check authored parts and reject coincident solid siblings."""
+    solids = {}
+    for name, piece in group.items():
+        if name.startswith("$"):
+            continue
+        location = f"{path}/{name}"
+        kind = piece.get("$className")
+        if kind in {"Part", "WedgePart", "CornerWedgePart", "MeshPart", "Seat"}:
+            props = piece["$properties"]
+            solid = props.get("CanCollide")
+            if type(solid) is not bool or props.get("CanQuery") is not solid:
+                raise ValueError(f"{location} requires matching CanCollide and CanQuery policy")
+            if props.get("CanTouch") is not (kind == "Seat"):
+                raise ValueError(f"{location} requires explicit CanTouch policy")
+            if solid:
+                box = (kind, tuple(props["Size"]), tuple(props["CFrame"]))
+                if box in solids:
+                    raise ValueError(f"{location} coincides with solid {solids[box]}")
+                solids[box] = location
+        validate_collision(piece, location)
+
 
 def model():
     m=node("Model")
@@ -41,9 +64,9 @@ def lantern(lit):
         ("Rim",2.17,1.68,.12,GOLD,"Metal"),("Eave",3.96,2.4,.22,INK,"Slate"),
         ("Roof",4.19,1.72,.24,JADE,"Slate"),("Crown",4.43,.86,.25,INK,"Slate"),
         ("Finial",4.72,.32,.36,GOLD,"Metal")]:
-        part(m,name,(0,y,0),(w,h,w),color,mat)
+        part(m,name,(0,y,0),(w,h,w),color,mat, solid=True)
     pane=part(m,"Paper",(0,3.04,0),(1.42,1.64,1.42),PAPER if lit else "876c58",
-              "Neon" if lit else "Fabric")
+              "Neon" if lit else "Fabric", solid=True)
     pane["Glow"]=node("PointLight",Enabled=lit,Color=RGB("ffae51"),Brightness=1.8,Range=12,Shadows=False)
     for i,(x,z) in enumerate([(-1,-1),(1,-1),(1,1),(-1,1)]):
         part(m,f"Stile{i}",(.74*x,3.04,.74*z),(.14,1.68,.14),WOOD,"Wood",solid=False)
@@ -57,32 +80,32 @@ def gate():
                             ("Band",1.04,1.12,.3,GOLD),("Capital",7.2,1.48,.44,GOLD)]:
             part(m,n+str(sign),(x,y,0),(w,h,w),col,"Wood",solid=n!="Band")
         for i in range(4):
-            part(m,f"Wing{sign}_{i}",(sign*(6.5+i*.84),8.35+i*i*.13,0),(1,.54,5),INK,"Slate")
+            part(m,f"Wing{sign}_{i}",(sign*(6.5+i*.84),8.35+i*i*.13,0),(1,.54,5),INK,"Slate", solid=True)
         part(m,"Pendant"+str(sign),(sign*4,6.8,0),(.78,1.45,.78),"ff9955","Neon",solid=False)
     for i in range(4):
-        part(m,f"Tile{i}",(0,8.4+i*.5,0),(13-i,.55,5-i),INK,"Slate")
-    part(m,"Lintel",(0,7.9,0),(15,.48,1.52),GOLD,"Wood")
+        part(m,f"Tile{i}",(0,8.4+i*.5,0),(13-i,.55,5-i),INK,"Slate", solid=True)
+    part(m,"Lintel",(0,7.9,0),(15,.48,1.52),GOLD,"Wood", solid=True)
     part(m,"Crest",(0,9.08,1.9),(2.2,1.45,.5),JADE,"Wood",solid=False)
     part(m,"Seal",(0,9.08,2.19),(.72,.72,.11),GOLD,"Metal",solid=False)
     return m
 
 def span(end):
     m=model()
-    part(m,"Deck",(0,-.4,0),(10,.8,12),WOOD,"Wood")
+    part(m,"Deck",(0,-.4,0),(10,.8,12),WOOD,"Wood", solid=True)
     for i in range(10):
         part(m,f"Board{i}",(0,.02,-5.4+1.2*i),(9,.04,1.15),"99654a" if i%2 else "87523c","Wood",solid=False)
     for side in (-1,1):
         x=side*4.7
         for y in (1,2.1):
-            part(m,f"Rail{side}_{y}",(x,y,0),(.34,.34,12),RED,"Wood")
+            part(m,f"Rail{side}_{y}",(x,y,0),(.34,.34,12),RED,"Wood", solid=True)
         for i,z in enumerate([5.5,-5.5] if end else [5.5]):
-            part(m,f"Pier{side}_{i}",(x,1.26,z),(.68,2.52,.68),RED,"Wood")
+            part(m,f"Pier{side}_{i}",(x,1.26,z),(.68,2.52,.68),RED,"Wood", solid=True)
             part(m,f"Cap{side}_{i}",(x,2.65,z),(.78,.26,.78),GOLD,"Metal",solid=False)
     return m
 
 def tree(autumn):
     m=model()
-    part(m,"Trunk",(0,3.5,0),(1,7,1),WOOD,"Wood")
+    part(m,"Trunk",(0,3.5,0),(1,7,1),WOOD,"Wood", solid=True)
     for j in range(4):
         w=9-j*1.72
         color=(("86262b","c34231") if autumn else ("12383c",JADE))[j%2]
@@ -106,7 +129,7 @@ def assemble():
     for side in (-1,1):
         for ring,prefix in enumerate(("", "Outer", "Far", "Village")):
             x = (47+40*ring)*side
-            part(w, f"{prefix}Terrace{side}", (x,-.6,12), (40,1.2,32), "695f63", "Slate")
+            part(w, f"{prefix}Terrace{side}", (x,-.6,12), (40,1.2,32), "695f63", "Slate", solid=True)
             part(w, f"{prefix}Aisle{side}", (x,.015,12), (40,.03,5), "a39888", "Slate", solid=False)
             for z in (9.45,14.55):
                 part(w, f"{prefix}Inlay{side}_{z}", (x,.02,z), (40,.04,.12), GOLD, "Metal", solid=False)
@@ -123,7 +146,7 @@ def assemble():
         place("Pine" if side<0 else "Maple","Pine" if side<0 else "Maple",side*12,-29)
     place("SideGate","MountainGate",22,8,math.pi/2)
     for i,z in enumerate([12,-36]):
-        part(w,"Court"+str(i),(0,-.6,z),(54,1.2,24),STONE,"Slate")
+        part(w,"Court"+str(i),(0,-.6,z),(54,1.2,24),STONE,"Slate", solid=True)
     part(w,"River",(0,-3,-12),(54,.5,24),JADE,"Glass",solid=False,Transparency=.22)
     w["Start"]=node("SpawnLocation",Neutral=True,Duration=0,Anchored=True,CanCollide=False,
                     Transparency=1,Size=[3,.2,3],CFrame=pose(0,.2,11))
@@ -149,6 +172,7 @@ def standalone_tree(item, origin=None):
 def build(rojo):
     OUT.mkdir(exist_ok=True)
     models,tree=assemble()
+    validate_collision(tree)
     add_origin(tree, "AssetBench")
     project=OUT/"bench.project.json"
     project.write_text(json.dumps({"name":"Bench","tree":tree}))

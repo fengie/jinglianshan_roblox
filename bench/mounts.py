@@ -10,8 +10,8 @@ class Layer:
     width: float
     height: float
     color: str
-    material: str = "SmoothPlastic"
-    solid: bool = True
+    material: str
+    solid: bool
 
     @property
     def size(self):
@@ -21,10 +21,10 @@ class Layer:
 def stack(bottom, courses):
     """Build from one datum so adjoining pieces never compete for a surface."""
     result = []
-    for name,width,height,*finish in courses:
+    for name,width,height,color,material,solid in courses:
         if not all(map(isfinite,(bottom,width,height))) or min(width,height)<=0:
             raise ValueError(f"Invalid fit for {name}")
-        result.append(Layer(name,bottom+height/2,width,height,*finish))
+        result.append(Layer(name,bottom+height/2,width,height,color,material,solid))
         bottom += height
     return tuple(result)
 
@@ -38,9 +38,9 @@ def column(floor,soffit,shaft,*,base=(),head=()):
 
 def curb_lamp(top, jade):
     return stack(top,[
-        ("Lamp",1.68,2,"e4dfcf","Marble"),
-        ("Lamp",2,2,"ffbf65","Neon"),
-        ("Lamp",3,.8,jade,"Metal")])
+        ("Lamp",1.68,2,"e4dfcf","Marble",True),
+        ("Lamp",2,2,"ffbf65","Neon",True),
+        ("Lamp",3,.8,jade,"Metal",True)])
 
 
 def arcade(floor,soffit,white,gold):
@@ -53,17 +53,18 @@ def arcade(floor,soffit,white,gold):
 def timber(floor,soffit,width,gold,*,town):
     if town:
         shaft = ("Pillar",width*.045,"902c21","Wood")
-        cap = ("Bracket",width*.08,3.5,gold,"Metal")
+        cap = ("Bracket",width*.08,3.5,gold,"Metal",True)
     else:
         shaft = ("Pillar",width*.044,"922f26","SmoothPlastic")
-        cap = ("Capital",width*.082,1.6,gold)
+        cap = ("Capital",width*.082,1.6,gold,"SmoothPlastic",True)
     return column(floor,soffit,shaft,head=[cap])
 
 
 def palace_column(floor,soffit,red,white,gold,blue):
     return column(floor,soffit,("Column",3.25,red,"SmoothPlastic"),
         base=[("Bracket",4.6,1.7,white,"SmoothPlastic",True)],
-        head=[("Bracket",4,1.4,gold),("Bracket",6,1.4,blue),("Bracket",9,1.4,gold)])
+        head=[("Bracket",4,1.4,gold,"SmoothPlastic",True),("Bracket",6,1.4,blue,"SmoothPlastic",True),
+              ("Bracket",9,1.4,gold,"SmoothPlastic",True)])
 
 
 def pendant(center,anchor,dark,gold,red):

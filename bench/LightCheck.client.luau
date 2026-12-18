@@ -92,49 +92,67 @@ local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
 end
 
-local function veil(folder,x,y,z,width,origin)
-    local anchor = Instance.new("Part")
-    anchor.Name = "Spray"
-    anchor.Size = Vector3.new(width,1,4)
-    anchor.Anchored, anchor.Transparency = true,1
-    anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false,false,false
-    anchor.Position = (origin or Vector3.new(3072,258,0))+Vector3.new(x,y,z)
-    anchor.Parent = folder
-    local fog = Instance.new("ParticleEmitter")
-    fog.Texture = "rbxasset://textures/particles/smoke_main.dds"
-    fog.Color = ColorSequence.new(Color3.fromRGB(220,244,255))
-    fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
-        NumberSequenceKeypoint.new(.35,.57),NumberSequenceKeypoint.new(1,1)})
-    fog.Size = NumberSequence.new(width*.46,width*.92)
-    fog.LightInfluence = .15
-    fog.Lifetime = NumberRange.new(4,6)
-    fog.Rate = 3
-    fog.Speed = NumberRange.new(1,3)
-    fog.Acceleration = Vector3.new(1,0,0)
-    fog.RotSpeed = NumberRange.new(-9,9)
-    if origin then
-        fog.Rate = 1.5
-        fog.Acceleration = Vector3.new(2.6,.25,0)
-        fog.LightInfluence = .28
-        fog.Squash = NumberSequence.new(-.6)
-        fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
-            NumberSequenceKeypoint.new(.4,.44),NumberSequenceKeypoint.new(1,1)})
+local function veil(folder,i)
+    local anchor=Instance.new("Part")
+    anchor.Name="Wind"..i
+    anchor.Size=Vector3.new(88,6,74)
+    anchor.Anchored,anchor.Transparency,anchor.CastShadow=true,1,false
+    anchor.CanCollide,anchor.CanQuery,anchor.CanTouch=false,false,false
+    local fog=Instance.new("ParticleEmitter")
+    fog.Texture="rbxasset://textures/particles/smoke_main.dds"
+    fog.Color=ColorSequence.new(Color3.fromRGB(220,244,255))
+    fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+        NumberSequenceKeypoint.new(.28,.61),NumberSequenceKeypoint.new(.7,.78),NumberSequenceKeypoint.new(1,1)})
+    fog.Size=NumberSequence.new(35,72)
+    fog.Squash=NumberSequence.new(-.62)
+    fog.LightInfluence=.42
+    fog.Rate=2/3
+    fog.Lifetime=NumberRange.new(4,6)
+    fog.EmissionDirection=Enum.NormalId.Right
+    fog.Speed=NumberRange.new(11,16)
+    fog.Acceleration=Vector3.new(0,.22,3)
+    fog.RotSpeed=NumberRange.new(-5,5)
+    fog.Parent=anchor
+    anchor.Parent=folder
+    return anchor
+end
+
+-- Advect a world grid past the observer. Its phase never follows the avatar.
+-- Recycle only the outer row / column. Adjacent cells cannot share a source.
+local function windCell(i,t,x,z)
+    local col,row=(i-1)%4,math.floor((i-1)/4)
+    local dx=t*12+col*116+(row%2)*32
+    local dz=t*3+row*128+(col%2)*6
+    local u=dx+464*math.floor((x-dx+232)/464)
+    local v=dz+384*math.floor((z-dz+192)/384)
+    return u+9*math.sin(t*.17+i*5),7+(i*7)%19+4*math.sin(t*.21+i),v+12*math.sin(t*.13+i*2)
+end
+
+local function windField(parent)
+    local banks
+    local sources={}
+    return function(eye,base)
+        if not eye or not active or not clouds.Enabled or game:GetService("GuiService").ReducedMotionEnabled then
+            if banks then banks:Destroy() banks=nil table.clear(sources) end
+            return
+        end
+        if not banks then
+            banks=Instance.new("Folder")
+            banks.Name="ValleyAir"
+            for i=1,12 do sources[i]=veil(banks,i) end
+        end
+        local t=workspace:GetServerTimeNow()
+        for i,bank in sources do
+            local x,y,z=windCell(i,t,eye.X,eye.Z)
+            local pos=Vector3.new(x,base+y,z)
+            local fog=bank.ParticleEmitter
+            if (bank.Position-pos).Magnitude>540 then fog:Clear() end
+            bank.Position=pos
+            local show=(eye-pos).Magnitude>62
+            if show~=fog.Enabled then fog.Enabled=show end
+        end
+        if not banks.Parent then banks.Parent=parent end
     end
-    if flow then
-        fog.Drag = .48
-        fog.WindAffectsDrag = true
-        fog.Squash = NumberSequence.new(-.62)
-        fog.Lifetime = NumberRange.new(4,6)
-        fog.EmissionDirection=Enum.NormalId.Right
-        fog.Speed = NumberRange.new(9,16)
-        fog.Acceleration = Vector3.new(1,.65,0)
-        fog.LightInfluence = .42
-        fog.Rate = if origin then 2 else 2.4
-        if not origin then anchor.Size=Vector3.new(width*1.65,8,width) end
-        fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
-            NumberSequenceKeypoint.new(.3,.39),NumberSequenceKeypoint.new(.68,.66),NumberSequenceKeypoint.new(1,1)})
-    end
-    fog.Parent = anchor
 end
 
 -- Intersect the eye-to-reflected-silhouette rays with the water plane.
@@ -176,12 +194,21 @@ local function glints(folder)
                 step=h/count,fade=if band=="Beacon" then .32 elseif band=="Screen" then .68 else .59})
         end
     end
+    local standalone=if not routes and script then windField(folder) else nil
+    local windElapsed=1
     local elapsed, last = 1, nil
     rippleConnection = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
         if not workspace.CurrentCamera then return end
         local view = workspace.CurrentCamera.CFrame
         if residents then residents.step(motions,view,workspace:GetServerTimeNow()) end
+        if standalone then
+            windElapsed+=dt
+            if windElapsed>=.25 then
+                windElapsed=0
+                standalone(view.Position,258)
+            end
+        end
         if elapsed < 1/24 then return end
         elapsed = 0
         local eye = view.Position
@@ -298,11 +325,6 @@ local function enterLake()
                     box(Vector3.new(x,258,-24),10,20),box(Vector3.new(x,258,18),10,20),
                     box(Vector3.new(x,258,66),10,20)})
             end
-            veil(effects,side*38,1,-158,28)
-            veil(effects,side*135,4,-88,60)
-            veil(effects,side*76,25,-174,59)
-            veil(effects,side*120,61,-205,86)
-            veil(effects,side*94,-6,104,65)
         end
     end
     if active then skyLight() end
@@ -371,12 +393,6 @@ local function selectView(code)
             clouds.Enabled = not clouds.Enabled
             local banks = lake:FindFirstChild("Mists") or storage:FindFirstChild("Mists")
             banks.Parent = if clouds.Enabled then lake else storage
-            for _,item in effects:GetDescendants() do
-                if item:IsA("ParticleEmitter") then
-                    item.Enabled = clouds.Enabled
-                    if not clouds.Enabled then item:Clear() end
-                end
-            end
             return
         elseif code == Enum.KeyCode.F then
             local ring = lake:FindFirstChild("Mandala") or storage:FindFirstChild("Mandala")
@@ -799,11 +815,17 @@ if routes then
         local ink,gold,stone = "183442","dba454","516779"
         local silk = ({TempleGong="ac2421",BronzeUrn="206579",TeaCounter="297455",
             SpiceBins="bb4822",WaterTrough="4e4583"})[trade]
+        local collision={
+            Stele="solid",Foot="solid",Pine="solid",Eave="solid",Roof="solid",Tier="solid",
+            Light="solid",Finial="solid",Lintel="solid",Rim="solid",
+            Paving="surface",Joint="surface",Way="surface",Jade="surface",Fillet="surface",
+            Edge="surface",Lozenge="surface",Heart="surface",Eye="surface",Seal="surface",
+            Silk="trim",Hem="trim",Knot="trim",Tassel="trim",Tip="trim",Script="trim",Bough="foliage",
+        }
         local function piece(name,x,y,z,w,h,d,color,material,yaw,roll)
             local p = Instance.new("Part")
             p.Name,p.Anchored = name,true
-            local solid = name=="Stele" or name=="Foot" or name=="Pine" or name=="Eave"
-                or name=="Roof" or name=="Tier" or name=="Light" or name=="Finial"
+            local solid = assert(collision[name],"Missing court collision policy for "..name)=="solid"
             p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow = solid,false,solid,false
             p.Size,p.Color,p.Material = Vector3.new(w,h,d),Color3.fromHex(color),material
             p.CFrame = CFrame.new(home+Vector3.new(x,y,z))*CFrame.Angles(0,yaw or 0,roll or 0)
@@ -973,7 +995,7 @@ if routes then
         end
     end
     -- Four low banks per occupied district. Avoid placing particles at the camera.
-    local banks,region
+    local wind=windField(workspace)
     local litFestival
     local lamps = {}
     local function gateLights(body)
@@ -1000,48 +1022,12 @@ if routes then
     end
     local function haze(body)
         gateLights(body)
-        local nextRegion
-        if body and active and clouds.Enabled and not atLake then
-            if activeTown then
-                nextRegion = activeTown
-            elseif math.abs(body.Position.X)<330 and math.abs(body.Position.Z)<760 then
-                nextRegion = "Gallery"
-            end
-        end
-        if nextRegion~=region then
-            if banks then banks:Destroy() banks=nil end
-            region=nextRegion
-            if not region then return end
-            banks=Instance.new("Folder")
-            banks.Name="ValleyAir"
-            for i=1,8 do
-                veil(banks,0,0,0,62+i%3*12,Vector3.zero)
-                local bank=banks:GetChildren()[i]
-                bank.Name="Wind"..i
-                bank.Size=Vector3.new(bank.Size.X,6,54)
-                bank.ParticleEmitter.Rate=1
-            end
-        end
-        if not banks then return end
-        -- Staggered wind lanes. Recycle upwind outside the central sightline.
-        -- World space particles keep drifting independently after each source wraps.
-        local t=workspace:GetServerTimeNow()
+        if not body then wind(nil) return end
         local eye=body.Position
-        local base=if region=="Gallery" or region==river then 0 else region.floor.Position.Y+6
-        for i=1,8 do
-            local bank=banks["Wind"..i]
-            local lane=(i-1)%4
-            local x=(t*(9+lane)+lane*109+math.floor((i-1)/4)*240-eye.X)%480-240
-            local z=math.floor((eye.Z+200-lane*100)/400)*400+lane*100
-                +22*math.sin(t*.12+i*4)
-            local y=base+9+i%3*7+5*math.sin(t*.16+i)
-            local pos=Vector3.new(eye.X+x,y,z)
-            local fog=bank.ParticleEmitter
-            if (bank.Position-pos).Magnitude>520 then fog:Clear() end
-            bank.Position=pos
-            fog.Enabled=(eye-pos).Magnitude>65
-        end
-        if not banks.Parent then banks.Parent=workspace end
+        local base=if atLake then 258 elseif activeTown and activeTown~=river then activeTown.floor.Position.Y+6
+            elseif activeTown==river or math.abs(eye.X)<330 and math.abs(eye.Z)<760 then 0
+            else math.floor(eye.Y/64)*64
+        wind(eye,base)
     end
     local skyElapsed = 0
     local ranks = {}

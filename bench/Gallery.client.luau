@@ -280,11 +280,7 @@ for _,case in {
 } do
     local item = props:WaitForChild(case[1]):Clone()
     item:PivotTo(CFrame.new(case[2],0,case[3]))
-    for _,part in item:GetDescendants() do
-        if part:IsA("BasePart") then
-            part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
-        end
-    end
+    -- Physical exhibits inherit the kit collision flags, including open details.
     item.Parent = workspace
     if case[4] then sign(item.PrimaryPart,case[4],item:GetExtentsSize().Y+1.5,54) end
 end

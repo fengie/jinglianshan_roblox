@@ -54,6 +54,11 @@ local dashClips={
             leftShoulder={-.76*a,0,.31*a},rightHip={-.55*a,0,0},leftHip={-.35*a,0,0}}
     end,
 }
+-- A cloud fades out before recycling upstream. Never reverse the wind.
+function Flow.edgeFade(progress)
+    return math.clamp(1-math.min(progress,1-progress)*6,0,1)
+end
+
 -- Runtime
 local run=game:GetService("RunService")
 local gui=game:GetService("GuiService")
@@ -508,29 +513,52 @@ function Flow.start(blocked,dashSkin)
     glow.Parent=game.Lighting
     local drift={}
     local layer
+    local function carry(mesh,item,phase)
+        local span=item.span
+        mesh.Offset=item.origin+Vector3.new((phase-.5)*span,0,0)
+        local motion=tween:Create(mesh,TweenInfo.new(span*(1-phase)/item.speed,
+            Enum.EasingStyle.Linear,Enum.EasingDirection.In,if phase==0 then -1 else 0),
+            {Offset=item.origin+Vector3.new(span*.5,0,0)})
+        item.motion=motion
+        motion:Play()
+    end
     function Flow.weather(folder,lit)
         if shafts.Enabled~=lit then shafts.Enabled,glow.Enabled=lit,lit end
         if gui.ReducedMotionEnabled then folder=nil end
-        if layer==folder then return end
-        for mesh,item in drift do
-            item[1]:Cancel()
-            item[1]:Destroy()
-            if mesh.Parent then mesh.Offset=item[2] end
-        end
-        table.clear(drift)
-        layer=folder
-        workspace.GlobalWind=if folder then Vector3.new(14,0,4) else wind
-        if not folder then return end
-        for _,part in folder:GetChildren() do
-            local mesh=part:FindFirstChild("Contour")
-            if mesh and mesh:IsA("SpecialMesh") then
-                local size=math.clamp(mesh.Scale.X*.21,5,30)
-                local motion=tween:Create(mesh,TweenInfo.new(8+math.abs(part.Position.Z)%7,
-                    Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
-                    {Offset=mesh.Offset+Vector3.new(size,1.8,size*.26)})
-                drift[mesh]={motion,mesh.Offset}
-                motion:Play()
+        if layer~=folder then
+            for mesh,item in drift do
+                item.motion:Cancel()
+                item.motion:Destroy()
+                if mesh.Parent then
+                    mesh.Offset=item.origin
+                    mesh.Parent.Transparency=item.alpha
+                end
             end
+            table.clear(drift)
+            layer=folder
+            workspace.GlobalWind=if folder then Vector3.new(12,0,3) else wind
+            if not folder then return end
+            for _,part in folder:GetChildren() do
+                local mesh=part:FindFirstChild("Contour")
+                if mesh and mesh:IsA("SpecialMesh") then
+                    local pos=part.Position
+                    local item={origin=mesh.Offset,alpha=part.Transparency,
+                        span=math.clamp(mesh.Scale.X*2,100,320),speed=5+math.abs(pos.Z)%4}
+                    drift[mesh]=item
+                    carry(mesh,item,.2+.6*((pos.X*.013+pos.Z*.021)%1))
+                end
+            end
+        end
+        -- Shared weather clock only. Native tweens do the visible translation.
+        for mesh,item in drift do
+            if not mesh.Parent then continue end
+            if item.motion.PlaybackState==Enum.PlaybackState.Completed then
+                item.motion:Destroy()
+                carry(mesh,item,0)
+            end
+            local phase=.5+(mesh.Offset.X-item.origin.X)/item.span
+            local alpha=item.alpha+(1-item.alpha)*Flow.edgeFade(phase)
+            if item.last~=alpha then mesh.Parent.Transparency=alpha item.last=alpha end
         end
     end
     function Flow.close()

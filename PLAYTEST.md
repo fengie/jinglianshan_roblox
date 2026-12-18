@@ -20,7 +20,7 @@ Compare a single press, mixed directions, a held second press, menu input and a 
 
 ## Motion and impact effects
 
-Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and eight moving Gate sources. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.
+Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and twelve moving sources at the gate, court and lake. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.
 
 In a separate pass, check a distant warning during a burst. Listen for a heavier landing after a longer fall. Travel should never count as a landing. Reset during recovery and check one hand trail and one body wake on the new avatar. With reduced motion enabled check that the trail and contour drift stop. In the gallery keep Flow and LightCheck together when restoring the previous release. The separate combat client retains its fallback when Flow is absent.
 

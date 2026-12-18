@@ -41,3 +41,27 @@ local left,right=dashClips.side(.5,-1),dashClips.side(.5,1)
 assert(forward.waist[1]<0 and back.waist[1]>0)
 assert(left.waist[3]==-right.waist[3] and left.waist[3]~=0)
 assert(left.leftHip[1]==right.rightHip[1])
+
+-- Include world coordinates and real-sized epoch times. Check coverage, not just movement.
+for n=0,719 do
+    local t=1797550000+n*.25
+    local x,z=math.sin(n*.023)*3100,math.cos(n*.039)*4300
+    local seen,enabled,points={},0,{}
+    for i=1,12 do
+        local a,h,b=windCell(i,t,x,z)
+        local u,_,v=windCell(i,t+.25,x,z)
+        local dx,dz=a-x,b-z
+        assert(math.abs(dx)<242 and math.abs(dz)<205 and h>=3 and h<=29)
+        assert((u-a>2 and u-a<4) or u-a< -459)
+        assert((v-b>.3 and v-b<1.2) or v-b< -382)
+        for _,p in points do assert((a-p[1])^2+(b-p[2])^2>82^2) end
+        table.insert(points,{a,b})
+        if dx^2+dz^2>62^2 then
+            enabled+=1
+            seen[math.sign(dx)*2+math.sign(dz)]=true
+        end
+    end
+    assert(enabled>=9 and seen[-3] and seen[-1] and seen[1] and seen[3],n)
+end
+assert(Flow.edgeFade(0)==1 and Flow.edgeFade(.5)==0 and Flow.edgeFade(1)==1)
+print("Wind spacing, coverage, continuous travel and hidden wrap passed for 720 samples")
