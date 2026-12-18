@@ -8,7 +8,7 @@ from place_origin import verify_origin
 from kit import standalone_tree
 from courtyard import NAMES
 from studio_cells import check_cell
-from studio_terraces import check_terraces, cell_center, check_connections
+from studio_terraces import check_terraces, cell_center, check_connections, check_walk_clearance
 
 out = Path("dist")
 here = Path(__file__).resolve().parent
@@ -78,6 +78,7 @@ if ET.tostring(scene) != ET.tostring(lab.find(workspace)):
     raise SystemExit("AssetBench.rbxlx and CheckBench.rbxlx disagree. Rebuild with bench/kit.py.")
 try:
     check_terraces(scene, len(NAMES))
+    check_walk_clearance(scene)
 except ValueError as error:
     raise SystemExit(f"AssetBench.rbxlx and CheckBench.rbxlx. {error}. Rebuild with bench/kit.py.") from error
 expected = {}

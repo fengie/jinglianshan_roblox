@@ -2,6 +2,34 @@
 from math import isclose
 
 
+def check_walk_clearance(workspace):
+    """Sweep both lanes (2.6 offset plus 1.5 clearance) from spawn through the gate."""
+    from math import isfinite
+    for part in workspace.iter("Item"):
+        if part.get("class") != "Part":
+            continue
+        props = part.find("Properties")
+        if props.findtext("*[@name='CanCollide']") == "false":
+            continue
+        name = props.findtext("*[@name='Name']")
+        frame = props.find("*[@name='CFrame']")
+        size = props.find("*[@name='size']")
+        if frame is None or size is None:
+            raise ValueError(f"Missing walking route bounds for {name}")
+        half = [float(size.findtext(axis, "nan"))/2 for axis in "XYZ"]
+        if not all(isfinite(h) and h > 0 for h in half):
+            raise ValueError(f"Invalid walking route size for {name}")
+        for i, (axis, lo, hi) in enumerate(zip("XYZ", (-4.1, .001, -37), (4.1, 6, 12))):
+            center = float(frame.findtext(axis, "nan"))
+            radius = sum(abs(float(frame.findtext(f"R{i}{j}", "nan"))) * h for j, h in enumerate(half))
+            if not isfinite(center) or not isfinite(radius):
+                raise ValueError(f"Invalid walking route bounds for {name}")
+            if center + radius <= lo or center - radius >= hi:
+                break
+        else:
+            raise ValueError(f"Blocked walking route at {name}")
+
+
 def cell_center(index):
     x = 32 + 40 * (index // 16) + 10 * (index % 4)
     return (-x if index % 16 < 8 else x, 0, 5 if index % 8 < 4 else 19)
