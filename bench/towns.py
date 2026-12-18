@@ -4,7 +4,7 @@ from sect import stroke, crossing, solid, bank, AXIS, GOLD, WALL
 from variety import Scope
 from design import grove
 from mounts import timber
-from math import pi, sin, cos
+from math import pi, sin, cos, hypot
 
 # Local x, ground level, world z, glazed tiles, foliage, court stone, local industry.
 TOWNS = {
@@ -130,13 +130,22 @@ def grounds(seed):
         for a,b in [((side*448,176,-4000),(side*832,y,-4000)),
                     ((side*92,176,-3584),(side*458,108,-3216)),
                     ((side*1188,y,-3584),(side*822,108,-3216))]:
-            crossing(scene,a,b,clear_width=72,walkable=True)
-            if a[2]!=b[2]:
-                # Continuous support under the oblique ends even at full lane width.
-                # Extend from each court edge toward the span only.
-                for (x,h,z),direction in ((a,1),(b,-1)):
-                    apron = solid(stroke(scene,"Apron",x,h-2,z+17*direction,116,4,34, WALL))
-                    apron["$properties"]["Material"] = "Marble"
+            if a[2]==b[2]:
+                crossing(scene,a,b,clear_width=72,walkable=True)
+                continue
+            # Turn both landings with the deck. Start the incline beyond the
+            # farthest corner of the court and recess the overlap by 0.06.
+            dx,dz = b[0]-a[0], b[2]-a[2]
+            run = hypot(dx,dz)
+            ux,uz = dx/run,dz/run
+            ends = []
+            for (x,h,z),direction in ((a,1),(b,-1)):
+                ends.append((x+42*direction*ux,h-.06,z+42*direction*uz))
+            crossing(scene,*ends,clear_width=72,walkable=True)
+            for x,h,z in (a,b):
+                props = solid(stroke(scene,"Apron",x,h-2.06,z,84,4,74,WALL))["$properties"]
+                props["CFrame"][3:] = [ux,0,-uz,0,1,0,uz,0,ux]
+                props["Material"] = "Marble"
     for key,piece in scene.items():
         if key.startswith("Span"):
             piece["$properties"]["Material"] = "Marble" if piece["$properties"]["Size"][2]>1 else "Metal"

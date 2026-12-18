@@ -25,12 +25,12 @@ local function press(taps,key,now)
     if pair then taps.key=nil end
     return pair
 end
--- Commit most of the step in the first tenth, then catch the body.
-local duration=.24
+-- Commit two thirds of the step in 120 ms, then catch the body.
+local duration=.30
 local function distance(t)
     t=math.clamp(t,0,duration)
-    if t<.075 then return 300*t end
-    return 22.5+16.5*(1-((duration-t)/.165)^3)
+    if t<.12 then return 400*t end
+    return 48+24*(1-((duration-t)/.18)^3)
 end
 -- Runtime
 local run=game:GetService("RunService")
@@ -167,12 +167,47 @@ function Flow.start(blocked)
             return hit.Distance
         end
     end
-    listen(input.WindowFocusReleased,function() taps.key=nil cancel() end)
+    local held,extra,climb=false,true,0
+    local function wall()
+        local dir=human.MoveDirection
+        if dir.Magnitude<.5 then return nil end
+        local hit=workspace:Raycast(root.Position,dir.Unit*3,query)
+        if hit and math.abs(hit.Normal.Y)<.12 and hit.Normal:Dot(dir)<-.65
+            and hit.Instance.Anchored then return hit end
+        return nil
+    end
+    local function leap()
+        if not canMove() or gui.MenuIsOpen then return end
+        held=true
+        if not extra or human.FloorMaterial~=Enum.Material.Air or human:GetState()~=state.Freefall then return end
+        if not dash and climb<.65 and wall() then return end
+        extra=false
+        local dir=human.MoveDirection
+        local v=root.AssemblyLinearVelocity
+        local planar=if dash or dir.Magnitude<.1 then Vector3.new(v.X,0,v.Z) else dir.Unit*28
+        root.AssemblyLinearVelocity=planar+Vector3.yAxis*56
+        Flow.contact(root.Position-Vector3.yAxis*2,Color3.fromHex("74e7df"),.72,true)
+    end
+    local function ascend(dt)
+        if not held or climb>=.65 or not canMove() or gui.MenuIsOpen
+            or human.FloorMaterial~=Enum.Material.Air or dt>.1 then return end
+        local hit=wall()
+        if not hit then return end
+        if climb==0 then Flow.contact(hit.Position,Color3.fromHex("ffe2a0"),.6,true) end
+        climb+=dt
+        root.AssemblyLinearVelocity=Vector3.yAxis*44-hit.Normal*5
+        pose=pose or {}
+        bend(waist,-.24,0,0)
+        bend(shoulder,1.8+.6*math.sin(climb*21),0,0)
+    end
+    listen(input.WindowFocusReleased,function() held=false taps.key=nil cancel() end)
     listen(input.InputEnded,function(key)
+        if key.KeyCode==Enum.KeyCode.Space then held=false end
         if taps.key==key.KeyCode then taps.up=true end
     end)
     listen(input.InputBegan,function(key,handled)
         local k=key.KeyCode
+        if k==Enum.KeyCode.Space then leap() return end
         local axis=directions[k]
         if not axis then return end
         local now=os.clock()
@@ -188,6 +223,10 @@ function Flow.start(blocked)
         rush:Play()
         Flow.contact(root.Position,Color3.fromHex("74e7df"),.82,true)
         dash.gap=puff(.5)
+        if not dash.gap and human:GetState()~=state.Jumping and math.abs(root.AssemblyLinearVelocity.Y)<5 then
+            local ground=workspace:Raycast(root.Position,-Vector3.yAxis*3.2,query)
+            if ground and ground.Normal.Y>.95 and ground.Normal.Y<.999 then dash.gap=ground.Distance end
+        end
     end)
     local function plant(blockedStep)
         cancel()
@@ -205,37 +244,72 @@ function Flow.start(blocked)
         local dir=dash.dir
         local delta=distance(t+dt)-distance(t)
         if dash.stop or delta<.01 or t>=duration then plant(dash.stop) return end
+        local vy=root.AssemblyLinearVelocity.Y
+        if human.Jump or human:GetState()==state.Jumping then dash.gap=nil end
+        dash.deck=nil
+        local dy=0
+        if dash.gap then
+            -- A brief loss of foot contact on a descent is not a jump.
+            local floor=workspace:Raycast(root.Position+dir*delta+Vector3.yAxis*4,-Vector3.yAxis*14,query)
+            local rise=if floor then dash.gap+4-floor.Distance else math.huge
+            if floor and floor.Normal.Y>.95 and math.abs(rise)<.18*delta+.45
+                and (math.abs(rise)<.5 or floor.Normal.Y<.999 or dash.slope) then
+                dy=rise
+                if dash.slope or floor.Normal.Y<.999 then dash.deck=floor end
+                dash.slope=floor.Normal.Y<.999
+            else
+                dash.gap=nil
+            end
+        end
         local frame=CFrame.lookAt(root.Position,root.Position+dir)
-        local hit=workspace:Blockcast(frame,Vector3.new(2.7,3.7,1.7),dir*(delta+1.65),query)
-        if hit and hit.Normal.Y<.65 then
-            -- Stop just short even when one fast frame spans the obstacle.
-            delta=math.min(delta,hit.Distance-1.65)
+        local sweep=dir*(delta+1.65)+Vector3.yAxis*dy
+        local hit=workspace:Blockcast(frame,Vector3.new(2.7,3.7,1.7),sweep,query)
+        if hit and hit.Normal.Y<.65 and not (dash.deck and hit.Instance==dash.deck.Instance and dy>0) then
+            delta=math.min(delta,hit.Distance*(delta+1.65)/sweep.Magnitude-1.65)
             if delta<.05 then plant(true) return end
             dash.stop=true
         end
         dash.last=root.Position
         dash.advance=delta
         dash.t+=dt
-        local vy=root.AssemblyLinearVelocity.Y
-        -- Follow gentle ramps only while supported. Never pull a jump back down.
-        if human.FloorMaterial==Enum.Material.Air or human.Jump or human:GetState()==state.Jumping then
-            dash.gap=nil
-        elseif dash.gap and not dash.stop then
-            local floor=workspace:Raycast(root.Position+dir*delta,-Vector3.yAxis*6,query)
-            if floor and floor.Normal.Y>.95 then
-                local dy=dash.gap-floor.Distance
-                if math.abs(dy)<.18*delta+.15 then vy=dy/dt end
-            end
+        if dash.gap and not dash.stop then
+            vy=dy/dt
+        elseif human.FloorMaterial==Enum.Material.Air then
+            -- Keep the climb and catch descent only during this burst.
+            local y=root.Position.Y
+            dash.height=math.max(dash.height or y,y)
+            vy=math.max(vy,workspace.Gravity*dt*.5+math.min(4,(dash.height-y)/dt))
         end
         root.AssemblyLinearVelocity=dir*(delta/dt)+Vector3.yAxis*vy
-        trail.Enabled=t<.12 and not gui.ReducedMotionEnabled
+        trail.Enabled=t<.18 and not gui.ReducedMotionEnabled
         wake.Enabled=trail.Enabled
         local lean=root.CFrame:VectorToObjectSpace(dir)*math.min(1,delta/dt/95)
         bend(waist,-lean.Z*.56,lean.X*.38,0)
         bend(shoulder,0,0,-.76*lean.Magnitude)
     end
+    -- The solver can lag a fast ascent or descent by a frame.
+    -- Reuse the swept support plane only inside the actual sloping deck.
+    listen(run.PostSimulation,function()
+        local floor=dash and dash.deck
+        if not floor or dash.stop or human.Jump or human:GetState()==state.Jumping then return end
+        local deck=floor.Instance
+        if not deck.Parent or not deck.Anchored or not deck:IsA("Part") or deck.Shape~=Enum.PartType.Block then return end
+        local p=root.Position
+        local gap=(p-floor.Position):Dot(floor.Normal)/floor.Normal.Y
+        local drop=gap-dash.gap
+        if math.abs(drop)<=.12 or math.abs(drop)>math.min(3,dash.advance*.18+.45) then return end
+        if drop<0 and workspace:Blockcast(CFrame.new(p+Vector3.yAxis*1.5),
+            Vector3.new(2.7,1.4,1.7),Vector3.yAxis*(-drop),query) then return end
+        local foot=deck.CFrame:PointToObjectSpace(p-Vector3.yAxis*gap)
+        if math.abs(foot.X)<deck.Size.X*.5 and math.abs(foot.Z)<deck.Size.Z*.5 then
+            root.CFrame-=Vector3.yAxis*drop
+            local v=root.AssemblyLinearVelocity
+            root.AssemblyLinearVelocity=v-Vector3.yAxis*(v:Dot(floor.Normal)/floor.Normal.Y)
+        end
+    end)
     local function clear()
         cancel()
+        held,extra,climb=false,true,0
         taps.key,ready=nil,0
         query,rush,wake=nil,nil,nil
         restore()
@@ -292,6 +366,7 @@ function Flow.start(blocked)
         table.insert(tails,rush)
         trail.Parent=hand
         air=h.StateChanged:Connect(function(_,state)
+            if state==Enum.HumanoidStateType.Landed then extra,climb=true,0 end
             if state==Enum.HumanoidStateType.Freefall then
                 fall={top=r.Position.Y,last=r.Position}
             elseif state==Enum.HumanoidStateType.Landed and fall then
@@ -342,6 +417,7 @@ function Flow.start(blocked)
                 if fast~=trail.Enabled then trail.Enabled=fast end
             end
         end
+        if held and not swing then ascend(dt) end
         if not swing and not landing then return end
         pose=pose or {}
         local now=os.clock()

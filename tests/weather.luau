@@ -54,7 +54,10 @@ assert(#pool:GetChildren()==2)
 avatar.HumanoidRootPart.CFrame+=Vector3.yAxis*34
 task.wait(1.6)
 assert(#pool:GetChildren()==3)
-for i=1,10 do key(Enum.KeyCode.X) task.wait(.1) end
+for i=1,10 do
+    key(Enum.KeyCode.X)
+    task.wait(.1)
+end
 assert(#pool:GetChildren()==3)
 for _,anchor in pool:GetChildren() do
     assert(anchor.Sound.IsLoaded and anchor.PointLight.Brightness==0)

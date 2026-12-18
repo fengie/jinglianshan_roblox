@@ -146,9 +146,25 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
 
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/"tour.luau")],check=True)
-    for case in ("weather.luau","movement.luau","flight.luau"):
-        subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(here/case)],check=True)
+    # The standalone VM exits at the Studio guard. Check the guarded code too.
+    luau = Path(sys.argv[1] if len(sys.argv)>1 else "luau")
+    analyzer = luau.with_name("luau-analyze" + luau.suffix)
+    probes = Path(directory) / "probes"
+    probes.mkdir()
+    names = {"flight", "movement", "weather", "tour", "parkour"}
+    names.update(p.stem for p in here.glob("*.luau") if ":IsStudio()" in p.read_text(encoding="utf8"))
+    (probes/".luaurc").write_text(json.dumps({"globals": [
+        "game", "workspace", "task", "Enum", "CFrame", "Vector3", "Instance", "RaycastParams", "Color3", "Vector2"
+    ]}), encoding="utf8")
+    paths = []
+    for name in sorted(names):
+        source = here / (name + ".luau")
+        copy = probes / source.name
+        copy.write_bytes(source.read_bytes())
+        paths.append(copy)
+        subprocess.run([luau, source], check=True)
+    subprocess.run([analyzer, *paths], check=True)
+    print("Studio probes analyzed offline, live trials still required", sorted(names))
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
         test = (here/"performance.luau").read_text(encoding="utf8")

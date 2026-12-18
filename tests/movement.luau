@@ -26,7 +26,8 @@ end
 local function test(k,at,dir,wall)
     root.CFrame=CFrame.new(at)
     root.AssemblyLinearVelocity=Vector3.zero
-    cam.CFrame=CFrame.lookAt(at+Vector3.new(0,7,14),at)
+    local backView=if k==Enum.KeyCode.S then dir elseif k==Enum.KeyCode.W then -dir else Vector3.zAxis
+    cam.CFrame=CFrame.lookAt(at+Vector3.yAxis*7+backView*14,at)
     task.wait(.75)
     tap(k)
     task.wait(.06)
@@ -45,7 +46,8 @@ local function test(k,at,dir,wall)
         local dt=r.PreRender:Wait()
         worst=math.max(worst,dt)
         t+=dt
-        if t>.06 and held then v:SendKey(false,k,false) held=false end
+        if t>.06 and held then v:SendKey(false,k,false)
+            held=false end
         local step=root.Position-last
         last=root.Position
         rise=math.max(rise,math.abs(gap(last)-ground))
@@ -60,9 +62,9 @@ local function test(k,at,dir,wall)
         table.insert(speeds,math.round(speed))
     end
     local d=(root.Position-p):Dot(dir)
-    print("G81 dash",k.Name,math.round(d*10)/10,math.round(peak),math.round(drift),stuck,math.round(worst*1000),table.concat(speeds,","))
-    local valid=if wall then d>=1 and d<9 else d>=33 and d<=41 and brake and peak>=230
-    print("G81 dash check",math.round(rise*100),math.round(cross*100),math.round(back*100),brake)
+    print("G82 dash",k.Name,math.round(d*10)/10,math.round(peak),math.round(drift),stuck,math.round(worst*1000),table.concat(speeds,","))
+    local valid=if wall then d>=1 and d<9 else d>=64 and d<=75 and brake and peak>=315
+    print("G82 dash check",math.round(rise*100),math.round(cross*100),math.round(back*100),brake)
     if not active or not valid or drift>1 or rise>.55 or cross>.6 or back>.45 or stuck>1 or root.Flicker.Enabled or worst>.1 then failures+=1 end
 end
 assert(char.Humanoid.RigType==Enum.HumanoidRigType.R6)
@@ -86,12 +88,16 @@ for _,a in workspace.PeakCourt:GetChildren() do
     if a.Name:match("^Apron%d+$") then
         seams+=1
         local side=if a.Position.Z < -3400 then 1 else -1
-        local edge=a.Position+Vector3.yAxis*6-z*side*17
-        print("G81 dash seam",a.Name)
-        test(Enum.KeyCode.S,edge-z*20,z)
-        test(Enum.KeyCode.W,edge+z*20,-z)
+        local edge=a.Position+Vector3.yAxis*14
+        print("G82 dash seam",a.Name)
+        test(Enum.KeyCode.S,edge-z*36,z)
+        test(Enum.KeyCode.W,edge+z*36,-z)
+        local lane=a.CFrame.RightVector
+        local joint=edge+lane*side*a.Size.X*.5
+        test(Enum.KeyCode.S,joint-lane*36,lane)
+        test(Enum.KeyCode.W,joint+lane*36,-lane)
     end
 end
 travel:FireServer("@01 Gate")
-print("G81 dash failures",failures)
+print("G82 dash failures",failures)
 assert(failures==0 and seams==8)
