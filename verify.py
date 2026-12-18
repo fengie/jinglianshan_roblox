@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from kit import assemble
 from kunlun import catalogue
-from place_origin import verify_origin
+from place_origin import label, origin_fields, verify_origin
 
 pin = json.loads(Path(".heaven/domain.json").read_text(encoding="utf8"))
 assert pin["contract"] == "playtest-receipt/v1"
@@ -60,6 +60,37 @@ def check_travel(scene, storage):
                    for a,b,c,w,d in floors), named(stop)
 
 
+def verified_scripts(doc):
+    """Return script text only after matching the full local manifest and actor locations."""
+    storage, = doc.findall("Item[@class='ReplicatedStorage']")
+    scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
+               for i in doc.iter("Item") if i.get("class").endswith("Script")]
+    bench = Path(__file__).resolve().parent / "bench"
+    expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
+                for kind,file in (("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
+                                  ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
+                                  ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
+                                  ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
+    if len(scripts) != len(expected) or set(scripts) != set(expected):
+        raise ValueError("Restore gallery scripts")
+    starters, = doc.findall("Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
+    for owner, pair in ((storage, ("Actors","Flow")), (starters, ("Residents","Schedule"))):
+        for key in pair:
+            if child(owner,key).get("class") != "ModuleScript":
+                raise ValueError(f"Misplaced module {key}")
+    return {name: source for _, name, source in scripts}
+
+
+def replay_scripts(path, revision):
+    if path.stat().st_size > 4*1024*1024:
+        raise ValueError("Gallery exceeds size budget")
+    doc = ET.parse(path)
+    origins = [(n.text, v.text if v is not None else None) for n,v in origin_fields(doc)]
+    if origins != [label("Jinglianshan", revision)]:
+        raise ValueError("Replay needs the gallery from this checkout revision")
+    return verified_scripts(doc)
+
+
 def check(doc):
     verify_origin(doc, "Jinglianshan")
     scene = doc.find("Item[@class='Workspace']")
@@ -69,21 +100,9 @@ def check(doc):
     import standards
     standards.check(doc)
     standards.mounted_parts(scene)
-    scripts = [(i.get("class"),named(i),i.findtext("Properties/*[@name='Source']"))
-               for i in doc.iter("Item") if i.get("class").endswith("Script")]
-    bench = Path(__file__).resolve().parent / "bench"
-    expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
-                for kind,file in (("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
-                                  ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
-                                  ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
-                                  ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
-    assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
-    starters, = doc.findall("Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
-    for owner, pair in ((storage, ("Actors","Flow")), (starters, ("Residents","Schedule"))):
-        for key in pair:
-            assert child(owner,key).get("class")=="ModuleScript", key
+    scripts = verified_scripts(doc)
     assert child(storage,"CharacterSheet").get("class")=="RemoteEvent"
-    views, = [src for _,name,src in scripts if name=="LightCheck"]
+    views = scripts["LightCheck"]
     if "travelMenu.ZIndex = 4" in views:
         assert "ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling" in views, "Raised panel obscures travel labels"
     for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
@@ -121,6 +140,20 @@ if __name__=="__main__":
     assert path.stat().st_size <= 4*1024*1024
     doc = ET.parse(path)
     count = check(doc)
+    for name in ("Actors", "Schedule", "Flow"):
+        module, = [item for item in doc.iter("Item") if named(item)==name and item.get("class")=="ModuleScript"]
+        source = module.find("Properties/*[@name='Source']")
+        original = source.text
+        try:
+            source.text += "\n-- unexpected edit"
+            verified_scripts(doc)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Accepted a changed {name} module")
+        finally:
+            source.text = original
+        assert verified_scripts(doc)[name] == original
     import standards
     scene = doc.find("Item[@class='Workspace']")
     ground = child(child(scene,"MirrorLake"),"Ground")

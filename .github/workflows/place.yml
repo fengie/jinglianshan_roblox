@@ -30,9 +30,9 @@ jobs:
           Get-ChildItem src/*.luau,bench/*.luau | ForEach-Object { & "$env:RUNNER_TEMP/luau/luau-compile.exe" --null $_.FullName }
           & "$env:RUNNER_TEMP/luau/luau.exe" tests/trial.luau
           & "$env:RUNNER_TEMP/luau/luau.exe" tests/dao.luau
-          python -B tests/server.py "$env:RUNNER_TEMP/luau/luau.exe"
           python -B build.py "$env:RUNNER_TEMP/rojo/rojo.exe"
           python -B verify.py
+          python -B tests/server.py "$env:RUNNER_TEMP/luau/luau.exe" --place dist/Jinglianshan.rbxlx
           python -B bench/kit.py "$env:RUNNER_TEMP/rojo/rojo.exe"
           python -B bench/package.py
           python -B tests/package.py

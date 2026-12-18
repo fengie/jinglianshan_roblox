@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +8,18 @@ import tempfile
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
 from build import gallery, LANDINGS
+
+parser = argparse.ArgumentParser(description="Run offline Luau tests, optionally replaying shipped actor modules.")
+parser.add_argument("luau", nargs="?", default="luau")
+parser.add_argument("--place", type=Path, help="Jinglianshan.rbxlx from the checked-out commit")
+args = parser.parse_args()
+if args.place:
+    from verify import replay_scripts
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=here.parent, text=True).strip()
+    modules = replay_scripts(args.place, revision)
+else:
+    modules = {name: (here.parent / "bench" / f"{name}.luau").read_text(encoding="utf8")
+               for name in ("Actors", "Schedule", "Flow")}
 
 
 def destinations():
@@ -51,7 +64,7 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
     with tempfile.NamedTemporaryFile("w", dir=here, suffix=".luau", encoding="utf8", delete=False) as f:
         f.write(fixture.replace("-- SERVER_SOURCE", script))
     try:
-        subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", f.name], check=True)
+        subprocess.run([args.luau, f.name], check=True)
     finally:
         Path(f.name).unlink()
 
@@ -71,17 +84,15 @@ with tempfile.TemporaryDirectory() as directory:
         assert simulation.count(marker) == 1
         simulation = simulation.replace(marker, code)
     path.write_text(simulation, encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
+    subprocess.run([args.luau, str(path)],check=True)
     light = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
     frame = light[light.index("    local function frameCourt("):light.index("    local function enter(t)")]
     assert light.count("frameCourt(detail,home,t.district.Trade.Value)") == 1
     court = Path(directory) / "court.luau"
     court.write_text((here/"court.luau").read_text(encoding="utf8").replace("-- FRAME",frame),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
+    subprocess.run([args.luau, str(court)],check=True)
     subprocess.run([sys.executable,"-B",str(here/"collision.py")],check=True)
-    sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
-    actors = (here.parent/"bench/Actors.luau").read_text(encoding="utf8")
-    source = (here.parent/"bench/Flow.luau").read_text(encoding="utf8")
+    sampler, actors, source = modules["Schedule"], modules["Actors"], modules["Flow"]
     dependency = 'require(script.Parent:WaitForChild("Actors"))'
     assert source.count(dependency) == 1
     flow = source.split("-- Runtime")[0].replace(dependency, "(function()\n"+actors+"\nend)()")
@@ -89,21 +100,23 @@ with tempfile.TemporaryDirectory() as directory:
     simulation.write_text(flow + "\nlocal Schedule=(function()\n" + sampler + "\nend)()\n"
                           + source[source.index("function Flow.runTrail"):source.index("local run=game")]
                           + (here/"actors.luau").read_text(encoding="utf8"), encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(simulation)], check=True)
+    subprocess.run([args.luau, str(simulation)], check=True)
+    if args.place:
+        print(f"Offline actor replay passed for {revision} using shipped Actors, Schedule and Flow rules.")
     weather = light
     flow += weather[weather.index("-- Cloud motion"):weather.index("local layer")]
     flow += weather[weather.index("-- Advect"):weather.index("local function windField")]
     fx = Path(directory) / "flow.luau"
     fx.write_text((here/"flow.luau").read_text().replace("-- FLOW RULES",flow),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fx)],check=True)
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(here/"profiles.luau")],check=True)
+    subprocess.run([args.luau,str(fx)],check=True)
+    subprocess.run([args.luau,str(here/"profiles.luau")],check=True)
     rules, adapter = (here.parent/"bench/Sect.server.luau").read_text(encoding="utf8").split("-- Studio gallery adapter")
     duties = Path(directory) / "duties.luau"
     doubles = (here/"residents.luau").read_text(encoding="utf8").split("local Schedule =")[0]
     driver = doubles + (here/"duties.luau").read_text(encoding="utf8")
     driver = driver.replace("-- STATIONS",adapter.split("-- Replace the field trial")[0])
     duties.write_text(driver.replace("-- RULES",rules).replace("-- SCHEDULE",sampler),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(duties)],check=True)
+    subprocess.run([args.luau,str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
     step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]
@@ -111,7 +124,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
     test = (here/"residents.luau").read_text(encoding="utf8")
     people_test.write_text(test.replace("-- SAMPLER",sampler).replace("-- STEP",step),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(people_test)],check=True)
+    subprocess.run([args.luau, str(people_test)],check=True)
     cycle = light[light.index("-- Shared 18 minute"):light.index("skyLight = function()")]
     sky_test = Path(directory) / "sky.luau"
     sky_test.write_text("""
@@ -146,19 +159,19 @@ applySky(540)
 assert(lighting.EnvironmentSpecularScale<.88)
 print("Solar day, midnight continuity, preview hold and lake exit passed")
 """,encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(sky_test)],check=True)
+    subprocess.run([args.luau, str(sky_test)],check=True)
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
     mirror += light[light.index("local function project("):light.index("-- Shared 18 minute")]
     ripple = Path(directory) / "ripples.luau"
     ripple.write_text((here/"ripples.luau").read_text(encoding="utf8").replace("-- MIRROR",mirror),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(ripple)],check=True)
+    subprocess.run([args.luau,str(ripple)],check=True)
     fit = Path(directory) / "snap.luau"
     source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
     fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fit)],check=True)
+    subprocess.run([args.luau,str(fit)],check=True)
     case_path = Path(directory) / "gallery.luau"
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
+    subprocess.run([args.luau, str(case_path)], check=True)
 
     main = (here.parent / "bench/Gallery.client.luau").read_text(encoding="utf8")
     controls = main[main.index("local sections, tabs, chips"):main.index("-- Build the entrance")]
@@ -174,10 +187,10 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
             kind = entry["Kind"]["$properties"]["Value"] if entry else None
             rows.append(f'addItem({json.dumps(name)}, {json.dumps(kind) if kind else "nil"})')
     case_path.write_text(browser.replace("-- ROWS", "\n".join(rows)).replace("-- CONTROLS", controls), encoding="utf8")
-    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
+    subprocess.run([args.luau, str(case_path)], check=True)
 
     # The standalone VM exits at the Studio guard. Check the guarded code too.
-    luau = Path(sys.argv[1] if len(sys.argv)>1 else "luau")
+    luau = Path(args.luau)
     analyzer = luau.with_name("luau-analyze" + luau.suffix)
     probes = Path(directory) / "probes"
     probes.mkdir()
@@ -200,4 +213,4 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
         test = (here/"performance.luau").read_text(encoding="utf8")
         path = Path(directory) / f"{side}.luau"
         path.write_text(test.replace("-- SAMPLE",probe), encoding="utf8")
-        subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(path)],check=True)
+        subprocess.run([args.luau, str(path)],check=True)

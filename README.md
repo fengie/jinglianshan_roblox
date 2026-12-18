@@ -49,6 +49,10 @@ In bench/Schedule.luau add a named activity with a pace and a pose from Resident
 
 Each ambient resident caches one leg. A seed and absolute time recover it directly even after an absence. Each triplet visits all three areas in shuffled order with fresh endpoints. A hit overrides a greeting. Both hold position then catch up at up to 1.25 times speed. These are local reactions and leaving unloads them. A future server combat system must validate hits and own consequential state. Test schedule replay, role bias, crossing safety and interruption recovery via tests/server.py.
 
+### Replay a shipped actor build
+
+From the matching reviewed checkout run `python -B tests/server.py luau --place PATH_TO_JINGLIANSHAN.rbxlx` with Luau 0.750 and its analyzer on PATH. Supply the downloaded file. The test checks the build label, script contents and module locations before using the embedded Actors, Schedule and Flow rules. Expect the offline replay line with the full revision and a successful exit. Other fixtures still use local source. Omit `--place` for normal source development. Studio play and multiplayer timing require separate checks.
+
 | Collection | What to try |
 | --- | --- |
 | Eight courtyard wings | Compare 64 props from a tea counter to a votive wall. |
