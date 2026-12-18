@@ -144,3 +144,110 @@ busy = true
 actions.Inspect()
 assert(live == 0 and not panel.Visible)
 print("64 direct selections, missing prop and reopen recovery, 512 gallery jumps, wrap, turn, resume, every model, exit and walk lock passed")
+
+-- MAIN GALLERY
+-- Exercise the shipped browser separately from the walk check above.
+local function signal()
+    return {Connect=function(self, fn) self.fire=fn end}
+end
+local function text() return {Activated=signal(), Destroy=function() end} end
+local function pretty(key) return key end
+local function accent() end
+local function resize() end
+local open, prev, nextItem, turn, close, home, go = text(),text(),text(),text(),text(),text(),text()
+local strip, rail, panel, method, title, camera = {},{},{},{},{},{}
+local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
+local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}
+local views = {GetAttribute=function() return true end, GetAttributeChangedSignal=signal}
+local prompts = {Enabled=true}
+local visit = {FireServer=function(self,key) self.key=key end}
+local Enum = {ScrollingDirection={Y=1}}
+local UDim2, Vector2 = {fromOffset=function() end},{new=function() end}
+local function identity(a) return a end
+local point = setmetatable({Magnitude=1},{__add=identity,__mul=identity})
+point.Unit, point.Position = point, point
+local function position() return point end
+local CFrame = {identity=point,new=position,Angles=position,lookAt=position}
+local Vector3 = {new=position}
+local rows, live, count = {},0,0
+local catalogue = {GetChildren=function() return rows end}
+local function addRow(name,value) table.insert(rows,{Name=name,Value=value}) end
+local function find(self,key) return self[key] end
+local kit, props = {FindFirstChild=find},{FindFirstChild=find}
+local function addItem(name,kind)
+    count += 1
+    local rack = if kind then kit else props
+    local item = {Name=name,IsA=function(_,class) return class=="Model" end,
+        PrimaryPart=true,Archivable=true,FindFirstChild=find,Kind=kind and {Value=kind}}
+    rack[name]=item
+    function item:Clone()
+        if not self.Archivable or self.nilCopy then return nil end
+        live += 1
+        return {Name=name,PrimaryPart=not self.incomplete,
+            PivotTo=function(self) assert(self.PrimaryPart) end,
+            GetBoundingBox=function() return point,point end,
+            Destroy=function(self) assert(not self.dead) self.dead=true live -= 1 end}
+    end
+end
+-- ROWS
+-- CONTROLS
+open.Activated.fire()
+local first = model
+local second = sections[1].names[2]
+local source = props[second] or kit[second]
+for _,fault in {"nilCopy","incomplete","Archivable","PrimaryPart"} do
+    local old=source[fault]
+    source[fault]=not old
+    nextItem.Activated.fire()
+    assert(model==first and slot==1 and live==1 and method.Text:find("unavailable"))
+    source[fault]=old
+end
+nextItem.Activated.fire()
+assert(model.Name==second and first.dead)
+prev.Activated.fire()
+source.Archivable=false
+nextItem.Activated.fire()
+go.Activated.fire()
+assert(visit.key==first.Name and live==0 and prompts.Enabled and views.Enabled)
+source.Archivable=true
+local key=first.Name
+local rack=if props[key] then props else kit
+local original=rack[key]
+rack[key]=nil
+visit.key=nil
+prompts.Enabled=false
+open.Activated.fire()
+go.Activated.fire()
+assert(not model and not visit.key and panel.Visible and not go.Visible)
+rack[key]=original
+close.Activated.fire()
+assert(not prompts.Enabled and not player.BrowsingGallery)
+open.Activated.fire()
+assert(model.Name==key and go.Visible)
+local seen, patches=0,0
+for i,row in sections do
+    tabs[i].Activated.fire()
+    for j,name in row.names do
+        chips[j].Activated.fire()
+        turn.Activated.fire()
+        assert(model.Name==name)
+        if kit[name] and kit[name].Kind.Value=="Patch" then
+            patches+=1
+            assert(live==3)
+            local right=kit[row.names[j%#row.names+1]]
+            right.Archivable=false
+            chips[j].Activated.fire()
+            assert(live==1 and model.Name==name)
+            right.Archivable=true
+            chips[j].Activated.fire()
+            assert(live==3)
+        else
+            assert(live==1)
+        end
+        seen+=1
+    end
+end
+player.CharacterRemoving.fire()
+assert(live==0 and not prompts.Enabled and views.Enabled and not player.BrowsingGallery)
+assert(seen==count and patches>0)
+print("Main gallery recovery passed",seen,patches)
