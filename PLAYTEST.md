@@ -2,15 +2,19 @@
 
 ## R6 and flicker
 
+Run python -B tests/server.py with the path to the Luau executable. Keep luau-analyze beside it. Offline analysis checks even the Studio-only branches. Run each live probe separately and stop Play after any interrupted run.
+
+Run [parkour.luau](tests/parkour.luau) in solo Play and focus the viewport. Check redirection, rejected third jump, short release, climb limit, saved jump into a sideways flicker and landing. Repeat manually at a building. The wall check requires an anchored solid face. The shared climb allowance is 0.65 seconds between landings.
+
 Use Avatar Settings in Studio and check the overflow menu for R6 Only. This is an experience setting covering all its places. A new experience or a downloaded local file can have other settings. Confirm an R6 Humanoid and Torso on first spawn and again after resetting. Check the shoulder during Palm and count one Flicker trail on the new root. Preserve player appearance and automatic character loading.
 
-In solo Play run [flight.luau](tests/flight.luau) in the client command bar, focus the viewport and let the four trials finish. Check ground, rising, falling and jump during dash. Require actual forward motion, an upright avatar, vertical travel for jump cases, a stopped wake and no residual slide. Inspect air strokes for stray ground dust. Test a wall next. Use a separate pass with reduced motion. Stop Play to reset.
+In solo Play run [flight.luau](tests/flight.luau) in the client command bar, focus the viewport and let the four trials finish. Check ground, rising, falling and jump during dash. Require actual forward motion, an upright avatar, vertical travel for jump cases, under 0.4 stud of descent during fast travel, a stopped wake and no residual slide. Inspect air strokes for stray ground dust. Test a wall next. Use a separate pass with reduced motion. Stop Play to reset.
 
 ## Dash and moving contacts
 
 In solo Play run [movement.luau](tests/movement.luau) from the client command bar and focus the viewport during the countdown. Keep the default keyboard controls and leave them alone. The sweep places the avatar at each approach, sends actual double taps and measures only the subsequent movement. It returns to Gate. Stop Play to remove any interrupted fixture.
 
-Check the four directions, low curb, thin offset corner and both directions across eight peak joins. Output lists travel, peak speed, residual speed, stalls, slowest frame in ms and sampled forward speeds. Check lines show changes in ground clearance, lateral error and reverse step in hundredths of a stud, then whether braking occurred. Measure clearance relative to the local floor so climbing a bridge does not count as bouncing. Repeat lost-focus runs. Review visible texture flicker separately.
+Check the four directions, low curb, thin offset corner and both directions across the court edge and the inclined deck at each of eight peak landings. Output lists travel, peak speed, residual speed, stalls, slowest frame in ms and sampled forward speeds. Check lines show changes in ground clearance, lateral error and reverse step in hundredths of a stud, then whether braking occurred. Measure clearance relative to the local floor so climbing a bridge does not count as bouncing. Repeat lost-focus runs. Review visible texture flicker separately.
 
 Compare a single press, mixed directions, a held second press, menu input and a respawn. Expect immediate walking on the first tap, an immediate burst and a weighted stop. Listen for the push, air and lighter plant. Keep the same direction through the burst. Check ordinary walking immediately after release. No gamepad binding or touch gesture is assigned.
 

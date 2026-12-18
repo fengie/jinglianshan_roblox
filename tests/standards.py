@@ -81,11 +81,33 @@ def mounted_parts(scene):
     assert len(courts)==5
     aprons = boxes(peak)["Apron"]
     assert len(aprons)==8
-    for apron in aprons:
-        court, = [c for c in courts if close(c[3],apron[3])
-                  and abs(c[0]-apron[0])+apron[4]/2<=c[4]/2]
-        assert close(abs(court[1]-apron[1]),(court[5]+apron[5])/2), ("court seam",apron[:2])
-        assert apron[5]>=34 and apron[4]>=116
+    decks = [p for p in peak.findall("Item[@class='Part']") if value(p,"Name").startswith("Span")
+             and float(p.findtext("Properties/Vector3/Z"))>4]
+    ends = []
+    for deck in decks:
+        props = deck.find("Properties")
+        cf = props.find("CoordinateFrame")
+        if abs(float(cf.findtext("R20")))<.1:
+            continue
+        for side in (-1,1):
+            half = float(props.findtext("Vector3/X"))/2-1
+            point = tuple(float(cf.findtext(a))+side*half*float(cf.findtext(f"R{i}0"))
+                          for i,a in enumerate("XYZ"))
+            ends.append((point,cf))
+    assert len(ends)==8
+    for x,z,_,top,length,width,props in aprons:
+        cf = props.find("CoordinateFrame")
+        u,v = (float(cf.findtext(k)) for k in ("R00","R20"))
+        assert length>=84 and width>=74 and abs(v)*length > abs(u)*width
+        court, = [c for c in courts if close(c[3],top+.06)
+                  and abs(c[0]-x)+(abs(u)*length+abs(v)*width)/2<=c[4]/2
+                  and close(abs(c[1]-z),c[5]/2)]
+        side = 1 if z>court[1] else -1
+        end, = [(p,d) for p,d in ends if abs(p[0]-x-side*u*length/2)<.01
+                and abs(p[2]-z-side*v*length/2)<.01 and close(p[1]+1,top)]
+        assert close(float(end[1].findtext("R02")),-v) and close(float(end[1].findtext("R22")),u)
+        ends.remove(end)
+    assert not ends
     river = child(scene,"RiverCourt")
     hall = boxes(child(river,"Hall"))
     rear, = hall["Rear"]

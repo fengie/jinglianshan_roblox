@@ -15,7 +15,7 @@ task.wait(9)
 local travel=game.ReplicatedStorage.VisitCourt
 travel:FireServer("@08 Mirror lake")
 task.wait(3)
-print("G81 air rig",char.Humanoid.RigType,root:FindFirstChild("Dash"))
+print("G82 air rig",char.Humanoid.RigType,root:FindFirstChild("Dash"))
 assert(char.Humanoid.RigType==Enum.HumanoidRigType.R6 and not root:FindFirstChild("Dash"))
 local W,J=Enum.KeyCode.W,Enum.KeyCode.Space
 local at=Vector3.new(3072,262,88)
@@ -33,9 +33,10 @@ local function flight(mode)
     local up=root.AssemblyLinearVelocity.Y
     v:SendKey(true,W,false)
     local upright=true
+    local drop=0
     local released,jumpUp=false,false
     local t,first,early,high,peak,enabled=0,0,0,p.Y,0,false
-    while t<.8 do
+    while t<1.05 do
         t+=r.PreRender:Wait()
         upright=upright and root.CFrame.UpVector.Y>.85 and char.Humanoid:GetState()~=Enum.HumanoidStateType.FallingDown
         if first==0 and -root.AssemblyLinearVelocity.Z>80 then
@@ -44,15 +45,18 @@ local function flight(mode)
             if mode=="during" then v:SendKey(true,J,false) end
         end
         if t<.07 then early=p.Z-root.Position.Z end
-        if t>=.07 and not released then released=true v:SendKey(false,W,false) end
-        if t>=.14 and not jumpUp and mode=="during" then jumpUp=true v:SendKey(false,J,false) end
+        if t>=.07 and not released then released=true
+            v:SendKey(false,W,false) end
+        if t>=.14 and not jumpUp and mode=="during" then jumpUp=true
+            v:SendKey(false,J,false) end
+        if enabled and -root.AssemblyLinearVelocity.Z>15 then drop=math.max(drop,high-root.Position.Y) end
         high=math.max(high,root.Position.Y)
         peak=math.max(peak,-root.AssemblyLinearVelocity.Z)
     end
     local d=p.Z-root.Position.Z
-    print("G81 air",mode,math.round(up),math.round(d*10)/10,math.round(peak),math.round(high-floor),math.round(early),enabled,upright)
+    print("G82 air",mode,math.round(up),math.round(d*10)/10,math.round(peak),math.round(high-floor),math.round(early),enabled,upright,math.round(drop*100))
     local phase=if mode=="rising" then up>0 elseif mode=="falling" then up<0 else true
-    return phase and upright and enabled and d>33 and d<41 and peak>230 and (mode=="ground" or high-floor>3) and not root.Flicker.Enabled and root.AssemblyLinearVelocity.Magnitude<1
+    return phase and upright and enabled and drop<.4 and d>64 and d<75 and peak>315 and early>3 and (mode=="ground" or high-floor>3) and not root.Flicker.Enabled and root.AssemblyLinearVelocity.Magnitude<1
 end
 local ok=true
 for _,mode in {"ground","rising","falling","during"} do
@@ -60,5 +64,5 @@ for _,mode in {"ground","rising","falling","during"} do
     ok=ok and pass
 end
 travel:FireServer("@01 Gate")
-print("G81 air complete",ok)
+print("G82 air complete",ok)
 assert(ok)

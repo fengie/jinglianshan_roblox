@@ -81,7 +81,10 @@ local function sample(label,seconds,turn)
             if shown and (pos-c.CFrame.Position).Magnitude>160 then
                 if last[part] then
                     local d=(last[part]-pos).Magnitude
-                    if d>.001 then moves+=1 jump=math.max(jump,d) end
+                    if d>.001 then
+                        moves+=1
+                        jump=math.max(jump,d)
+                    end
                 end
                 last[part]=pos
             else last[part]=nil end
@@ -142,12 +145,19 @@ local function tour()
 end
 local cf,focus=c.CFrame,c.Focus
 p:SetAttribute("TourActive",true)
-local lost=input.WindowFocusReleased:Connect(function() flags+=1 print("Tour invalid focus") end)
+local lost=input.WindowFocusReleased:Connect(function()
+    flags+=1
+    print("Tour invalid focus")
+end)
 local ok,err=pcall(tour)
 lost:Disconnect()
 if p:GetAttribute("BrowsingGallery") then pcall(click,"Back") end
 if overview then pcall(key,Enum.KeyCode.P) end
-if not ok then task.wait(1) store.VisitCourt:FireServer("@"..gate.Name) task.wait(2) end
+if not ok then
+    task.wait(1)
+    store.VisitCourt:FireServer("@"..gate.Name)
+    task.wait(2)
+end
 c.CFrame,c.Focus,c.CameraType=cf,focus,Enum.CameraType.Custom
 p:SetAttribute("TourActive",nil)
 assert(ok,err)
