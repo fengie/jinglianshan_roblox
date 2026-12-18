@@ -35,7 +35,7 @@ The first two jobs are safe. On subsequent NPC hunts a trial roll can lead to re
 
 ## Character record
 
-Press **N** or tap **Create / Character**. Turn the portrait and choose a skin tone, hair style, dye, robe and sash. Try a blend changes the preview. Undo or close to discard. **Apply and save** replaces the in-game R6 outfit and keeps your Roblox account avatar unchanged. Wear another combination at any time. Check for **Saved** before leaving.
+Press **N** or tap **Create / Character**. Turn the portrait and choose a skin tone, hair style, dye, robe and sash. Open **Face and layers** for gaze, eye color, mouth, fringe and a traveller, scholar or warden silhouette. Switch between close and full views. Randomize changes only the preview. Undo or close to discard. **Apply and save** replaces the in-game R6 outfit and keeps your Roblox account avatar unchanged. Wear another combination at any time. Check for **Saved** before leaving.
 
 The server stores only the chosen look, contribution, herbs, completed duties and practice, plus a schema and revision. A player key uses the Roblox user ID. Preview, movement, incomplete missions and NPC history never go to the store. Studio uses DiscipleStudio_v1 and published play uses DiscipleLive_v1. Local unpublished files and simulated users without a positive ID are session-only. If loading fails, explore and preview while progression stays locked. Rejoin to retry. A stale session cannot overwrite a newer revision.
 

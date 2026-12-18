@@ -32,7 +32,7 @@ local function button(parent,name,x,y,w,label,bg)
     return box(parent,"TextButton",name,x,y,w,36,bg or jade,label)
 end
 local open=button(gui,"Character",10,12,139,"N   Character")
-local panel=box(gui,"Frame","Sheet",0,0,590,410,ink)
+local panel=box(gui,"Frame","Sheet",0,0,708,488,ink)
 panel.Active=true
 panel.Visible=false
 panel.AnchorPoint=Vector2.new(.5,.5)
@@ -40,26 +40,33 @@ panel.Position=UDim2.fromScale(.5,.5)
 local scale=Instance.new("UIScale",panel)
 local function resize()
     local v=gui.AbsoluteSize
-    scale.Scale=math.min(1,(v.X-12)/590,(v.Y-12)/410)
+    scale.Scale=math.min(1,(v.X-12)/708,(v.Y-12)/488)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
-box(panel,"TextLabel","Title",14,9,203,33,nil,"DISCIPLE   /   KUNLUN",16).TextColor3=gold
-local status=box(panel,"TextLabel","Status",220,9,350,33,nil,"Loading",14)
-local view=box(panel,"ViewportFrame","Portrait",18,50,198,242,color("44575C"))
+box(panel,"TextLabel","Title",14,9,280,33,nil,"DISCIPLE   /   KUNLUN",16).TextColor3=gold
+local status=box(panel,"TextLabel","Status",310,9,386,33,nil,"Loading",14)
+local view=box(panel,"ViewportFrame","Portrait",18,50,282,320,color("57696C"))
 view.Ambient=color("C3BEB3")
 view.LightColor=color("FFE0B0")
 view.LightDirection=Vector3.new(-1,-1,1)
 local camera=Instance.new("Camera",view)
 camera.FieldOfView=35
 view.CurrentCamera=camera
-local turn=button(panel,"Turn",18,300,198,"Turn portrait")
-local stats=box(panel,"TextLabel","Stats",18,343,198,58,nil,"",14)
-local values={}
+local turn=button(panel,"Turn",18,380,136,"Turn portrait")
+local stats=box(panel,"TextLabel","Stats",18,421,282,54,nil,"",14)
+local zoom=button(panel,"Zoom",164,380,136,"Face detail")
+local values,controls={},{}
+local closeUp=false
+local section=1
 local angle,draft,record=0,style.default,nil
 local function rotate()
-    camera.CFrame=CFrame.lookAt(Vector3.new(11*math.sin(angle),.55,-11*math.cos(angle)),Vector3.new(0,-.23,0))
+    local radius=if closeUp then 4.6 else 11
+    local target=Vector3.new(0,if closeUp then 1.23 else -.23,0)
+    camera.CFrame=CFrame.lookAt(target+Vector3.new(radius*math.sin(angle),if closeUp then .14 else .8,-radius*math.cos(angle)),target)
+    zoom.Text=if closeUp then "Full figure" else "Face detail"
 end
+zoom.Activated:Connect(function() closeUp=not closeUp rotate() end)
 turn.Activated:Connect(function() angle+=math.pi/4 rotate() end)
 local function draw()
     local old=view:FindFirstChild("Preview")
@@ -92,25 +99,43 @@ local function draw()
     rotate()
 end
 for i,row in style.options do
-    local y=52+(i-1)*48
-    box(panel,"TextLabel","Label"..i,229,y,82,36,nil,row[1],14)
-    values[i]=box(panel,"TextLabel","Choice"..i,355,y,175,36,nil,"",16)
+    local y=106+(i-1)%5*54
+    local group=box(panel,"Frame","Row"..i,310,y,383,40,nil)
+    controls[i]=group
+    box(group,"TextLabel","Label"..i,0,0,82,36,nil,row[1],14)
+    values[i]=box(group,"TextLabel","Choice"..i,135,0,194,36,nil,"",16)
     for _,d in {-1,1} do
         local forward=d==1
-        button(panel,(if forward then "Next" else "Prev")..i,if forward then 533 else 313,y,38,if forward then ">" else "<").Activated:Connect(function()
+        button(group,(if forward then "Next" else "Prev")..i,if forward then 337 else 88,0,42,if forward then ">" else "<").Activated:Connect(function()
             local index=(draft:byte(i)-49+d)%(#row-1)+1
             draft=draft:sub(1,i-1)..index..draft:sub(i+1)
+            if i==10 then closeUp=false end
             draw()
         end)
     end
 end
-local reroll=button(panel,"Mix",238,300,158,"Try a blend")
-local reset=button(panel,"Reset",405,300,166,"Undo changes")
-local close=button(panel,"Close",238,354,115,"Close")
-local apply=button(panel,"Apply",361,354,210,"Apply and save",gold)
-local function undo()
-    draft=if record and record.look~="" then record.look else style.default
+local main=button(panel,"Main",318,50,178,"Hair and robes")
+local features=button(panel,"Face",506,50,184,"Face and layers")
+local function selectPage(n)
+    section=n
+    closeUp=n==2
+    for i,group in controls do group.Visible=(i<=5)==(n==1) end
+    for i,b in {main,features} do
+        b.BackgroundColor3=if i==n then gold else jade
+        b.TextColor3=if i==n then ink else paper
+    end
     angle=0
+    rotate()
+end
+main.Activated:Connect(function() selectPage(1) end)
+features.Activated:Connect(function() selectPage(2) end)
+local reroll=button(panel,"Mix",318,380,178,"Randomize")
+local reset=button(panel,"Reset",506,380,184,"Undo changes")
+local close=button(panel,"Close",318,431,115,"Close")
+local apply=button(panel,"Apply",442,431,248,"Apply and save",gold)
+local function undo()
+    draft=if record and record.look~="" then style.expand(record.look) else style.default
+    selectPage(section)
     draw()
 end
 reset.Activated:Connect(undo)
@@ -121,7 +146,7 @@ reroll.Activated:Connect(function()
 end)
 local function toggle()
     panel.Visible=not panel.Visible
-    if panel.Visible then undo() else
+    if panel.Visible then section=1 undo() else
         local rig=view:FindFirstChild("Preview")
         if rig then rig:Destroy() end
     end

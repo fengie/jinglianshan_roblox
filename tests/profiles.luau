@@ -11,11 +11,12 @@ function store:UpdateAsync(k,mutate)
     if self.interrupt then error("reply dropped after commit") end
     return row
 end
-assert(style.valid(style.default))
+assert(style.valid(style.default) and style.valid("21112") and style.expand("21112")=="2111212112")
+assert(not style.valid("2111212110"))
 for _,bad in {"","00000","11199","111111","11a11",false,12345,{points=999}} do assert(not style.valid(bad)) end
 for i,row in style.options do
     for choice=1,#row-1 do
-        assert(style.valid(("1"):rep(i-1)..choice..("1"):rep(5-i)))
+        assert(style.valid(("1"):rep(i-1)..choice..("1"):rep(#style.options-i)))
     end
 end
 local a=db.read(store,"first",style)
