@@ -128,7 +128,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert light.index("residents.step(motions") < light.index("if elapsed < 1/24")
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
     test = (here/"residents.luau").read_text(encoding="utf8")
-    people_test.write_text(test.replace("-- SAMPLER",sampler).replace("-- STEP",step),encoding="utf8")
+    people_test.write_text(test.replace("-- SAMPLER",sampler).replace("-- RULES",actors).replace("-- STEP",step),encoding="utf8")
     subprocess.run([args.luau, str(people_test)],check=True)
     cycle = light[light.index("-- Shared 18 minute"):light.index("skyLight = function()")]
     sky_test = Path(directory) / "sky.luau"
