@@ -139,8 +139,8 @@ def assemble():
     place("MountainGate","MountainGate",0,-27)
     place("BridgeSpan","BridgeSpan",0,-6)
     place("BridgeEnd","BridgeEnd",0,-18)
-    place("LanternLit","LanternLit",-4,3)
-    place("LanternUnlit","LanternUnlit",4,3)
+    place("LanternLit","LanternLit",-7,3)
+    place("LanternUnlit","LanternUnlit",7,3)
     for side in (-1,1):
         place("LandingLamp"+str(side),"LanternLit",side*7,-31)
         place("Pine" if side<0 else "Maple","Pine" if side<0 else "Maple",side*12,-29)

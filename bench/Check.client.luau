@@ -62,7 +62,7 @@ label.TextColor3 = Color3.fromHex("fff0cf")
 label.TextSize = 16
 label.Font = Enum.Font.GothamMedium
 label.TextWrapped = true
-label.Text = if pass then "PASS   /   "..#names.." props, lights, reset and bridge join" else "FAIL   /   "..tostring(reason)
+label.Text = if pass then "PASS   /   "..#names.." props and alignment   /   Walk untested" else "FAIL   /   "..tostring(reason)
 label.Parent = gui
 if not pass then return end
 
