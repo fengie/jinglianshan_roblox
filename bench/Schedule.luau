@@ -291,4 +291,59 @@ function Schedule.closeLot(lot,now,cancel)
     return buyer.id,price
 end
 
+-- One clock per trusted simulation, shared by all venues and combatants.
+-- Sort once. Each lot is consumed once, even after a long offscreen gap.
+local Session={}
+Session.__index=Session
+
+function Schedule.session(lots)
+    local pending,owned={},{}
+    for _,lot in ipairs(lots) do
+        assert(lot.kind=="Auction" and not lot.closed and not lot.buyer and not lot.high
+            and not lot.session and not owned[lot] and lot.opens<lot.closes
+            and lot.opens > -math.huge and lot.closes<math.huge,"invalid or reused lot")
+        owned[lot]=true
+        table.insert(pending,lot)
+    end
+    table.sort(pending,function(a,b) return a.closes>b.closes end)
+    local clock=setmetatable({pending=pending,now=-math.huge},Session)
+    for _,lot in pending do lot.session=clock end
+    return clock
+end
+
+function Session:advance(now)
+    assert(not self.stopped and now>=self.now and now > -math.huge and now<math.huge,"invalid event time")
+    self.now=now
+    local queue=self.pending
+    while #queue>0 and queue[#queue].closes<=now do
+        local lot=table.remove(queue)
+        lot.session=nil
+        lot.winner,lot.paid=Schedule.closeLot(lot,now)
+    end
+    return if #queue>0 then queue[#queue].closes else nil
+end
+
+function Session:bid(now,a,lot)
+    assert(lot.session==self or lot.closed,"unregistered lot")
+    self:advance(now)
+    if not lot.closed then return Schedule.bid(a,lot,now) end
+end
+
+-- Preserve all return values, including alarm and death evidence.
+function Session:at(now,action,...)
+    self:advance(now)
+    return action(...)
+end
+
+function Session:stop(now)
+    if self.stopped then return end
+    self:advance(now)
+    self.stopped=true
+    for _,lot in self.pending do
+        lot.session=nil
+        Schedule.closeLot(lot,now,true)
+    end
+    table.clear(self.pending)
+end
+
 return Schedule

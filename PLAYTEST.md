@@ -141,9 +141,17 @@ an integer price, positive reserve, seed and opening interval. A bid requires
 continued participation. Combat, tracking and death withdraw it immediately.
 Call Schedule.withdraw on departure. Outbid actors have no remaining obligation.
 Reopen bidding from reserve within the original window and require fresh offers.
-Process events in time order, settling expired lots before later incidents.
-Close or cancel
-each lot on expiry or teardown, release reservations and discard ended windows.
+Use one Schedule.session(lots) for the simulation window. Supply fresh lots
+from all venues, keep their deadlines fixed and use one server time source.
+Use clock:bid(now,actor,lot) and clock:at(now,Actors.hit,victim,enemy,damage,grounds).
+Wrap other actions the same way, passing their usual arguments including time
+where required. Never dispatch a raw hit first. Process equal-time actions in
+server order. Expiry wins ties. Earlier hits withdraw the bid. Late events
+must use observation time, since the clock rejects backdating.
+clock:advance(now) returns the next deadline for a single wakeup. Cancel that
+wakeup on teardown and call clock:stop(now) to settle expired lots and cancel
+the rest. Read winner ID and paid amount from the closed lot once for display.
+The wallet already reflects settlement. Discard old windows.
 No persisted currency or client authority. Run tests/server.py with Luau for
 rate, incident, resource and settlement checks. Visual and multiplayer behavior
 require a later adapter trial.

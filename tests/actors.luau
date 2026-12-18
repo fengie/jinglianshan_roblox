@@ -174,4 +174,43 @@ for i=1,128 do
     assert(first.coins==120-offer and not first.lot and first.goods==1)
     assert(last.coins==120 and not last.goods and not Schedule.closeLot(sale,11))
 end
+local function auction(t)
+    return {kind="Auction",opens=0,closes=t,seed=8,price=100,reserve=85}
+end
+for _,at in {9.99,10,10.01,1000} do
+    for _,timerFirst in {true,false} do
+        local sale,bidder=auction(10),actor(230,0)
+        bidder.coins,bidder.sect=100,"A"
+        local clock=Schedule.session({sale})
+        assert(clock:bid(1,bidder,sale)==85)
+        if timerFirst then clock:advance(at) end
+        local result,alert=clock:at(at,Actors.hit,bidder,invader,1,"A")
+        assert(result=="Plead" and alert)
+        clock:advance(at)
+        local died,repeated,death=clock:at(at,Actors.hit,bidder,invader,100,"A")
+        assert(died=="Dead" and not repeated and death.killer==invader.id)
+        clock:stop(math.max(at,10))
+        if at<10 then
+            assert(bidder.coins==100 and not bidder.goods and not sale.winner)
+        else
+            assert(bidder.coins==15 and bidder.goods==1 and sale.paid==85 and sale.winner==bidder.id)
+        end
+        assert(not sale.session and not sale.buyer and not bidder.lot and not bidder.held)
+    end
+end
+local later,early,other=auction(12),auction(9),auction(9)
+local x,y,z=actor(231,0),actor(232,0),actor(233,0)
+x.coins,y.coins,z.coins=100,100,100
+assert(not pcall(Schedule.session,{early,early}) and not early.session)
+local clock=Schedule.session({early,later,other})
+assert(not pcall(Schedule.session,{early}))
+assert(clock:bid(1,x,early) and clock:bid(1,y,other) and clock:bid(1,z,later))
+assert(clock:advance(2)==9)
+assert(not pcall(clock.at,clock,1,Actors.hit,z,invader,100) and z.hp==100)
+assert(not clock:bid(9,z,early) and x.goods==1 and y.goods==1)
+assert(clock:advance(9)==12 and z.held==85)
+clock:stop(10)
+clock:stop(10)
+assert(not pcall(clock.advance,clock,12) and #clock.pending==0)
+assert(later.closed and not later.session and not z.held and z.coins==100 and not z.goods)
 print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")
