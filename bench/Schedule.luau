@@ -209,7 +209,8 @@ end
 -- All participants use the same absolute simulation clock and event instance.
 function Schedule.activity(a,event,now)
     if a.dead then return "Dead" end
-    if a.untilTime then a:expireSearch(now) end
+    if a.departed then return "Departed" end
+    if a.untilTime or a.targetLife then a:expireSearch(now) end
     if a.target then return a.mode end
     if not event or now<event.opens or now>=event.closes then return "Routine" end
     if event.sect and event.sect~=a.sect then return "Routine" end
