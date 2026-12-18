@@ -69,15 +69,31 @@ function Actors.land(a,supported)
 end
 
 -- One current commitment. Caller owns spatial evidence, actor lookup and event delivery.
+-- A single response can cover several callers. No actor or roster references
+-- survive in the shared notice. Invalidate once without visiting the callers.
+local function standDown(a)
+    if a.cover then a.cover.ended=true a.cover=nil end
+end
+
 local function engage(a,target,mode)
     if a.lot then a.withdraw(a) end
-    if a.target~=target.id then a.called,a.ward,a.flank,a.resting=nil,nil,nil,nil end
+    if a.target~=target.id then
+        standDown(a)
+        a.called,a.ward,a.flank,a.resting=nil,nil,nil,nil
+        a.help,a.flankHelp,a.alerted=nil,nil,nil
+    elseif mode=="Plead" then
+        standDown(a)
+    elseif a.cover then
+        a.cover.untilTime=nil
+    end
     a.untilTime=nil
     a.target,a.mode,a.targetRank=target.id,mode,target.rank
     return mode
 end
 
 local function resolve(a)
+    standDown(a)
+    a.help,a.flankHelp=nil,nil
     a.resting=nil
     a.target,a.mode,a.targetRank,a.flank=nil,nil,nil,nil
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
@@ -122,14 +138,15 @@ function Actors.hit(a,enemy,damage,grounds)
     -- A suppressed repeat hit can still leave the post undefended.
     local lost=(mode=="Dead" or mode=="Plead") and defending(a,enemy)
     local alarm=grounds and a.sect==grounds and (a.alerted~=enemy.id or lost==true)
-    if alarm then a.alerted=enemy.id end
     if a.hp==0 then
         if a.lot then a.withdraw(a) end
         resolve(a)
         a.dead=true
         return "Dead",alarm,{victim=a.id,killer=enemy.id,trace=a.treasure==true}
     end
-    return engage(a,enemy,mode),alarm
+    engage(a,enemy,mode)
+    if alarm then a.alerted=enemy.id end
+    return mode,alarm
 end
 
 -- Call on perception changes or combat turns. Loss of sight starts a search.
@@ -147,7 +164,9 @@ function Actors.update(a,enemy,now,visible,outcome)
         a.untilTime=nil
         a.targetRank=enemy.rank
         a.mode=response(a,enemy)
+        if a.mode=="Plead" then standDown(a) end
     end
+    if a.cover then a.cover.untilTime=a.untilTime end
     return a.mode
 end
 
@@ -245,11 +264,34 @@ end
 
 -- Host entry points share the venue clock. Only touch participants and only
 -- inspect a duty roster on an alarm. The host still owns validation and travel.
+local function assistance(now,roster,victim,enemy,grounds,alarm)
+    if not grounds or grounds~=victim.sect then return alarm end
+    local slot=if victim.target==enemy.id then "help" else "flankHelp"
+    local notice=victim[slot]
+    if not alarm then
+        if not notice or not (notice.ended or (notice.untilTime and now>=notice.untilTime)) then
+            return alarm
+        end
+    end
+    local defender=Actors.alarm(grounds,enemy,roster,now)
+    if not victim.dead then
+        if defender then
+            defender.cover=defender.cover or {untilTime=defender.untilTime}
+            victim[slot]=defender.cover
+        else
+            -- An empty post can be staffed later. Retry only on another hit.
+            victim[slot]={untilTime=now+2}
+        end
+    end
+    return true,defender
+end
+
 function Actors.dispatchHit(clock,now,roster,victim,enemy,damage,grounds)
     clock:advance(now)
     Actors.expireSearch(victim,now)
     local mode,alarm,death=Actors.hit(victim,enemy,damage,grounds)
-    local defender=if alarm then Actors.alarm(grounds,enemy,roster,now) else nil
+    local defender
+    if mode then alarm,defender=assistance(now,roster,victim,enemy,grounds,alarm) end
     return mode,alarm,death,defender
 end
 
@@ -257,7 +299,8 @@ function Actors.dispatchTurn(clock,now,roster,a,enemy,range,visible,grounds,outc
     clock:advance(now)
     Actors.expireSearch(enemy,now)
     local mode,detail,reaction,alarm,death=Actors.turn(a,enemy,now,range,visible,grounds,outcome)
-    local defender=if alarm then Actors.alarm(grounds,a,roster,now) else nil
+    local defender
+    if reaction then alarm,defender=assistance(now,roster,enemy,a,grounds,alarm) end
     return mode,detail,reaction,alarm,death,defender
 end
 

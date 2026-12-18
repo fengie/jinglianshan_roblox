@@ -395,6 +395,67 @@ for _,tickFirst in {true,false} do
     assert(chosen==guard and guard.target==new.id and not guard.untilTime)
     session:stop(14)
 end
+-- Repeated harm must reach a responder even if a previous search ended
+-- before its next combat tick. A live search suppresses duplicate calls.
+for _,at in {13.99,14,17,30} do
+    for _,tickFirst in {false,true} do
+        for _,strike in {false,true} do
+            local resident,foe,guard=actor(341,0),actor(342,1),actor(343,1)
+            resident.sect,guard.sect,guard.guard="A","A",true
+            local c,r=Schedule.session({}),{guard}
+            Actors.dispatchHit(c,0,r,resident,foe,1,"A")
+            Actors.dispatchHit(c,1,r,foe,resident,1,"A")
+            assert(Actors.dispatchTurn(c,2,r,guard,foe,18,false)=="Search")
+            local function tick() Actors.dispatchTurn(c,at,r,guard,foe,18,false) end
+            if tickFirst then tick() end
+            local alert,chosen
+            if strike then
+                local _,_,_,alarm,_,defender=Actors.dispatchTurn(c,at,r,foe,resident,1,true,"A")
+                alert,chosen=alarm,defender
+            else
+                local _,alarm,_,defender=Actors.dispatchHit(c,at,r,resident,foe,1,"A")
+                alert,chosen=alarm,defender
+            end
+            assert((alert==true)==(at>=14) and (chosen==guard)==(at>=14))
+            if not tickFirst then tick() end
+            assert(guard.target==foe.id)
+            if at<14 then
+                assert(guard.mode=="Search" and guard.untilTime==14)
+            elseif tickFirst then
+                assert(guard.mode=="Fight" and not guard.untilTime)
+            else
+                -- The later perception is a fresh loss of sight for the new call.
+                assert(guard.mode=="Search" and guard.untilTime==at+12)
+            end
+            c:stop(31)
+        end
+    end
+end
+
+do
+    local c=Schedule.session({})
+    local resident,other,guard,foe=actor(351,0),actor(352,0),actor(353,1),actor(354,1)
+    resident.sect,other.sect,guard.sect,guard.guard="A","A","A",true
+    local r={guard}
+    local noScan=setmetatable({}, {__iter=function() error("duplicate roster scan") end})
+    assert(select(2,Actors.dispatchHit(c,0,{},resident,foe,1,"A")))
+    assert(not select(2,Actors.dispatchHit(c,1,noScan,resident,foe,1,"A")))
+    assert(select(4,Actors.dispatchHit(c,2,r,resident,foe,1,"A"))==guard)
+    assert(select(4,Actors.dispatchHit(c,3,r,other,foe,1,"A"))==guard)
+    Actors.dispatchTurn(c,4,r,guard,foe,10,false)
+    Actors.dispatchTurn(c,5,r,guard,foe,10,true)
+    for i=1,60 do
+        assert(not select(2,Actors.dispatchHit(c,16+i/60,noScan,resident,foe,1,"A")))
+    end
+    Actors.dispatchTurn(c,18,r,guard,foe,10,false,"A","Departed")
+    assert(not guard.cover)
+    assert(select(4,Actors.dispatchHit(c,19,r,other,foe,1,"A"))==guard)
+    assert(select(4,Actors.dispatchHit(c,20,r,resident,foe,1,"A"))==guard)
+    Actors.dispatchTurn(c,21,r,resident,foe,2,true,"A","Mercy")
+    assert(not resident.help and not resident.target)
+    c:stop(22)
+end
+
 -- A missed combat tick must not decide whether a resident can attend or trade.
 for _,now in {13.99,14,17,20,30} do
     for _,tickFirst in {true,false} do
