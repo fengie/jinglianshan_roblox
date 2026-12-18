@@ -78,6 +78,7 @@ with tempfile.TemporaryDirectory() as directory:
     court = Path(directory) / "court.luau"
     court.write_text((here/"court.luau").read_text(encoding="utf8").replace("-- FRAME",frame),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(court)],check=True)
+    subprocess.run([sys.executable,"-B",str(here/"collision.py")],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
     flow = (here.parent/"bench/Flow.luau").read_text(encoding="utf8").split("-- Runtime")[0]
     fx = Path(directory) / "flow.luau"

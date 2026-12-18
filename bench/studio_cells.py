@@ -1,5 +1,18 @@
 """Validate directly placed, yaw-only props on a Studio assembly bench."""
+from functools import lru_cache
 from math import hypot, isfinite
+
+
+@lru_cache(maxsize=1)
+def authored_colliders():
+    from courtyard import collection
+    from kit import model, part
+
+    return {
+        name: {key: obj["$properties"]["CanCollide"]
+               for key, obj in recipe.items() if not key.startswith("$")}
+        for name, recipe in collection(model, part).items()
+    }
 
 
 def check_cell(model, center, radius=4, ceiling=12):
@@ -9,6 +22,8 @@ def check_cell(model, center, radius=4, ceiling=12):
         if not ok:
             raise ValueError(f"{name}: {reason}")
 
+    expected = authored_colliders().get(name)
+    expect(expected is not None, "unknown courtyard prop")
     seen = set()
     for part in model.findall("Item"):
         props = part.find("Properties")
@@ -17,9 +32,10 @@ def check_cell(model, center, radius=4, ceiling=12):
         key = props.findtext("string[@name='Name']")
         expect(key and key not in seen, "missing or duplicate part")
         seen.add(key)
+        expect(key in expected, f"unknown part {key}")
         expect(props.findtext("bool[@name='Anchored']") == "true", f"anchor {key}")
         for flag in ("CanCollide", "CanQuery", "CanTouch"):
-            value = "true" if key == "Core" and flag != "CanTouch" else "false"
+            value = "true" if expected[key] and flag != "CanTouch" else "false"
             expect(props.findtext(f"bool[@name='{flag}']") == value, f"restore {key}.{flag}")
 
         def numbers(field, axes):
@@ -46,4 +62,4 @@ def check_cell(model, center, radius=4, ceiling=12):
                f"{key} outside cell")
         if key == "Core":
             expect(abs(bottom) <= .0001, "floating collider")
-    expect({"Origin","Core"} <= seen and len(seen) >= 3, "missing pivot, collider or detail")
+    expect(seen == expected.keys(), "missing authored parts")

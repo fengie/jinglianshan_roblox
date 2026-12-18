@@ -4,8 +4,9 @@
 # Neon and Glass. Emissive and transparent trim cannot meet the surface floor.
 SURFACES = {"512", "784", "800", "880", "1088", "1280", "1296", "1312"}
 # Maximum visible and hidden geometry (excluding pivot), minimum and maximum solids.
-LIMITS = {"Clear": (16,1,1), "Bay": (40,2,12), "Roof": (32,1,8), "Patch": (112,4,4)}
-SPECIAL = {"LanternLit": 0, "LanternUnlit": 0, "BridgeEnd": 9, "BridgeSpan": 7, "MountainGate": 4}
+LIMITS = {"Clear": (16,1,1), "Bay": (40,17,19), "Roof": (32,2,9), "Patch": (112,4,22)}
+SPECIAL = {"LanternLit": 10, "LanternUnlit": 10, "BridgeEnd": 9, "BridgeSpan": 7,
+           "MountainGate": 19, "Maple": 1, "Pine": 1}
 
 
 def value(item, key):
@@ -140,6 +141,8 @@ def check(doc):
     scene = doc.find("Item[@class='Workspace']")
     towns(scene)
     shops(scene)
+    from studio_cells import authored_colliders
+    courtyard = authored_colliders()
     for rack, count in (("Exhibits",71),("Kit",29)):
         models = child(scene,rack).findall("Item")
         assert len(models)==count, rack
@@ -165,7 +168,7 @@ def check(doc):
                 assert value(base,"CanCollide")=="true", name
             else:
                 budget = 80
-                least = most = SPECIAL.get(name,1)
+                least = most = SPECIAL[name] if name in SPECIAL else sum(courtyard[name].values())
             assert 1<=len(pieces)<=budget, (name,"parts",len(pieces))
             assert any(value(p,"Material") in SURFACES and float(value(p,"Transparency") or 0)<.5
                        for p in pieces), (name,"missing textured surface")
@@ -176,6 +179,8 @@ def check(doc):
                 assert value(part,"CanTouch")=="false", label
                 collision = value(part,"CanCollide")
                 assert collision in ("true","false") and value(part,"CanQuery")==collision, label
+                if rack=="Exhibits" and name in courtyard:
+                    assert (collision=="true") == courtyard[name][label[1]], label
                 solids += collision=="true"
             assert least<=solids<=most, (name,"solids",solids)
 

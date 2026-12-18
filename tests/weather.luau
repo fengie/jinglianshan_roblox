@@ -36,9 +36,10 @@ local function relative()
     return avatar.HumanoidRootPart.CFrame:PointToObjectSpace(hand.Position)
 end
 local rest=relative()
-v:SendKey(true,Enum.KeyCode.X,false)
+local mouse=workspace.CurrentCamera.ViewportSize/2
+v:SendMouseButton(mouse,Enum.UserInputType.MouseButton1,true,0)
 task.wait(.08)
-v:SendKey(false,Enum.KeyCode.X,false)
+v:SendMouseButton(mouse,Enum.UserInputType.MouseButton1,false,0)
 local start,reach=os.clock(),0
 while os.clock()-start<.55 do
     r.PreRender:Wait()
@@ -55,7 +56,10 @@ avatar.HumanoidRootPart.CFrame+=Vector3.yAxis*34
 task.wait(1.6)
 assert(#pool:GetChildren()==3)
 for i=1,10 do
-    key(Enum.KeyCode.X)
+    v:SendMouseButton(mouse,Enum.UserInputType.MouseButton1,true,0)
+    task.wait(.08)
+    v:SendMouseButton(mouse,Enum.UserInputType.MouseButton1,false,0)
+    task.wait(.6)
     task.wait(.1)
 end
 assert(#pool:GetChildren()==3)
@@ -80,5 +84,5 @@ compare(workspace.PeakCourt.Sea)
 go("08 Mirror lake")
 compare(workspace.MirrorLake.Mists)
 go("01 Gate")
-assert(#workspace.ValleyAir:GetChildren()==4 and not workspace:FindFirstChild("LakeActivity"))
+assert(#workspace.ValleyAir:GetChildren()==8 and not workspace:FindFirstChild("LakeActivity"))
 print("Effects complete",#workspace.LocalEffects:GetChildren(),#workspace.ValleyAir:GetChildren())

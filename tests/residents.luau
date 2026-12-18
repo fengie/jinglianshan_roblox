@@ -143,3 +143,33 @@ for _,fps in {25,30,36,60,90,144} do
     assert(writes==before)
     print("Presentation",fps,"fps, max visible walking gap",profile.gap)
 end
+
+do
+    local styles={"TempleGong","BronzeUrn","TeaCounter","SpiceBins","WaterTrough"}
+    for _,school in styles do
+        for rank=0,3 do
+            local seen={}
+            for seed=1,80 do
+                local f=Schedule.fighter(seed,school,rank)
+                assert(#f.moves==rank+1)
+                local a=make("Disciple",seed)
+                a.fighter=f
+                local m=assert(Schedule.challenge(a,school,10,point(1,0,0),4))
+                assert(not Schedule.challenge(a,school,10.1,nil,4))
+                assert(not Schedule.counter(a,10.1,error))
+                assert(Schedule.counter(a,10+m.wind,function(r) return r>=4 end)==m)
+                assert(not Schedule.counter(a,10.6,error))
+                seen[m.name]=true
+                local _,_,pack=Schedule.sample(a,12)
+                assert(pack~=m)
+                assert(Schedule.challenge(a,school,13,nil,6))
+                local t=a.counter.at
+                assert(not Schedule.counter(a,t,function() return false end) and not a.counter)
+            end
+            local n=0
+            for _ in seen do n+=1 end
+            assert(n==rank+1)
+        end
+    end
+    print("sparring: five schools, four ranks, 1600 identities, guard, counter, evade and resume")
+end

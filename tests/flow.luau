@@ -34,3 +34,10 @@ for i=1,128 do assert(spend(b,0,100)==(i<=3)) end
 assert(not spend(b,.19,1) and spend(b,.21,1))
 assert(spend(b,999,1) and b.left==2)
 print("Landing thresholds, palm timing, camera cull, burst limit and recovery passed")
+
+local forward=dashClips.forward(.5)
+local back=dashClips.back(.5)
+local left,right=dashClips.side(.5,-1),dashClips.side(.5,1)
+assert(forward.waist[1]<0 and back.waist[1]>0)
+assert(left.waist[3]==-right.waist[3] and left.waist[3]~=0)
+assert(left.leftHip[1]==right.rightHip[1])

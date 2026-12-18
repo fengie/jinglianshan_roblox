@@ -80,6 +80,7 @@ function residents.assign(actor,view,origin)
         if actor.root then actor.root.Parent:Destroy() end
         actor.root,actor.prompt,actor.last,actor.position=nil,nil,nil,nil
         actor.lag,actor.rejoin,actor.dead=0,0,false
+        actor.counter,actor.fighter,actor.recover=nil,nil,nil
         actor.role=if view.identity:match("^Rites") then "Keeper" else "Disciple"
         actor.seed=actor.seedBase or actor.seed
         actor.seedBase=actor.seed
@@ -196,7 +197,11 @@ function residents.step(list,view,clock)
             local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
             local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
             local arms,leg = 0,0
-            if pose=="Form" then
+            if pose=="Palm" then
+                wave,arms,bow=1.25,.4,-.28
+            elseif pose=="Kick" then
+                leg,arms,bow=1.48,.9,.24
+            elseif pose=="Form" then
                 arms,wave = .8+.6*math.sin(t*3),.75*math.cos(t*3)
             elseif pose=="Brace" then
                 arms,bow = 1.65,-.4

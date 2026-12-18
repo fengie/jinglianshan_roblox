@@ -64,8 +64,8 @@ def hall(group, x, y, z, width, tiers, walkable=False):
                     a = k*pi/6
                     stroke(group,"Sun",x+6*cos(a),y+10+6*sin(a),face+1,3.3,.55,.5,GOLD,a+pi/2)
                 for level,width in enumerate((15,12,9)):
-                    stroke(group,"Altar",x,y+.7+level*1.4,face+4,width,1.4,4,
-                           ("653020",GOLD,TILE)[level])
+                    solid(stroke(group,"Altar",x,y+.7+level*1.4,face+4,width,1.4,4,
+                                 ("653020",GOLD,TILE)[level]))
             for side in (-1,1):
                 for depth in (-.16,.04,.24):
                     px,pz = x+side*w*.31,z+w*depth
@@ -76,7 +76,9 @@ def hall(group, x, y, z, width, tiers, walkable=False):
                 stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True)
             stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d")
         else:
-            stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")
+            core = stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")
+            if walkable:
+                solid(core)
             stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=not walkable)
             for j in (-3,-1,1,3):
                 stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724")
@@ -87,12 +89,16 @@ def hall(group, x, y, z, width, tiers, walkable=False):
         stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD)
         for side in (-1,1):
             for off,rise,angle in [(.55,.024,.37),(.65,.09,.79)]:
-                stroke(group,"Wing",x+side*w*off,y+w*rise,z,w*.15,w*.052,w*.59,
-                       TILE,side*angle)
-            stroke(group,"Slope",x+side*w*.21,y+w*.1,z,w*.49,w*.068,w*.49,
-                   "1b5b64",-side*.36)
+                wing = stroke(group,"Wing",x+side*w*off,y+w*rise,z,w*.15,w*.052,w*.59,
+                              TILE,side*angle)
+                if walkable:
+                    solid(wing)
+            slope = stroke(group,"Slope",x+side*w*.21,y+w*.1,z,w*.49,w*.068,w*.49,
+                           "1b5b64",-side*.36)
+            if walkable:
+                solid(slope)
         if walkable:
-            stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851")
+            solid(stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851"))
         y += w*.17
         stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD)
     stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD)

@@ -69,12 +69,12 @@ def gallery():
         inset = i in (2, 3, 4, 5)
         start = 80 if inset else 48
         part(world, wing+"Walk", (side*(184+start)/2, -1, z+4), (184-start, 2, 25), "817974", "Slate", solid=True)
-        part(world, wing+"Inlay", (side*116, .02, z+5), (136, .04, .24), GOLD, "Metal")
+        part(world, wing+"Inlay", (side*116, .02, z+5), (136, .04, .24), GOLD, "Metal", solid=False)
         for j, key in enumerate(row):
             x = side * (91 + j*12 if inset else 62 + j*16)
             props[key] = assets[key]
             move(props[key], x, z)
-            part(world, key+"Stand", (x,.05,z), (10,.1,10), "49555c", "Slate")
+            part(world, key+"Stand", (x,.05,z), (10,.1,10), "49555c", "Slate", solid=False)
 
     core = [key for key in assets if key not in NAMES]
     section("Foundations", core, "Compare the two lantern states, bridge ends and repeated spans.")
@@ -102,7 +102,7 @@ def gallery():
     world["Workshop"]["$properties"]["Size"] = (384, 2, 592)
     part(world, "NorthWalk", (0,-1,0), (368,2,32), "827d7a", "Slate", solid=True)
     for side in (-1,1):
-        part(world, "Guide"+str(side), (side*27,-1.96,-168), (.5,.08,332), GOLD, "Metal")
+        part(world, "Guide"+str(side), (side*27,-1.96,-168), (.5,.08,332), GOLD, "Metal", solid=False)
     return tree
 
 
