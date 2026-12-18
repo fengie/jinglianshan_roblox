@@ -97,13 +97,16 @@ local function cross(character, humanoid, root)
     if Vector2.new(delta.X,delta.Z).Magnitude > 7 or math.abs(delta.Y) > 12 then
         return false,"Stand near spawn and retry"
     end
-    -- Both avatars may share spawn. Step into a separate lane before scoring.
+    -- Use the server reservation even if a peer reset or rejoined.
     -- Capture the lane once so a disconnect cannot change the return path.
     local players = game.Players:GetPlayers()
     local offset = Vector3.zero
     if #players == 2 then
-        local other = if players[1] == player then players[2] else players[1]
-        offset = Vector3.new(if player.UserId < other.UserId then -2.6 else 2.6,0,0)
+        local lane = character:GetAttribute("BenchLane")
+        if not lane then return false,"Wait for arrival and retry" end
+        offset = Vector3.new(lane,0,0)
+    elseif #players > 2 then
+        return false,"Use one or two players for this check"
     end
     local start = spawnPoint+offset
     if #players == 2 then
