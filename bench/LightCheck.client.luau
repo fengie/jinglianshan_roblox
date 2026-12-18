@@ -92,6 +92,87 @@ local function inLake()
     return player.Character and player.Character:GetAttribute("AtLake") == true
 end
 
+-- Cloud motion. Adjacent ridges carry the same travelling swell with a phase lag.
+-- Return scalars only. No allocations, physics, or per-piece connections.
+local function billow(t,item)
+    local phase=(item.phase+t*item.rate)%1
+    local x=(phase-.5)*item.span
+    local wave=math.sin(item.seed-t*.84)
+    local curl=math.sin(item.seed*1.73-t*1.32)
+    local stretch=.18*wave+.07*curl
+    local lift=item.lift*(.65*curl-.35*wave)
+    local edge=math.clamp(math.min(phase,1-phase)*5,0,1)
+    local opacity=edge*edge*(3-2*edge)
+    return x,lift,1+stretch,1-.87*stretch+.12*curl,opacity
+end
+
+local layer
+local drift={}
+local originalWind=workspace.GlobalWind
+local function setLayer(folder)
+    if layer==folder then return end
+    for _,item in drift do
+        local mesh=item.mesh
+        if mesh.Parent then
+            mesh.Offset,mesh.Scale=item.origin,item.size
+            mesh.Parent.Transparency=item.alpha
+        end
+    end
+    table.clear(drift)
+    layer=folder
+    workspace.GlobalWind=if folder then Vector3.new(16,0,4) else originalWind
+    if not folder then return end
+    for _,part in folder:GetChildren() do
+        local mesh=part:FindFirstChild("Contour")
+        if mesh and mesh:IsA("SpecialMesh") then
+            local p,size=part.Position,mesh.Scale
+            local span=math.clamp(size.X*2.6,116,480)
+            local speed=math.clamp(9+size.X*.04+math.abs(p.Z)%4,9,24)
+            local seed=p.X*.046+p.Z*.021+p.Y*.09
+            table.insert(drift,{mesh=mesh,size=size,origin=mesh.Offset,part=part,
+                alpha=part.Transparency,seed=seed,span=span,rate=speed/span,
+                lift=math.clamp(size.Y*.29,.6,6),phase=(seed*.31)%1,
+                strength=(1-part.Transparency)*(.54+.25*math.sin(seed))})
+        end
+    end
+end
+
+local accumulated,clockTime,checkLayer=0,0,1
+local function cloudsStep(dt)
+    checkLayer+=dt
+    if checkLayer>=.25 then
+        checkLayer=0
+        local air
+        if active and clouds.Enabled and not game:GetService("GuiService").ReducedMotionEnabled then
+            local camera=workspace.CurrentCamera
+            if atLake then air=lake:FindFirstChild("Mists")
+            elseif view==Enum.KeyCode.G or (routes and camera and camera.CFrame.Position.Z< -1800) then air=sea
+            else air=backdrop end
+        end
+        setLayer(air)
+    end
+    if not layer then return end
+    clockTime+=dt
+    accumulated+=dt
+    if accumulated<1/24 then return end
+    accumulated%=1/24
+    for _,item in drift do
+        local x,y,width,height,opacity=billow(clockTime,item)
+        local scale=item.size
+        item.mesh.Offset=item.origin+Vector3.new(x,y,x*.14)
+        item.mesh.Scale=Vector3.new(scale.X*width,scale.Y*height,scale.Z)
+        if item.last~=opacity then
+            item.part.Transparency=1-item.strength*opacity
+            item.last=opacity
+        end
+    end
+end
+
+if script and not routes then
+    local link=game:GetService("RunService").Heartbeat:Connect(cloudsStep)
+    script.Destroying:Connect(function() link:Disconnect() setLayer(nil) end)
+end
+
 local function veil(folder,i)
     local anchor=Instance.new("Part")
     anchor.Name="Wind"..i
@@ -1041,6 +1122,7 @@ if routes then
     local heartbeat = game:GetService("RunService").Heartbeat:Connect(function(dt)
         elapsed += dt
         skyElapsed += dt
+        cloudsStep(dt)
         local camera = workspace.CurrentCamera
         if sparring then spar() end
         if camera and (#walkers>0 or #ranks>0) then
@@ -1081,10 +1163,7 @@ if routes then
         if skyElapsed>=.25 then
             skyElapsed = 0
             if active and preview==0 then skyLight() end
-            local air=if atLake then lake:FindFirstChild("Mists")
-                elseif activeTown or view==Enum.KeyCode.G then sea
-                elseif body and math.abs(body.Position.X)<330 and math.abs(body.Position.Z)<760 then backdrop else nil
-            flow.weather(if active and clouds.Enabled then air else nil,active)
+            flow.weather(active)
             haze(body)
         end
         if not selected then return end
@@ -1109,6 +1188,7 @@ if routes then
         for _,marker in markers do marker:Destroy() end
         clearRanks()
         flow.onPalm=nil
+        setLayer(nil)
         flow.close()
         haze(nil)
         residents.close()

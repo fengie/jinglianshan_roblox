@@ -27,6 +27,12 @@ def child(parent, name):
 def check_travel(scene, storage):
     from build import LANDINGS
     child(child(scene,"Terrain"),"HighCloud")
+    # Budget actual shipped animated contours, including additions to existing banks.
+    for layer,limit in [(child(scene,"CloudPass"),20),
+                        (child(child(scene,"PeakCourt"),"Sea"),20),
+                        (child(child(scene,"MirrorLake"),"Mists"),148)]:
+        count = sum(named(item)=="Contour" for item in layer.iter("Item"))
+        assert 0 < count <= limit, (named(layer),count,limit)
     stops = child(storage,"Travel").findall("Item")
     assert len(stops)==len(LANDINGS)
     def vector(part,path):

@@ -20,10 +20,13 @@ local function bench(folder,on)
     end
     local mesh=folder:FindFirstChild("Contour",true)
     local initial=mesh.Offset
+    local size=mesh.Scale
+    local change=0
     local dt,times,slow=0,{},0
     while dt<10 do
         local t=r.PreRender:Wait()
         dt+=t
+        change=math.max(change,(mesh.Scale-size).Magnitude)
         table.insert(times,t*1000)
         if t>1/30 then slow+=1 end
     end
@@ -31,7 +34,7 @@ local function bench(folder,on)
     local n=#times
     local travel=(mesh.Offset-initial).Magnitude
     print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d motion %.2f",n/dt,times[math.ceil(n*.95)],times[n],slow,travel))
-    assert((travel>.1)==on)
+    assert((travel>.1)==on and (change>.01)==on)
     for part,p in from do
         local dx=part.Position.X-p.X
         assert(dx>80 or dx< -280)

@@ -1,5 +1,13 @@
 # Gallery playtest
 
+## Performance is P0
+
+Apply this to visuals, maps, movement, UI, combat, residents, persistence and networking. Start with the same player action on the current build. Hold the camera, settings, device, player count, lighting and route fixed. Record the proposed benefit and what work grows per player, component or frame. Bound each source of work before adding detail. Prefer reuse, inactive sleep and local presentation. Keep authority on the server.
+
+Run the [tour](#automated-sweep-before-a-performance-claim) for client changes. Compare frame tails, stalls and visible motion through entry, steady play and recovery. For shared work compare server step stalls, send rate and retained instances, heap and process memory under matched active and idle loads. Include disconnect, respawn and teardown. Repeat suspect windows and isolate one change. Use the GameDev window checks. Hold expansion on repeatable regressions until repaired or rolled back. A pass on one machine does not clear lower tiers, multiplayer capacity or long sessions.
+
+Clouds reuse the meshes in one layer with a shared 24 Hz ceiling, no new emitters and no per-cloud connections. Test C off and back on, reduced motion and passage between peaks. Compare scale as well as offset. A cloud can travel and still look frozen.
+
 ## R6 and flicker
 
 Run python -B tests/server.py with the path to the Luau executable. Keep luau-analyze beside it. Offline analysis checks even the Studio-only branches. Run each live probe separately and stop Play after any interrupted run.

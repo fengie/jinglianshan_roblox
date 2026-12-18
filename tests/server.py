@@ -81,7 +81,8 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([sys.executable,"-B",str(here/"collision.py")],check=True)
     sampler = (here.parent/"bench/Schedule.luau").read_text(encoding="utf8")
     flow = (here.parent/"bench/Flow.luau").read_text(encoding="utf8").split("-- Runtime")[0]
-    weather = (here.parent/"bench/LightCheck.client.luau").read_text(encoding="utf8")
+    weather = light
+    flow += weather[weather.index("-- Cloud motion"):weather.index("local layer")]
     flow += weather[weather.index("-- Advect"):weather.index("local function windField")]
     fx = Path(directory) / "flow.luau"
     fx.write_text((here/"flow.luau").read_text().replace("-- FLOW RULES",flow),encoding="utf8")

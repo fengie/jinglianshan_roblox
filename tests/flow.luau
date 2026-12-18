@@ -63,5 +63,22 @@ for n=0,719 do
     end
     assert(enabled>=9 and seen[-3] and seen[-1] and seen[1] and seen[3],n)
 end
-assert(Flow.edgeFade(0)==1 and Flow.edgeFade(.5)==0 and Flow.edgeFade(1)==1)
+for _,span in {116,250,480} do
+    local item={span=span,rate=14/span,phase=0,seed=1.2,lift=5}
+    local lo,hi,wraps=1,1,0
+    local prev,_,_,_,alpha=billow(0,item)
+    assert(alpha==0)
+    for i=1,2400 do
+        local x,y,w,h,a=billow(i/24,item)
+        assert(math.abs(y)<=5 and w>=.75 and w<=1.25 and h>.65 and h<1.35)
+        assert(a>=0 and a<=1)
+        if x<prev then
+            assert(a<.01 and alpha<.01)
+            wraps+=1
+        else assert(math.abs(x-prev-14/24)<.001) end
+        lo,hi=math.min(lo,w),math.max(hi,w)
+        prev,alpha=x,a
+    end
+    assert(wraps>=2 and hi-lo>.35)
+end
 print("Wind spacing, coverage, continuous travel and hidden wrap passed for 720 samples")
