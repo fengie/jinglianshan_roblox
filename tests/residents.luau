@@ -230,6 +230,42 @@ do
         assert(landed==5 and d.done and d.visitor.dead and decisions<55 and not a.counter)
         assert(not Schedule.drillStep(d,25,3,forward,true))
     end
+    for _,role in {"Keeper","Disciple"} do
+        local runner=make(role,4)
+        local duel=Schedule.beginDrill(rules,runner,"TeaCounter",10,forward,3)
+        assert(Schedule.drillStep(duel,duel.nextAt,16,forward,false)=="Evaded")
+        local now=duel.nextAt
+        local base=Schedule.sample(runner,now)
+        local checked=0
+        local function clear(_,delta)
+            checked+=1
+            return delta.X==12
+        end
+        assert(Schedule.drillStep(duel,now,16,forward,false,clear)=="Pursue")
+        local speed=if role=="Keeper" then 24 else 36
+        local mid,_,_,walking=Schedule.sample(runner,now+.1)
+        assert(walking and math.abs(mid.X-base.X-speed*.1)<.001)
+        assert(math.abs(duel.defender.stamina-(100-120/speed))<.001)
+        assert((duel.defender.qi==0)==(role=="Keeper"))
+        local stop=now+12/speed
+        local at=Schedule.sample(runner,stop)
+        assert(math.abs(at.X-base.X-12)<.001)
+        assert(checked==1)
+        Schedule.endDrill(duel,stop)
+        assert((Schedule.sample(runner,stop)-at).Magnitude<.001)
+        assert((Schedule.sample(runner,stop+1)-base).Magnitude<.001)
+        assert(not runner.advance)
+    end
+    local cautious=make("Guard",7)
+    local check=Schedule.beginDrill(rules,cautious,"TempleGong",10,forward,3)
+    Schedule.drillStep(check,check.nextAt,16,forward,false)
+    local function blocked() return false end
+    assert(Schedule.drillStep(check,11.5,16,forward,false,blocked)=="Search")
+    assert(not cautious.advance and check.defender.qi==100 and check.defender.stamina==100)
+    local function unexpected() error("range gate skipped") end
+    assert(Schedule.drillStep(check,12,25,forward,false,unexpected)=="Search")
+    assert(Schedule.drillStep(check,check.defender.untilTime,16,forward,false,unexpected)=="Finished")
+    assert(not cautious.advance and not check.defender.target)
     local a=make("Keeper",2)
     local d=Schedule.beginDrill(rules,a,nil,10,forward,3)
     assert(Schedule.drillStep(d,d.nextAt,3,forward*-1,true)=="Evaded")
