@@ -150,6 +150,28 @@ assert(Actors.turn(elder,invader,29,12,false,"A")=="SaluteAndWard")
 assert(not Actors.update(sentry,invader,30,false,"Mercy"))
 assert(Schedule.activity(sentry,window(30),30)=="Train")
 assert(not Actors.update(elder,invader,41,false))
+-- A post can fall after its first call was answered by the guard itself.
+for _,case in {{78,"Plead"}, {98,"Dead"}, {78,"Fight",true}} do
+    local watch,chief,foe=actor(101,1),actor(102,2),actor(103,1)
+    watch.guard,watch.sect,watch.steadfast=true,"A",case[3]
+    chief.leader,chief.sect=true,"A"
+    local roster={watch,chief}
+    local _,first=Actors.hit(watch,foe,1,"A")
+    assert(first and Actors.alarm("A",foe,roster)==watch)
+    assert(not select(2,Actors.hit(watch,foe,1,"A")))
+    assert(Actors.update(watch,foe,6,false)=="Search")
+    local result,relief,death=Actors.hit(watch,foe,case[1],"A")
+    assert(result==case[2] and (death~=nil)==(result=="Dead"))
+    if result=="Fight" then
+        assert(not relief and Schedule.activity(chief,lesson,7)=="Preach")
+    else
+        assert(relief and Actors.alarm("A",foe,roster)==chief)
+        assert(Schedule.activity(chief,lesson,7)=="Fight")
+        assert(not select(2,Actors.hit(watch,foe,1,"A")))
+        assert(not Actors.update(chief,foe,8,true,"Escaped"))
+        assert(Schedule.activity(chief,training,31)=="Train")
+    end
+end
 for i=1,128 do
     local sale={opens=0,closes=10,kind="Auction",price=100,reserve=1,seed=i}
     local first,last=actor(91,1),actor(92,1)
