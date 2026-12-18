@@ -14,7 +14,7 @@ local A={default="2212421421",options={
 local colors={
     {"F2D5BA","E5BC98","C89163","A26949","784935","50332C"}, {},
     {"211F27","533632","66616A","DAD6C9"},
-    {"24484A","AA222A","28334D","D5CBB8","604966","4E5961"},
+    {"24484A","922F36","28334D","D5CBB8","604966","4E5961"},
     {"D4AA62","79AE9E","C56349","E9DCC4","302D37"}, {},
     {"5D3625","BA6F1C","23695F","3C5F86","7F4786"},
 }
@@ -50,10 +50,10 @@ function A.dress(rig,code,preview)
     local skin,hair,robe,belt=dye(1),dye(3),dye(4),dye(5)
     local cut=code:byte(2)-48
     local dark=Color3.fromHex("252833")
-    local function cloth(base,name,size,x,y,z,c,angle,round,wedge)
+    local function cloth(base,name,size,x,y,z,c,angle,round,wedge,frame)
         local p=Instance.new(if wedge then "WedgePart" else "Part")
         p.Name=name
-        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.SmoothPlastic
+        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.Fabric
         p.Color=c
         p.CanCollide=false
         p.CanTouch=false
@@ -64,7 +64,7 @@ function A.dress(rig,code,preview)
         p.Size=size
         if round then p.Shape=Enum.PartType.Ball end
         p.CFrame=base.CFrame*CFrame.new(x,y,z)*CFrame.Angles(0,0,math.rad(angle or 0))
-        if wedge then p.CFrame*=CFrame.Angles(0,0,math.pi) end
+        if frame then p.CFrame=base.CFrame*frame elseif wedge then p.CFrame*=CFrame.Angles(0,0,math.pi) end
         if base==head then p.Material=Enum.Material.SmoothPlastic end
         if not preview then
             local weld=Instance.new("WeldConstraint")
@@ -121,7 +121,9 @@ function A.dress(rig,code,preview)
         local dx=-sign*.322
         shape(arm,v(.48,.62,.56),v(dx,-.36,0),true)
         shape(leg,v(.76,1,.78),v(-sign*.115,0,0))
-        cloth(arm,"Sleeve",v(.94,1.22,.94),dx-sign*.09,.42,0,robe,-sign*6,true)
+        -- Short pitched shoulder into a long dark forearm. Keep the hand clear.
+        local sleeve=cloth(arm,"Sleeve",v(1.08,.78,.82),dx-sign*.065,.44,0,robe,90-sign*9)
+        sleeve.Shape=Enum.PartType.Cylinder
         cloth(arm,"Wrap",v(.566,.72,.63),dx,-.35,0,trim)
         cloth(arm,"Cuff",v(.64,.086,.7),dx,-.09,0,belt)
         cloth(leg,"Boot",v(.75,.41,.91),-sign*.112,-.795,-.04,dark)
@@ -177,8 +179,15 @@ function A.dress(rig,code,preview)
             cloth(head,"Knot",v(.68,.66,.68),0,.8,.17,hair,0,true)
             cloth(head,"Pin",v(1,.085,.09),0,.72,.19,belt,12)
         elseif cut==2 then
-            cloth(head,"Locks",v(1.37,2.51,.6),0,-.58,.56,hair,0,true)
-            cloth(head,"Comb",v(.96,.046,.1),0,.62,-.513,belt,9)
+            -- Keep one long swept edge and one shorter return within the old two-piece budget.
+            -- Local +Z is the wide root. The point falls on the outer edge.
+            local function fall(name,side,width,length,angle,z,tint)
+                local root=CFrame.new(side*.22,.24,z)*CFrame.Angles(0,0,math.rad(angle))
+                local basis=CFrame.fromMatrix(Vector3.zero,-side*v(0,0,1),-side*v(1,0,0),v(0,1,0))
+                cloth(head,name,v(.28,width,length),0,0,0,tint,0,false,true,root*CFrame.new(0,-length/2,0)*basis)
+            end
+            fall("Locks",1,.78,2.95,7,.66,hair)
+            fall("Echo",-1,.69,2.19,3,.57,sheen)
             cloth(head,"Stone",v(.185,.17,.165),.25,.658,-.564,Color3.fromHex("A4D9CD"),0,true)
         else
             cloth(head,"Tie",v(.54,.25,.46),0,.31,.74,belt)

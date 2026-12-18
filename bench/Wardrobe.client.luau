@@ -179,6 +179,11 @@ local messages={Conflict="Newer save elsewhere. Rejoin to reload.",Unavailable="
 local nextApply=0
 apply.Activated:Connect(function()
     if not apply.Active or os.clock()<nextApply then return end
+    local rig=player.Character
+    if not rig or not rig:FindFirstChild("Torso") then
+        status.Text="Preview only. Use R6 to wear."
+        return
+    end
     nextApply=os.clock()+1.1
     remote:FireServer(draft)
 end)
