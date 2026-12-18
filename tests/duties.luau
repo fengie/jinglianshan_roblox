@@ -87,6 +87,18 @@ local Instance={new=function(kind)
     end
     return item
 end}
+local script={Parent={Profiles={}}}
+local changes=0
+local function require(module)
+    assert(module==script.Parent.Profiles)
+    return function(list)
+        roster.PlayerRemoving:Connect(function(p) list[p]=nil end)
+        return function() changes+=1 end,function(p)
+            list[p]=list[p] or account()
+            return list[p]
+        end
+    end
+end
 -- STATIONS
 local function visitor()
     local player={Parent=roster,root={},health={Health=100}}
@@ -129,5 +141,5 @@ use(q,"Memorial")
 assert(q.SectJournal:find("No fallen"))
 stations.leave(p)
 stations.leave(q)
-assert(next(accounts)==nil)
+assert(next(accounts)==nil and changes==4)
 print("Shared station callbacks, two accounts, cooldown, range, health and teardown passed")

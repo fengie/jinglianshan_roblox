@@ -44,6 +44,11 @@ def gallery():
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
     tree["ReplicatedStorage"]["Flow"] = {"$path":"../bench/Flow.luau"}
     tree["ServerScriptService"]["Sect"] = {"$path":"../bench/Sect.server.luau"}
+    tree["StarterPlayer"]["StarterPlayerScripts"]["Wardrobe"] = {"$path":"../bench/Wardrobe.client.luau"}
+    tree["ReplicatedStorage"]["Attire"] = {"$path":"../bench/Attire.luau"}
+    tree["ReplicatedStorage"]["CharacterSheet"] = node("RemoteEvent")
+    for module in ("Profiles", "Ledger"):
+        tree["ServerScriptService"][module] = {"$path":f"../bench/{module}.luau"}
     world = tree["Workspace"]
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")
     stops = tree["ReplicatedStorage"]["Travel"] = node("Folder")

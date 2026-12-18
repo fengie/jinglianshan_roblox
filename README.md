@@ -31,7 +31,13 @@ Press G. Follow Lan and Shen or run the same jobs. Hold Q at each station. The r
 3. Save the balance for another trip or buy an herb for 7 in the eastern hall. Spend the herb inside the southwest lodge nearest the centre to practice.
 4. Visit the memorial on the apron in front of that lodge. A lost disciple leaves an entry, a keeper walks out to mourn, and the next generation starts with an empty account.
 
-The first two jobs are safe. On subsequent NPC hunts a trial roll can lead to retreat or loss. Practice reduces retreat risk. Shen keeps a reserve of five, so the same payout can produce a different next trip. Players resolve the field trial without casualty risk. These are session studies. Combat, realm advancement, permanent inventory and cross-server history are pending. Player accounts end on leave. Keep only the last 16 losses on this server.
+The first two jobs are safe. On subsequent NPC hunts a trial roll can lead to retreat or loss. Practice reduces retreat risk. Shen keeps a reserve of five, so the same payout can produce a different next trip. Players resolve the field trial without casualty risk. Only settled player progress persists. Unfinished contracts, combat and resident histories stay in the session. The server retains the last 16 losses.
+
+## Character record
+
+Press **N** or tap **Create / Character**. Turn the portrait and choose a skin tone, hair style, dye, robe and sash. Try a blend changes the preview. Undo or close to discard. **Apply and save** replaces the in-game R6 outfit and keeps your Roblox account avatar unchanged. Wear another combination at any time. Check for **Saved** before leaving.
+
+The server stores only the chosen look, contribution, herbs, completed duties and practice, plus a schema and revision. A player key uses the Roblox user ID. Preview, movement, incomplete missions and NPC history never go to the store. Studio uses DiscipleStudio_v1 and published play uses DiscipleLive_v1. Local unpublished files and simulated users without a positive ID are session-only. If loading fails, explore and preview while progression stays locked. Rejoin to retry. A stale session cannot overwrite a newer revision.
 
 For new duties start in bench/Sect.server.luau. Add the job and proof rule, a validated player station and the corresponding NPC leg. The server resolves a deadline and publishes only the current route and activity. Clients bind two existing slots, reconstruct movement from server time and detach when leaving. A future encounter provider must validate a pending job, owner and attempt before applying Success, Retreat or Lost exactly once. Never convert local rig damage into payment or death. A future inventory must commit deduction and grant together. Keep local greetings separate from these decisions.
 

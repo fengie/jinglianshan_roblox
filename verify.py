@@ -73,9 +73,12 @@ def check(doc):
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
     expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
-                for kind,file in (("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
+                for kind,file in (("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
+                                  ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
+                                  ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
     assert sorted(scripts)==sorted(expected), "Restore gallery scripts"
+    assert child(storage,"CharacterSheet").get("class")=="RemoteEvent"
     views, = [src for _,name,src in scripts if name=="LightCheck"]
     if "travelMenu.ZIndex = 4" in views:
         assert "ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling" in views, "Raised panel obscures travel labels"
