@@ -129,7 +129,12 @@ local function selectPage(n)
 end
 main.Activated:Connect(function() selectPage(1) end)
 features.Activated:Connect(function() selectPage(2) end)
-local reroll=button(panel,"Mix",318,380,178,"Randomize")
+local reroll=button(panel,"Mix",318,380,85,"Mix")
+button(panel,"Preset",409,380,87,"Cinnabar").Activated:Connect(function()
+    draft=style.default
+    selectPage(1)
+    draw()
+end)
 local reset=button(panel,"Reset",506,380,184,"Undo changes")
 local close=button(panel,"Close",318,431,115,"Close")
 local apply=button(panel,"Apply",442,431,248,"Apply and save",gold)
