@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-from kit import assemble, gate, model, part, span
+from kit import assemble, gate, model, node, part, span, validate_collision
 from kunlun import bay, catalogue
 from mounts import samples
 
@@ -34,10 +34,35 @@ def clear_lane(component, half_width, half_depth, height):
         assert not intersects, f"{key} obstructs the walking lane"
 
 
+def expect_failure(error, message, operation):
+    try:
+        operation()
+    except error as failure:
+        assert message in str(failure), str(failure)
+    else:
+        raise AssertionError(f"Expected {message}")
+
+
+def check_policy():
+    sample = model()
+    create = (sample, "Block", (0, .5, 0), (1, 1, 1), "aaaaaa")
+    expect_failure(TypeError, "solid", lambda: part(*create))
+    sample["Omitted"] = node("Part", Anchored=True)
+    expect_failure(ValueError, "/Omitted", lambda: validate_collision(sample))
+    del sample["Omitted"]
+    part(*create, solid=True)
+    part(sample, "Adjacent", (1, .5, 0), (1, 1, 1), "aaaaaa", solid=True)
+    part(sample, "Overlay", (0, .5, 0), (1, 1, 1), "bbbbbb", solid=False)
+    validate_collision(sample)
+    part(sample, "Duplicate", (0, .5, 0), (1, 1, 1), "aaaaaa", solid=True)
+    expect_failure(ValueError, "coincides with solid /Block", lambda: validate_collision(sample))
+
+
 def check():
+    check_policy()
     sample = model()
     collision(sample["Origin"], False)
-    collision(part(sample, "Block", (0, .5, 0), (1, 1, 1), "aaaaaa"), True)
+    collision(part(sample, "Block", (0, .5, 0), (1, 1, 1), "aaaaaa", solid=True), True)
     for name, layers in samples().items():
         assert all(layer.solid == (name != "Pendant") for layer in layers), name
 

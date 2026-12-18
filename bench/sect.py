@@ -9,13 +9,8 @@ AXIS = 1400
 JADE, GOLD, TILE, WALL = "54fbe1", "ffd472", "123347", "f5e0c1"
 
 
-def stroke(group, name, x, y, z, w, h, d, color, tilt=0, glow=False):
-    return shape(group, name, (AXIS+x,y,z), (w,h,d), color, roll=tilt, glow=glow)
-
-
-def solid(piece):
-    piece["$properties"].update(CanCollide=True, CanQuery=True, CastShadow=True)
-    return piece
+def stroke(group, name, x, y, z, w, h, d, color, tilt=0, glow=False, *, solid):
+    return shape(group, name, (AXIS+x,y,z), (w,h,d), color, roll=tilt, glow=glow, solid=solid)
 
 
 def summit(group, x, y, z, width, walkable=False):
@@ -26,11 +21,11 @@ def summit(group, x, y, z, width, walkable=False):
         tone = ("315462","436878","224756","507381","2c5960")[i]
         stroke(group,"Cliff",x+width*offset+sin(lean)*height/2,
                y+top-height*cos(lean)/2,z+i*2,width*(.58 if not i else .31),
-               height,width*.49,tone,lean)
+               height,width*.49,tone,lean, solid=False)
     for dy,scale,tint in [(0,.83,"4d6968"),(4,.94,GOLD),(6,1,WALL)]:
-        slab = stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint)
+        slab = stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint, solid=walkable and dy == 6)
         if walkable and dy == 6:
-            solid(slab)["$properties"]["Material"] = "Marble"
+            slab["$properties"]["Material"] = "Marble"
     if walkable:
         # Rear buttresses and a ledge on each flank give the spire depth from the bridges.
         for side in (-1,1):
@@ -38,11 +33,11 @@ def summit(group, x, y, z, width, walkable=False):
                 h = (y+48)*(.82-j*.15)
                 rock = stroke(group,"Buttress",x+side*width*(.18+j*.13),h/2-48,
                               z+width*(-.33+j*.28),width*.38,h,width*.46,
-                              ("33515d","43656b","567879")[j],side*(.08+j*.07))
+                              ("33515d","43656b","567879")[j],side*(.08+j*.07), solid=False)
                 rock["$properties"]["Material"] = "Slate"
     for side in (-1,1):
         stream = stroke(group,"Falls",x+side*width*.28,y-44,z+width*.36,
-                        width*.035,98,1,"a6edef")
+                        width*.035,98,1,"a6edef", solid=False)
         stream["$properties"]["Transparency"] = .23
 
 
@@ -52,56 +47,46 @@ def hall(group, x, y, z, width, tiers, walkable=False):
         h = w*.24
         if walkable and i == 0:
             h = max(14,h)
-            solid(stroke(group,"Rear",x,y+h/2,z-w*.21,w*.72,h,1.4,"872e26"))
+            stroke(group,"Rear",x,y+h/2,z-w*.21,w*.72,h,1.4,"872e26", solid=True)
             face = z-w*.21+1
-            stroke(group,"Screen",x,y+h*.5,face,w*.57,h*.68,.5,"c49358")
+            stroke(group,"Screen",x,y+h*.5,face,w*.57,h*.68,.5,"c49358", solid=False)
             if w>40:
                 for k in (-2,-1,0,1,2):
-                    stroke(group,"Mullion",x+k*w*.105,y+h*.5,face+.5,.55,h*.7,.6,"542428")
-                stroke(group,"Frieze",x,y+h*.69,face+.6,w*.58,.65,.65,"542428")
+                    stroke(group,"Mullion",x+k*w*.105,y+h*.5,face+.5,.55,h*.7,.6,"542428", solid=False)
+                stroke(group,"Frieze",x,y+h*.69,face+.6,w*.58,.65,.65,"542428", solid=False)
             if w>70:
                 for k in range(12):
                     a = k*pi/6
-                    stroke(group,"Sun",x+6*cos(a),y+10+6*sin(a),face+1,3.3,.55,.5,GOLD,a+pi/2)
+                    stroke(group,"Sun",x+6*cos(a),y+10+6*sin(a),face+1,3.3,.55,.5,GOLD,a+pi/2, solid=False)
                 for level,width in enumerate((15,12,9)):
-                    solid(stroke(group,"Altar",x,y+.7+level*1.4,face+4,width,1.4,4,
-                                 ("653020",GOLD,TILE)[level]))
+                    stroke(group,"Altar",x,y+.7+level*1.4,face+4,width,1.4,4,
+                                 ("653020",GOLD,TILE)[level], solid=True)
             for side in (-1,1):
                 for depth in (-.16,.04,.24):
                     px,pz = x+side*w*.31,z+w*depth
                     for layer in timber(y,y+h-.065*w/2,w,GOLD,town=False):
-                        piece = stroke(group,layer.name,px,layer.y,pz,*layer.size,layer.color)
-                        if layer.solid:
-                            solid(piece)
-                stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True)
-            stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d")
+                        stroke(group,layer.name,px,layer.y,pz,*layer.size,layer.color, solid=layer.solid)
+                stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True, solid=False)
+            stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d", solid=False)
         else:
-            core = stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a")
-            if walkable:
-                solid(core)
-            stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=not walkable)
+            stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a", solid=walkable)
+            stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=not walkable, solid=False)
             for j in (-3,-1,1,3):
-                stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724")
+                stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724", solid=False)
         y += h
-        roof = stroke(group,"Eave",x,y,z,w,.065*w,w*.58,TILE)
-        if walkable:
-            solid(roof)
-        stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD)
+        stroke(group,"Eave",x,y,z,w,.065*w,w*.58,TILE, solid=walkable)
+        stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD, solid=False)
         for side in (-1,1):
             for off,rise,angle in [(.55,.024,.37),(.65,.09,.79)]:
-                wing = stroke(group,"Wing",x+side*w*off,y+w*rise,z,w*.15,w*.052,w*.59,
-                              TILE,side*angle)
-                if walkable:
-                    solid(wing)
-            slope = stroke(group,"Slope",x+side*w*.21,y+w*.1,z,w*.49,w*.068,w*.49,
-                           "1b5b64",-side*.36)
-            if walkable:
-                solid(slope)
+                stroke(group,"Wing",x+side*w*off,y+w*rise,z,w*.15,w*.052,w*.59,
+                              TILE,side*angle, solid=walkable)
+            stroke(group,"Slope",x+side*w*.21,y+w*.1,z,w*.49,w*.068,w*.49,
+                           "1b5b64",-side*.36, solid=walkable)
         if walkable:
-            solid(stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851"))
+            stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851", solid=True)
         y += w*.17
-        stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD)
-    stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD)
+        stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD, solid=False)
+    stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD, solid=False)
 
 
 def crossing(group, a, b, *, clear_width=9, walkable=False):
@@ -113,9 +98,8 @@ def crossing(group, a, b, *, clear_width=9, walkable=False):
     rail = (clear_width+1)/2
     for dy2,side,tint in [(0,0,WALL),(3,-rail,GOLD),(3,rail,GOLD)]:
         p = stroke(group,"Span",x+dx/2+s*side,y+dy/2+dy2,z+dz/2+c*side,
-                   length,1 if side else 2,1 if side else clear_width+2,tint)
+                   length,1 if side else 2,1 if side else clear_width+2,tint, solid=walkable)
         if walkable:
-            solid(p)
             p["$properties"]["CFrame"][1] -= 1
             p["$properties"]["Size"] = (length+2, 3 if side else 2, 1 if side else clear_width+2)
         p["$properties"]["CFrame"][3:] = [c*u,-c*v,s,v,u,0,-s*u,s*v,c]
@@ -128,7 +112,7 @@ def array():
         for i in range(count):
             a = 2*pi*i/count
             p = stroke(lines,"Orbit",radius*cos(a),247,radius*sin(a),
-                       1.5,1.4,2*radius*sin(pi/count)/cos(pi/count)+.5,tint,glow=True)
+                       1.5,1.4,2*radius*sin(pi/count)/cos(pi/count)+.5,tint,glow=True, solid=False)
             p["$properties"]["CFrame"][3:] = pose(0,0,0,-a)[3:]
     for i in range(12):
         a = i*pi/6
@@ -136,16 +120,16 @@ def array():
         for side in (-1,1):
             for sign in (-1,1):
                 stroke(lines,"Seal",x+side*3,247+sign*6,z,14,1.7,1.7,
-                       GOLD,-side*sign*1.107,True)
-        stroke(lines,"Ray",x,267,z,1,17 if i%3 else 34,1,JADE,glow=True)
+                       GOLD,-side*sign*1.107,True, solid=False)
+        stroke(lines,"Ray",x,267,z,1,17 if i%3 else 34,1,JADE,glow=True, solid=False)
     # Solar disk behind the high hall, seen through the two orbits from the pass.
     for i in range(32):
         a = i*pi/16
         stroke(lines,"Nimbus",87*cos(a),225+87*sin(a),-118,17.5,2,2,
-               GOLD,a+pi/2,True)
+               GOLD,a+pi/2,True, solid=False)
         if i%2 == 0:
             stroke(lines,"Mark",99*cos(a),225+99*sin(a),-118,
-                   22 if i%4==0 else 8,2,2,JADE,a,True)
+                   22 if i%4==0 else 8,2,2,JADE,a,True, solid=False)
     return lines
 
 
@@ -161,8 +145,8 @@ def assembly(scope, floor, z_front, aisle=32):
                 x = side*(aisle/2+2+5*col)
                 z = z_front+8*row
                 h = rank.child("disciple",col).pick("height",(4.2,4.5,4.8))
-                stroke(group,"Robe",x,floor+h/2,z,2.9,h,2.1,cloth)
-                stroke(group,"Cap",x,floor+h+.8,z,1.6,1.6,1.6,"211c26")
+                stroke(group,"Robe",x,floor+h/2,z,2.9,h,2.1,cloth, solid=False)
+                stroke(group,"Cap",x,floor+h+.8,z,1.6,1.6,1.6,"211c26", solid=False)
     return group
 
 

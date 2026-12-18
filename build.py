@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from courtyard import NAMES
 from towns import landings
-from kit import assemble, node, part, GOLD
+from kit import assemble, node, part, validate_collision, GOLD
 from kunlun import workshop, BIOMES
 from place_origin import add_origin
 
@@ -103,6 +103,7 @@ def gallery():
     part(world, "NorthWalk", (0,-1,0), (368,2,32), "827d7a", "Slate", solid=True)
     for side in (-1,1):
         part(world, "Guide"+str(side), (side*27,-1.96,-168), (.5,.08,332), GOLD, "Metal", solid=False)
+    validate_collision(tree)
     return tree
 
 

@@ -11,6 +11,13 @@ local function key(k)
     task.wait(.6)
 end
 local function bench(folder,on)
+    local field=workspace:FindFirstChild("ValleyAir")
+    assert((field~=nil)==on)
+    local from={}
+    if field then
+        assert(#field:GetChildren()==12)
+        for _,part in field:GetChildren() do from[part]=part.Position end
+    end
     local mesh=folder:FindFirstChild("Contour",true)
     local initial=mesh.Offset
     local dt,times,slow=0,{},0
@@ -25,9 +32,25 @@ local function bench(folder,on)
     local travel=(mesh.Offset-initial).Magnitude
     print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d motion %.2f",n/dt,times[math.ceil(n*.95)],times[n],slow,travel))
     assert((travel>.1)==on)
+    for part,p in from do
+        local dx=part.Position.X-p.X
+        assert(dx>80 or dx< -280)
+    end
     if not on then assert(mesh.Offset==Vector3.zero) end
 end
 task.wait(10)
+local seen=0
+for _,model in workspace:GetChildren() do
+    if table.find({"TeaCounter","StonePagoda","Maple","Pine","BannerPole"},model.Name) then
+        local solids=0
+        for _,part in model:GetDescendants() do
+            if part:IsA("BasePart") and part.CanCollide and part.CanQuery then solids+=1 end
+        end
+        assert(solids>0,model.Name)
+        seen+=1
+    end
+end
+assert(seen==6)
 local avatar=game.Players.LocalPlayer.Character
 local pool=workspace.LocalEffects
 assert(#pool:GetChildren()==0)
@@ -84,5 +107,5 @@ compare(workspace.PeakCourt.Sea)
 go("08 Mirror lake")
 compare(workspace.MirrorLake.Mists)
 go("01 Gate")
-assert(#workspace.ValleyAir:GetChildren()==8 and not workspace:FindFirstChild("LakeActivity"))
+assert(#workspace.ValleyAir:GetChildren()==12 and not workspace:FindFirstChild("LakeActivity"))
 print("Effects complete",#workspace.LocalEffects:GetChildren(),#workspace.ValleyAir:GetChildren())

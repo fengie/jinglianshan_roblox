@@ -288,6 +288,14 @@ Inspect from above and below. The Origin is at the bottom center. Core names the
 
 Give each exposed surface one owner. End a post inside its footing and beam, keep a band proud of its support and join rail ends to the lintel. Inspect from overhead, underneath and at grazing angles while moving. Recheck a rotated copy and the seam with the next floor.
 
+Choose collision when creating each piece. Use `solid=True` for floors, guards,
+walls and physical cores. Use `solid=False` for finish layers and effects that
+players should pass through. Solid pieces also answer spatial queries. Seats
+explicitly enable touch for sitting. The build rejects missing or inconsistent
+collision flags and identical solid boxes under the same parent. Check required
+clearances between separately placed models and inspect angled or overlapping
+surfaces in Studio.
+
 The gallery, workshop and model tests use tests/standards.py on serialized parts. It checks axis-aligned boxes including quarter turns. It flags overlapping faces of unlike finishes and also identical finishes on structural tiles. Contact without shared volume is valid. Undersides on the floor, oblique details, moving parts and joins between separate models still need inspection. Restore a flush post cap and shorten a rail in disposable copies. Require both failures and clean recovery before shipping.
 
 ## Inspect contacts in motion

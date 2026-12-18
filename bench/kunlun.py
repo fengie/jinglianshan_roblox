@@ -16,7 +16,7 @@ from river import study
 from lake import lake
 from variety import Scope
 from morning import morning
-from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree
+from kit import RGB, GOLD, WOOD, INK, PAPER, node, pose, part, model, assemble, standalone_tree, validate_collision
 
 TILE, LEVEL = 32, 16
 RED, JADE, SLATE = "a53228", "204544", "6b6772"
@@ -31,28 +31,28 @@ BIOMES = {
 }
 
 
-def block(m, label, x,y,z, w,h,d, tint, solid=False, material="Wood", yaw=0):
-    return part(m,label,(x,y,z),(w,h,d),tint,material,yaw,solid)
+def block(m, label, x,y,z, w,h,d, tint, *, solid, material="Wood", yaw=0):
+    return part(m,label,(x,y,z),(w,h,d),tint,material,yaw,solid=solid)
 
 
 def tile(kind, color="aba193"):
     m = model()
     m["Kind"] = node("StringValue",Value=kind)
     if kind != "Roof":
-        block(m,"Floor",0,-1,0,32,2,32,color,True,"Grass" if kind=="Patch" else "Slate")
+        block(m,"Floor",0,-1,0,32,2,32,color,solid=True,material="Grass" if kind=="Patch" else "Slate")
     return m
 
 
 def road(exits):
     m = tile("Clear",SLATE)
-    block(m,"Center",0,.01,0,24,.02,24,"b8ab94",material="Cobblestone")
+    block(m,"Center",0,.01,0,24,.02,24,"b8ab94",material="Cobblestone", solid=False)
     for name in exits:
         dx,dz = {"N":(0,-1),"S":(0,1),"E":(1,0),"W":(-1,0)}[name]
         block(m,name,dx*14,.01,dz*14,4 if dx else 24,.02,24 if dx else 4,
-              "b8ab94",material="Cobblestone")
+              "b8ab94",material="Cobblestone", solid=False)
         for side in (-1,1):
             block(m,name+str(side),dx*14+dz*side*12,.025,dz*14+dx*side*12,
-                  3.7 if dx else .3,.05,.3 if dx else 3.7,GOLD,material="Metal")
+                  3.7 if dx else .3,.05,.3 if dx else 3.7,GOLD,material="Metal", solid=False)
     return m
 
 
@@ -63,64 +63,64 @@ def bay(style):
             x,z = i*13,j*13
             key = f"{i}_{j}"
             # House the ends inside the foot and lintel. A flush cap flickers from above.
-            block(m,"Post"+key,x,7,z,1.8,13,1.8,RED,True)
-            block(m,"Foot"+key,x,.75,z,2.8,1.5,2.8,SLATE,True,"Slate")
-            block(m,"Band"+key,x,12,z,2.25,.65,2.25,GOLD,material="Metal")
-            block(m,"Bracket"+key,x,13,z,5,1.4,3,WOOD,True)
-        block(m,"Lintel"+str(i),0,13,13*i,32,2,2,WOOD,True)
-        block(m,"Rail"+str(i),13*i,13,0,2,2,24,WOOD,True)
+            block(m,"Post"+key,x,7,z,1.8,13,1.8,RED,solid=True)
+            block(m,"Foot"+key,x,.75,z,2.8,1.5,2.8,SLATE,solid=True,material="Slate")
+            block(m,"Band"+key,x,12,z,2.25,.65,2.25,GOLD,material="Metal", solid=False)
+            block(m,"Bracket"+key,x,13,z,5,1.4,3,WOOD,solid=True)
+        block(m,"Lintel"+str(i),0,13,13*i,32,2,2,WOOD,solid=True)
+        block(m,"Rail"+str(i),13*i,13,0,2,2,24,WOOD,solid=True)
     if style=="Gallery":
         return m
     for side in (-1,1):
         if style in ("Gate","Portal"):
-            block(m,"Wing"+str(side),side*12,6,12,8,12,1,RED,True)
-            block(m,"Inset"+str(side),side*11,6,12.6,4,8,.3,WOOD)
+            block(m,"Wing"+str(side),side*12,6,12,8,12,1,RED,solid=True)
+            block(m,"Inset"+str(side),side*11,6,12.6,4,8,.3,WOOD, solid=False)
         elif style=="Balcony":
-            block(m,"Fence"+str(side),0,1.75,side*13,25,3.5,.8,RED,True)
-            block(m,"Lip"+str(side),0,3.5,side*13,25.2,.3,1,GOLD)
+            block(m,"Fence"+str(side),0,1.75,side*13,25,3.5,.8,RED,solid=True)
+            block(m,"Lip"+str(side),0,3.5,side*13,25.2,.3,1,GOLD, solid=False)
     if style in ("Screen","Lattice","Corner","Door"):
-        block(m,"Facade",0,6,12,32,12,1,PAPER,True)
+        block(m,"Facade",0,6,12,32,12,1,PAPER,solid=True)
         if style=="Corner":
-            block(m,"Return",15,5.96,0,1,11.92,32,PAPER,True)
+            block(m,"Return",15,5.96,0,1,11.92,32,PAPER,solid=True)
         if style=="Door":
-            block(m,"Closed",0,5,12.7,12,10,.4,RED,True)
-            block(m,"Seam",0,5,13,.16,10,.2,GOLD)
+            block(m,"Closed",0,5,12.7,12,10,.4,RED,solid=True)
+            block(m,"Seam",0,5,13,.16,10,.2,GOLD, solid=False)
         if style=="Lattice":
-            block(m,"Glass",0,7,12.6,21,7,.25,"edaa54")
+            block(m,"Glass",0,7,12.6,21,7,.25,"edaa54", solid=False)
             for i in range(-5,6):
-                block(m,f"Slat{i}",2*i,7,12.8,.3,6.9,.3,WOOD)
+                block(m,f"Slat{i}",2*i,7,12.8,.3,6.9,.3,WOOD, solid=False)
             for i in (-1,1):
-                block(m,f"Rung{i}",0,7+2*i,12.85,20.9,.3,.3,WOOD)
+                block(m,f"Rung{i}",0,7+2*i,12.85,20.9,.3,.3,WOOD, solid=False)
     if style=="Portal":
         for side in (-1,1):
-            block(m,f"Plaque{side}",side*9,7,13.1,1,8,.3,GOLD,material="Metal")
-        block(m,"Crest",0,12.4,14.2,10,2.8,.6,INK)
-        block(m,"Seal",0,12.4,14.6,2,2,.4,GOLD)
+            block(m,f"Plaque{side}",side*9,7,13.1,1,8,.3,GOLD,material="Metal", solid=False)
+        block(m,"Crest",0,12.4,14.2,10,2.8,.6,INK, solid=False)
+        block(m,"Seal",0,12.4,14.6,2,2,.4,GOLD, solid=False)
     return m
 
 
 def roof(style):
     m = tile("Roof")
-    block(m,"Ceiling",0,-1,0,32,2,32,WOOD,True)
-    block(m,"Gilt",0,.2,0,32,.4,32,GOLD)
+    block(m,"Ceiling",0,-1,0,32,2,32,WOOD,solid=True)
+    block(m,"Gilt",0,.2,0,32,.4,32,GOLD, solid=False)
     for i in range(7):
         w = 32 if style in ("Ridge","Eave") else 32-i*4
         d = 32 if style=="Flat" else 32-i*4
         z = -i*2 if style=="Eave" else 0
-        block(m,f"Tile{i}",0,.9+i,z,w,1,d,JADE if i%2==0 else "27504c",True,"Slate")
+        block(m,f"Tile{i}",0,.9+i,z,w,1,d,JADE if i%2==0 else "27504c",solid=True,material="Slate")
         if style=="Flat":
             break
     if style!="Flat":
-        block(m,"Spine",0,7.9,z,w,1,2,GOLD,True)
+        block(m,"Spine",0,7.9,z,w,1,2,GOLD,solid=True)
     if style=="Spire":
         for i in range(4):
-            block(m,f"Finial{i}",0,9+i*1.6,0,4-i,1.6,4-i,GOLD,material="Metal")
+            block(m,f"Finial{i}",0,9+i*1.6,0,4-i,1.6,4-i,GOLD,material="Metal", solid=False)
     if style in ("Spire","Hip"):
         for sx in (-1,1):
             for sz in (-1,1):
                 for i in range(3):
                     block(m,f"Horn{sx}_{sz}_{i}",sx*(13+i),1.85+i,sz*(13+i),
-                          4-i,1.2,4-i,JADE if i<2 else GOLD)
+                          4-i,1.2,4-i,JADE if i<2 else GOLD, solid=False)
     return m
 
 def patch_plan(seed, biome, district, cluster, slot, revision=0):
@@ -189,7 +189,7 @@ def workshop(seed, walkable=False):
                 cf = obj["$properties"]["CFrame"]
                 cf[0] += x
                 cf[2] += z
-    block(w,"Workshop",0,-3,-96,384,2,528,"616672",True,"Slate")
+    block(w,"Workshop",0,-3,-96,384,2,528,"616672",solid=True,material="Slate")
     w["Start"] = node("SpawnLocation",Anchored=True,Neutral=True,Duration=0,Size=[6,.2,6],
                       CFrame=pose(0,.2,96),Transparency=1,CanCollide=False)
     tree = {"$className":"DataModel","Workspace":w,
@@ -214,6 +214,7 @@ def build(rojo, seed):
     tree = workshop(seed)
     add_origin(tree, "KunlunKit")
     project = out/"kunlun.project.json"
+    validate_collision(tree)
     project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
     path = out/"KunlunKit.rbxlx"
     subprocess.run([rojo,"build",str(project),"-o",str(path)],check=True)

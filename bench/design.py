@@ -114,7 +114,8 @@ def emit(key,seed,target,rojo):
 
 
 def export_model(key,piece,target,rojo,courtyard_cell=True):
-    from kit import standalone_tree
+    from kit import standalone_tree, validate_collision
+    validate_collision(piece, key)
     from studio_cells import check_cell
     from studio_terraces import check_connections
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tests"))
