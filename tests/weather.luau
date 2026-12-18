@@ -18,28 +18,32 @@ local function bench(folder,on)
         assert(#field:GetChildren()==12)
         for _,part in field:GetChildren() do from[part]=part.Position end
     end
-    local mesh=folder:FindFirstChild("Contour",true)
-    local initial=mesh.Offset
-    local size=mesh.Scale
-    local change=0
+    local count,rate=0,0
+    for _,part in folder:GetChildren() do
+        if part:FindFirstChild("Contour") then assert(part.Transparency==1) end
+        local anchor=part:FindFirstChild("CloudWind")
+        if anchor then
+            local fog=anchor.CloudSilk
+            assert(fog.Enabled and fog.Speed.Min>=8 and fog.Lifetime.Max<=7)
+            count+=1
+            rate+=fog.Rate
+        end
+    end
+    assert(count<=32 and rate<=16.001 and (count>0)==on)
     local dt,times,slow=0,{},0
     while dt<10 do
         local t=r.PreRender:Wait()
         dt+=t
-        change=math.max(change,(mesh.Scale-size).Magnitude)
         table.insert(times,t*1000)
         if t>1/30 then slow+=1 end
     end
     table.sort(times)
     local n=#times
-    local travel=(mesh.Offset-initial).Magnitude
-    print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d motion %.2f",n/dt,times[math.ceil(n*.95)],times[n],slow,travel))
-    assert((travel>.1)==on and (change>.01)==on)
+    print("Effects",folder.Name,on,string.format("fps %.1f p95 %.1f max %.1f slow %d emitters %d",n/dt,times[math.ceil(n*.95)],times[n],slow,count))
     for part,p in from do
         local dx=part.Position.X-p.X
         assert(dx>80 or dx< -280)
     end
-    if not on then assert(mesh.Offset==Vector3.zero) end
 end
 task.wait(10)
 local seen=0
