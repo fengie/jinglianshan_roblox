@@ -47,6 +47,14 @@ Run tests/server.py for deterministic loss, retreat, successor, savings, spendin
 
 ## Resident motion and frame time
 
+Compare the same court with and without practice. During a 220–250 ms hitch,
+check the first projected step, movement around corners, immediate defense
+and the return to the timed path. Short visible gaps advance the displayed
+path by up to 50 ms per sample and catch up at up to 1.25× speed. Hidden
+residents, a new duty and path delays above 350 ms resync directly.
+Keep the actual frame stall and elapsed sample gap in the report even
+when the visible step improves. Combat and the server clock stay current.
+
 ### Automated sweep before a performance claim
 
 In the gallery start a fresh solo Studio Play at Gate. Keep J closed. Paste tests/tour.luau as a single command in the Play client command bar, run once and focus the viewport during the ten second countdown. Leave it foreground and untouched until Tour complete. Stop Play on interruption or input failure. Never put this driver into the shipped place. Use a single paste, since simulating individual keystrokes can stall the editor during entry.
