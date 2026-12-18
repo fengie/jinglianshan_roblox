@@ -53,7 +53,7 @@ function A.dress(rig,code,preview)
     local function cloth(base,name,size,x,y,z,c,angle,round,wedge,frame)
         local p=Instance.new(if wedge then "WedgePart" else "Part")
         p.Name=name
-        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.Fabric
+        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.Plastic
         p.Color=c
         p.CanCollide=false
         p.CanTouch=false
@@ -107,6 +107,7 @@ function A.dress(rig,code,preview)
         cloth(head,"Mouth",v(.129,.023,.022),sign*.059,-.226+(if mouth==2 then sign*.014 else 0),-.59,
             ink,if mouth==2 then 14 else sign*({0,0,-10,21})[mouth])
     end
+    torso.Material=Enum.Material.Plastic
     torso.Color=robe
     shape(torso,v(.71,1,.84),v(0,0,0))
     cloth(torso,"Inner lapel",v(.11,.9,.042),-.23,.57,-.438,trim,31)
@@ -122,7 +123,7 @@ function A.dress(rig,code,preview)
         shape(arm,v(.48,.62,.56),v(dx,-.36,0),true)
         shape(leg,v(.76,1,.78),v(-sign*.115,0,0))
         -- Short pitched shoulder into a long dark forearm. Keep the hand clear.
-        local sleeve=cloth(arm,"Sleeve",v(1.08,.78,.82),dx-sign*.065,.44,0,robe,90-sign*9)
+        local sleeve=cloth(arm,"Sleeve",v(1.08,.8,.82),dx-sign*.155,.44,0,robe,90+sign*9)
         sleeve.Shape=Enum.PartType.Cylinder
         cloth(arm,"Wrap",v(.566,.72,.63),dx,-.35,0,trim)
         cloth(arm,"Cuff",v(.64,.086,.7),dx,-.09,0,belt)
@@ -174,7 +175,7 @@ function A.dress(rig,code,preview)
             end
         end
         cloth(head,"Hair",v(1.47,.862,1.45),0,.362,.008,hair,0,true)
-        cloth(head,"Nape",v(1.26,1.18,.72),0,.07,.37,hair,0,true)
+        cloth(head,"Nape",v(1.26,if cut==2 then 2.26 else 1.18,.72),0,if cut==2 then -.42 else .07,.37,hair,0,true)
         if cut==1 then
             cloth(head,"Knot",v(.68,.66,.68),0,.8,.17,hair,0,true)
             cloth(head,"Pin",v(1,.085,.09),0,.72,.19,belt,12)
