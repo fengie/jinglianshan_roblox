@@ -45,6 +45,7 @@ local function check(code)
         local weld=p:FindFirstChildOfClass("WeldConstraint")
         assert(weld.Part1==p and weld.Part0.Parent==worn)
         if p.Name=="Sleeve" then
+            assert(p.Shape==Enum.PartType.Cylinder and p.Material==Enum.Material.Fabric)
             assert(weld.Part0.Name==(if p.Position.X<0 then "Left Arm" else "Right Arm"))
         elseif p.Name=="Panel" then
             local leg=weld.Part0.Name
@@ -55,11 +56,23 @@ local function check(code)
         end
     end
     assert(panels["Left Leg"] and panels["Right Leg"])
+    local fall,echo=worn.SectAttire:FindFirstChild("Locks"),worn.SectAttire:FindFirstChild("Echo")
+    if style.expand(code):sub(2,2)=="2" then
+        assert(fall:IsA("WedgePart") and echo:IsA("WedgePart"))
+        local function tip(part)
+            assert(part.CFrame.ZVector.Y>.95)
+            return part.CFrame:PointToWorldSpace(Vector3.new(0,-part.Size.Y/2,-part.Size.Z/2))
+        end
+        local a,b=tip(fall),tip(echo)
+        assert(a.Y < -1 and b.Y-a.Y>.5 and a.X-b.X>1 and math.min(a.Z,b.Z)>.4)
+    else
+        assert(not fall and not echo)
+    end
     return #worn:GetDescendants()
 end
 
 local initial=check(style.default)
-assert(worn.SectAttire.Panel.Color==Color3.fromHex("AA222A"))
+assert(worn.SectAttire.Panel.Color==Color3.fromHex("922F36"))
 check("21112")
 local count=0
 for i,row in style.options do
