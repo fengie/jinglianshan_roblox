@@ -212,6 +212,23 @@ assert(Actors.turn(relative,a,125.1,3,true)=="Guard")
 assert(Actors.turn(relative,a,126,3,true)=="Attack")
 assert(a.dead and not Actors.turn(relative,a,127,3,true))
 
+-- No final combat tick when a sighted killer disconnects during pursuit.
+do
+    local clock=Schedule.session({})
+    local kin,killer=actor(101,1),actor(102,1)
+    kin.tracker,kin.kin=true,{[103]=true}
+    assert(Actors.track(kin,{victim=103,killer=102,trace=true},false))
+    assert(Actors.dispatchTurn(clock,1,{},kin,killer,30,false)=="Track")
+    assert(not kin.targetLife)
+    assert(Actors.dispatchTurn(clock,2,{},kin,killer,30,true)=="Pursue")
+    assert(Actors.dispatchTurn(clock,3,{},kin,killer,2,true)=="Attack")
+    local duty={kind="Training",opens=0,closes=10}
+    assert(Schedule.activity(kin,duty,3)=="Fight")
+    Actors.depart(clock,4,killer)
+    assert(Schedule.activity(kin,duty,5)=="Train" and not kin.target)
+    clock:stop(5)
+end
+
 local lot={opens=0,closes=10,kind="Auction",price=100,reserve=85,seed=8}
 local one,two=actor(12,0),actor(13,1)
 one.coins,two.coins=100,100

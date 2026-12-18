@@ -75,6 +75,12 @@ local function standDown(a)
     if a.cover then a.cover.ended=true a.cover=nil end
 end
 
+local function lifetime(target)
+    if not target.rank then return nil end
+    if not target.life then target.life={} end
+    return target.life
+end
+
 local function engage(a,target,mode)
     if a.lot then a.withdraw(a) end
     if a.target~=target.id then
@@ -89,8 +95,7 @@ local function engage(a,target,mode)
     a.untilTime=nil
     -- Only the small lifetime flag survives on observers. Never retain a rig,
     -- roster or actor. Tracking by ID alone still needs a host observation.
-    if target.rank and not target.life then target.life={} end
-    a.targetLife=target.life
+    a.targetLife=lifetime(target)
     a.target,a.mode,a.targetRank=target.id,mode,target.rank
     return mode
 end
@@ -180,6 +185,8 @@ function Actors.update(a,enemy,now,visible,outcome)
         if a.mode=="Fight" then a.mode="Search" end
     else
         a.untilTime=nil
+        -- A kin clue starts with just an ID. Confirm the life on first sight.
+        if not a.targetLife then a.targetLife=lifetime(enemy) end
         a.targetRank=enemy.rank
         a.mode=response(a,enemy)
         if a.mode=="Plead" then standDown(a) end
