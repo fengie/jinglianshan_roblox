@@ -2,7 +2,7 @@
 
 ## Character and save recovery
 
-Use N with a fresh Studio test profile. Turn, mix, close, reopen and confirm no outfit change. Apply a distinct look. Check the R6 face, sleeves, hair and dash in motion. Reset and repeat. Finish one hunt, report once, buy one herb and practice once. Expect 2 contribution, 1 duty, 0 herbs and 1 practice. Rejoin after Saved and compare. Test an immediate exit during the two-second batching delay. On another account check that appearance replicates and stats remain independent. Verify idle and repeated open/close have no datastore calls, orphan previews or cumulative costume parts. Check a narrow screen.
+Use N with a fresh Studio test profile. Turn, zoom, change gaze, fringe and layers, randomize, close, reopen and confirm no outfit change. Apply a distinct look. Check the R6 face, sleeves, hair and dash in motion. Reset and repeat. Finish one hunt, report once, buy one herb and practice once. Expect 2 contribution, 1 duty, 0 herbs and 1 practice. Rejoin after Saved and compare. Test an immediate exit during the two-second batching delay. On another account check that appearance replicates and stats remain independent. Verify idle and repeated open/close have no datastore calls, orphan previews or cumulative costume parts. Check a narrow screen.
 
 Run tests/server.py with Luau for invalid and stale records. Retry a dropped acknowledgement with the original snapshot. Never replace an unreadable record with defaults. On conflict rejoin to load the winning save. To roll back restore the previous scripts together and retain the versioned stores. Review any record recovery against Roblox version history before restoration. Never copy live keys into test fixtures.
 
