@@ -314,5 +314,43 @@ do
     for i=1,4 do assert(Schedule.drillPalm(match,10+i*.2)=="Fight") end
     assert(Schedule.drillPalm(match,11)=="Plead" and match.done and not c.counter)
     assert(not Schedule.drillPalm(match,12))
+    for _,trait in {true,false} do
+        local fixed=make("Guard",if trait then 8 else 1)
+        fixed.steadfast=trait
+        local training=Schedule.beginDrill(rules,fixed,nil,10,forward,3)
+        assert(training.defender.steadfast==trait)
+    end
+    local _,_,gesture,walking=Schedule.sample(c,11.5)
+    assert(gesture.name=="Yield" and gesture.pose=="Bow" and not walking and not Schedule.beginDrill(rules,c,nil,11.5,forward,3))
+    assert(Schedule.beginDrill(rules,c,nil,12.5,forward,3))
+    for _,role in {"Guard","Keeper","Master","Elder","Disciple"} do
+        local stood=0
+        for seed=1,100 do
+            local resident=make(role,seed)
+            local bout=Schedule.beginDrill(rules,resident,nil,10,forward,3)
+            for i=1,4 do assert(Schedule.drillPalm(bout,10+i*.2)=="Fight") end
+            local mode=Schedule.drillPalm(bout,11)
+            if mode=="Fight" then
+                stood+=1
+                assert(not bout.done and Schedule.drillPalm(bout,11.2)=="Dead")
+            else
+                assert(mode=="Plead")
+            end
+            assert(bout.done and not resident.dead and not resident.counter)
+            local again=Schedule.beginDrill(rules,resident,"TeaCounter",14,forward,3)
+            assert(again.defender.steadfast==(mode=="Fight"))
+        end
+        assert(stood>0 and stood<100)
+    end
+    local runner=make("Guard",8)
+    local duel=Schedule.beginDrill(rules,runner,nil,10,forward,3)
+    Schedule.drillStep(duel,duel.nextAt,16,forward,false)
+    local base=Schedule.sample(runner,11)
+    assert(Schedule.drillStep(duel,11,16,forward,false,function() return true end)=="Pursue")
+    for i=1,5 do Schedule.drillPalm(duel,11+i*.2) end
+    local at,heading,pose,moving=Schedule.sample(runner,12.5)
+    assert(math.abs(at.X-base.X-12)<.001 and pose.pose=="Bow" and not moving and heading.X==1)
+    assert(math.abs(Schedule.sample(runner,13.5).X-base.X-6)<.001)
+    assert((Schedule.sample(runner,14)-base).Magnitude<.001 and not runner.advance)
     print("Practice duel: repeated hits, recovery, dodge, cover, timeout and replacement passed")
 end

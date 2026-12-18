@@ -225,6 +225,13 @@ after arrival, surrender or unloading. Move beyond 24 studs, wait for search
 expiry and watch the resident retrace its step before resuming. Confirm real
 health stays unchanged. The corridor check assumes static scenery.
 
+For practice, land five follow-up palms after opening a bout. At 15 HP
+a cautious opponent bows for one second, then retraces any closing step.
+A steadfast opponent can still counter until the sixth follow-up ends
+practice. Repeat with the same resident. Identity and role determine the
+provisional trait once per bout. An explicit steadfast value takes priority.
+Neither outcome changes real health or awards progress.
+
 During a fight, feed Pursue into Actors.run only while moving. Request Qi
 when the turn supplies a technique. On Recover, release sprint and its trail,
 call Actors.run with both intents false and keep observing the same target.

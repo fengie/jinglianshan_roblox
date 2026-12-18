@@ -22,6 +22,7 @@ local decks = {
     Guard={{watch,patrol,watch,drill},{watch,patrol,watch}},
 }
 local visitors = {greet,play,drill,patrol}
+local yieldBow = {name="Yield",pose="Bow"}
 local brace = {name="Defend",pose="Brace"}
 local reply = {name="Return greeting",pose="Bow"}
 
@@ -114,6 +115,13 @@ local styles={
     WaterTrough={"Wave palm","Eddy kick","Rising tide"},
 }
 local ranks={Keeper=0,Disciple=1,Guard=1,Elder=2,Master=3}
+-- Provisional personality weights for practice. An explicit trait wins.
+local resolveChance={Keeper=10,Disciple=30,Guard=65,Elder=50,Master=75}
+function Schedule.standsFirm(a)
+    if a.steadfast~=nil then return a.steadfast end
+    return draw(a.seed,0,131)%100<resolveChance[a.role]
+end
+
 function Schedule.fighter(seed,school,realm)
     local style=styles[school]
     local moves={{name="Open palm",pose="Palm",reach=5,wind=.42}}
@@ -161,6 +169,7 @@ function Schedule.beginDrill(rules,a,school,now,face,range)
     local move=Schedule.challenge(a,school,now,face,range)
     if not move then return end
     local defender=rules.new("resident",ranks[a.role] or 0,a.seed,school,Schedule)
+    defender.steadfast=Schedule.standsFirm(a)
     local visitor=rules.new("visitor",0,1,nil,Schedule)
     rules.hit(defender,visitor,10)
     return {rules=rules,actor=a,duty=a.duty,defender=defender,visitor=visitor,
@@ -187,7 +196,7 @@ local function pursue(d,now,range,face,clear)
     return duration
 end
 
-function Schedule.endDrill(d,now)
+function Schedule.endDrill(d,now,yielded)
     local a=d.actor
     if d.done then return end
     d.done=true
@@ -199,14 +208,21 @@ function Schedule.endDrill(d,now)
         a.lag=math.max(0,a.lag-(a.rejoin-now))
         a.rejoin=now
     end
+    -- Finish the gesture at the actual contact point before retracing the step.
+    a.recover=nil
+    if yielded then
+        a.reaction=yieldBow
+        a.rejoin=now+1
+        a.lag+=1
+    end
     local leg=a.advance
     if leg then
         leg.distance=math.clamp((now-leg.start)*leg.speed,0,leg.distance)
-        leg.back=now
+        leg.back=a.rejoin
         leg.trail=nil
         local duration=leg.distance/12
         a.lag+=duration
-        a.rejoin=now+duration
+        a.rejoin+=duration
     end
     a.nextUpdate=0
 end
@@ -218,7 +234,7 @@ function Schedule.drillPalm(d,now)
         return "Finished"
     end
     local mode=d.rules.hit(d.defender,d.visitor,15)
-    if mode=="Dead" or mode=="Plead" then Schedule.endDrill(d,now) end
+    if mode=="Dead" or mode=="Plead" then Schedule.endDrill(d,now,mode=="Plead") end
     return mode
 end
 
@@ -316,6 +332,9 @@ function Schedule.sample(actor,now,present)
         if leg.back and now>=actor.rejoin then
             actor.advance=nil
         else
+            if leg.back and now<leg.back then
+                return leg.origin+leg.face*leg.distance,actor.face,actor.reaction,false
+            end
             local dist=if leg.back then math.max(0,leg.distance-(now-leg.back)*12)
                 else math.clamp((now-leg.start)*leg.speed,0,leg.distance)
             return leg.origin+leg.face*dist,if leg.back then leg.face*(-1) else actor.face,
