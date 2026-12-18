@@ -31,7 +31,18 @@ end
 local function button(parent,name,x,y,w,label,bg)
     return box(parent,"TextButton",name,x,y,w,36,bg or jade,label)
 end
-local open=button(gui,"Character",10,12,139,"N   Character")
+-- Reserve the left cell beside Travel and time of day. Keep startup chat clear.
+local open=button(gui,"Character",0,0,90,"N  Character")
+open.AnchorPoint=Vector2.new(.5,1)
+open.Position=UDim2.new(.5,-96,1,-78)
+open.Size=UDim2.fromOffset(90,31)
+open.TextSize=13
+-- Use the workshop stacking order so its raised travel menu covers every cell.
+-- The isolated wardrobe remains usable without the workshop.
+task.defer(function()
+    local workshop=player.PlayerGui:WaitForChild("WorkshopViews",15)
+    if workshop and open.Parent==gui then open.Parent=workshop end
+end)
 local panel=box(gui,"Frame","Sheet",0,0,708,488,ink)
 panel.Active=true
 panel.Visible=false
@@ -151,6 +162,7 @@ reroll.Activated:Connect(function()
 end)
 local function toggle()
     panel.Visible=not panel.Visible
+    open.Visible=not panel.Visible
     if panel.Visible then section=1 undo() else
         local rig=view:FindFirstChild("Preview")
         if rig then rig:Destroy() end
@@ -177,7 +189,7 @@ remote.OnClientEvent:Connect(function(state,data)
     status.Text=messages[state] or state
     apply.Active=data~=nil and state~="Conflict"
     apply.Text=if not apply.Active then "Preview only" elseif state=="Session only" then "Wear for session" else "Apply and save"
-    open.Text=if state=="Conflict" or state=="Retrying" or not data then "N   Check save" elseif state=="New" then "N   Create" else "N   Character"
+    open.Text=if state=="Conflict" or state=="Retrying" or not data then "N  Check save" elseif state=="New" then "N  Create" else "N  Character"
     if data then
         stats.Text=string.format("Contribution   %d     /     Herbs   %d\nDuties   %d     /     Practice   %d",data.points,data.herbs,data.completed,data.practice)
         if first and panel.Visible then undo() end

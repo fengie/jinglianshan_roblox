@@ -1,5 +1,11 @@
 # Gallery playtest
 
+## Visible runtime review
+
+Use real Play visibly on H1 throughout. Check the actual foreground viewport before starting. Compare every interval from arrival through interaction, interruption and recovery with observed high-quality reference moments. Inspect controls, environment, character appearance and behavior, motion, sound, HUD and performance even outside the feature under test. Record missed intervals and incidental defects, repair the shared cause, check related instances and replay before acceptance. Use the parent experience report and evidence review. Builds and scripted probes alone leave acceptance open.
+
+At spawn keep chat visible. Character, Travel and time of day occupy separate cells in the third row. Check their bounds and text on desktop and narrow screens. Open Travel and confirm it receives clicks over covered cells. Close it, open Character by touch and N, close and respawn. Repeat in court and at the lake. Check both chat and the controls remain usable.
+
 ## Character and save recovery
 
 In N, use Cinnabar, turn the portrait and change one layer. Undo must
