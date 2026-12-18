@@ -74,7 +74,9 @@ def verified_scripts(doc):
     if len(scripts) != len(expected) or set(scripts) != set(expected):
         raise ValueError("Restore gallery scripts")
     starters, = doc.findall("Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
-    for owner, pair in ((storage, ("Actors","Flow")), (starters, ("Residents","Schedule"))):
+    server, = doc.findall("Item[@class='ServerScriptService']")
+    for owner, pair in ((storage, ("Actors","Flow","Attire")), (starters, ("Residents","Schedule")),
+                        (server, ("Profiles","Ledger"))):
         for key in pair:
             if child(owner,key).get("class") != "ModuleScript":
                 raise ValueError(f"Misplaced module {key}")

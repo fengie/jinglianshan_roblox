@@ -1,6 +1,8 @@
 local players=game:GetService("Players")
 local studio=game:GetService("RunService"):IsStudio()
 local http=game:GetService("HttpService")
+local Actors=require(game.ReplicatedStorage.Actors)
+local Schedule=require(game:GetService("StarterPlayer").StarterPlayerScripts.Schedule)
 local style=require(game.ReplicatedStorage.Attire)
 local ledger=require(script.Parent.Ledger)
 local remote=game.ReplicatedStorage.CharacterSheet
@@ -50,10 +52,12 @@ local function flush(p,s)
     send(p,s)
 end
 
-return function(accounts)
+return function(accounts,lots)
     local sessions={}
+    local clock=Schedule.session(lots or {})
+    local closing,serial=false,0
     local function join(p)
-        if sessions[p] then return end
+        if closing or p.Parent~=players or sessions[p] then return end
         local s={status="Loading"}
         sessions[p]=s
         local a,reason
@@ -113,6 +117,11 @@ return function(accounts)
         if not s or s.leaving then return end
         s.leaving=true
         accounts[p]=nil
+        -- Retire before the first yielding save. Never serialize combat state.
+        if s.actor then
+            Actors.depart(clock,workspace:GetServerTimeNow(),s.actor)
+            s.actor=nil
+        end
         if s.timer then task.cancel(s.timer) end
         if s.loaded then s.loaded:Disconnect() s.spawn:Disconnect() end
         while s.busy do task.wait(.1) end
@@ -128,11 +137,13 @@ return function(accounts)
     players.PlayerAdded:Connect(join)
     for _,p in players:GetPlayers() do task.spawn(join,p) end
     game:BindToClose(function()
+        closing=true
         for p in sessions do task.spawn(leave,p) end
         while next(sessions) do task.wait(.1) end
+        clock:stop(workspace:GetServerTimeNow())
     end)
     task.spawn(function()
-        while task.wait(30) do
+        while task.wait(30) and not closing do
             for p,s in sessions do
                 if s.dirty and not s.leaving and not s.blocked then task.spawn(flush,p,s) end
             end
@@ -140,6 +151,17 @@ return function(accounts)
     end)
     return changed,function(p)
         local s=sessions[p]
-        return s and not s.blocked and accounts[p]
-    end
+        if closing or not s or s.leaving or s.blocked or not s.account or p.Parent~=players then return end
+        -- Allocate on first server duty, never from a client character code.
+        if not s.actor then
+            serial+=1
+            s.actor=Actors.new("player:"..serial,Actors.Mortal,serial,nil,Schedule)
+        end
+        local life=s.actor
+        local now=workspace:GetServerTimeNow()
+        clock:advance(now)
+        Actors.expireSearch(life,now)
+        if life.dead or life.departed or life.target then return nil,life end
+        return s.account,life
+    end,clock
 end
