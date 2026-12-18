@@ -1,5 +1,5 @@
 -- Append choices only. Each saved digit indexes a stable list.
-local A={default="2111122112",options={
+local A={default="2212421421",options={
     {"Skin","Ivory","Sand","Honey","Bronze","Umber","Ebony"},
     {"Hair","Topknot","Loose","Bound tail","Shaven"},
     {"Hair dye","Ink","Chestnut","Ash","Silver"},
@@ -14,7 +14,7 @@ local A={default="2111122112",options={
 local colors={
     {"F2D5BA","E5BC98","C89163","A26949","784935","50332C"}, {},
     {"211F27","533632","66616A","DAD6C9"},
-    {"24484A","753734","28334D","D5CBB8","604966","4E5961"},
+    {"24484A","AA222A","28334D","D5CBB8","604966","4E5961"},
     {"D4AA62","79AE9E","C56349","E9DCC4","302D37"}, {},
     {"5D3625","BA6F1C","23695F","3C5F86","7F4786"},
 }
@@ -53,7 +53,7 @@ function A.dress(rig,code,preview)
     local function cloth(base,name,size,x,y,z,c,angle,round,wedge)
         local p=Instance.new(if wedge then "WedgePart" else "Part")
         p.Name=name
-        p.Material=Enum.Material.Fabric
+        p.Material=if name=='Boot' or name=='Wrap' then Enum.Material.Leather else Enum.Material.SmoothPlastic
         p.Color=c
         p.CanCollide=false
         p.CanTouch=false
@@ -72,80 +72,114 @@ function A.dress(rig,code,preview)
             weld.Parent=p
         end
         p.Parent=outfit
+        return p
     end
     local v=Vector3.new
+    -- Keep R6 sizes and joints. Mesh offsets affect rendering only.
+    local function shape(part,scale,offset,rounded)
+        local mesh=part:FindFirstChildOfClass("SpecialMesh") or Instance.new("SpecialMesh")
+        mesh.MeshType=if rounded then Enum.MeshType.Head else Enum.MeshType.Brick
+        mesh.Scale,mesh.Offset=scale,offset
+        mesh.Parent=part
+    end
     head.Color=skin
-    -- One fixed face plane for classic and mesh heads. It turns with the existing neck.
+    -- Normalize classic and mesh heads without resizing the physical rig.
+    head.Transparency=1
+    local face=cloth(head,"Portrait",v(1,1,1),0,0,0,skin)
+    shape(face,v(1.14,1.15,1.14),v(0,0,0),true)
     for _,d in head:GetChildren() do
         if d:IsA("Decal") then d.Transparency=1 end
     end
     local gaze,mouth,bangs,layers=code:byte(6)-48,code:byte(8)-48,code:byte(9)-48,code:byte(10)-48
     local ink=Color3.fromHex("211D25")
-    cloth(head,"Face",v(1.06,.86,.26),0,-.035,-.504,skin)
+    local trim=robe:Lerp(ink,.45)
     for _,sign in {-1,1} do
-        local x=sign*.238
-        local slant=sign*({16,-6,8,0})[gaze]
-        cloth(head,"Brow",v(.31,.046,.025),x,.13,-.644,ink,slant)
+        local x=sign*.19
+        local slant=sign*({13,-4,7,0})[gaze]
+        cloth(head,"Brow",v(.19,.025,.022),x,.115,-.565,ink,slant)
         if gaze~=4 then
-            local height=({.14,.184,.088})[gaze]
-            cloth(head,"White",v(.246,height,.022),x,-.042,-.648,Color3.fromHex("FFF2DE"),slant*.5)
-            cloth(head,"Iris",v(.109,height,.022),x*.9,-.043,-.664,dye(7),slant*.5)
-            cloth(head,"Pupil",v(.05,height*.76,.022),x*.9,-.027,-.68,ink)
-            cloth(head,"Lid",v(.291,.04,.027),x,height*.5-.035,-.689,ink,slant*.5)
+            local height=({.105,.13,.066})[gaze]
+            cloth(head,"Iris",v(.083,height,.044),x,-.024,-.57,dye(7),0,true)
+            cloth(head,"Lid",v(.177,.027,.027),x,height*.5-.024,-.588,ink,slant)
         else
-            cloth(head,"Lid",v(.26,.034,.025),x,-.04,-.65,ink,-sign*5)
+            cloth(head,"Lid",v(.155,.025,.025),x,-.03,-.577,ink,-sign*6)
         end
-        cloth(head,"Mouth",v(.13,.029,.024),sign*.057,-.279+(if mouth==2 then sign*.014 else 0),-.648,
-            ink,if mouth==2 then 14 else sign*({0,0,-10,16})[mouth])
+        cloth(head,"Mouth",v(.129,.023,.022),sign*.059,-.226+(if mouth==2 then sign*.014 else 0),-.59,
+            ink,if mouth==2 then 14 else sign*({0,0,-10,21})[mouth])
     end
     torso.Color=robe
-    cloth(torso,"Inner lapel",v(.21,1.13,.05),-.27,.51,-.52, dark,32)
-    cloth(torso,"Cross collar",v(.22,1.82,.06),.07,.24,-.58,belt,-34)
-    cloth(torso,"Sash",v(2.09,.32,1.21),0,-.59,0,belt)
-    cloth(torso,"Knot",v(.32,.35,.16),.54,-.57,-.66,dark,45)
+    shape(torso,v(.71,1,.84),v(0,0,0))
+    cloth(torso,"Inner lapel",v(.11,.9,.042),-.23,.57,-.438,trim,31)
+    cloth(torso,"Cross collar",v(.105,1.51,.05),.04,.3,-.47,belt,-31)
+    cloth(torso,"Sash",v(1.47,.205,.97),0,-.365,0,belt)
+    cloth(torso,"Jade",v(.17,.17,.09),.36,-.36,-.511,Color3.fromHex("87BAB0"),45)
     for _,sign in {-1,1} do
         local side=if sign<0 then "Left" else "Right"
         local arm,leg=rig[side.." Arm"],rig[side.." Leg"]
         arm.Color=skin
-        leg.Color=dark
-        cloth(arm,"Sleeve",v(1.04,1.52,1.07),0,.24,0,robe)
-        cloth(arm,"Cuff",v(1.07,.14,1.1),0,-.53,0,belt)
-        cloth(leg,"Hem",v(.99,.88,1.08),0,.56,0,robe)
-        cloth(leg,"Boot",v(1,.52,1.09),0,-.74,-.025,dark)
+        leg.Color=trim
+        local dx=-sign*.322
+        shape(arm,v(.48,.62,.56),v(dx,-.36,0),true)
+        shape(leg,v(.76,1,.78),v(-sign*.115,0,0))
+        cloth(arm,"Sleeve",v(.94,1.22,.94),dx-sign*.09,.42,0,robe,-sign*6,true)
+        cloth(arm,"Wrap",v(.566,.72,.63),dx,-.35,0,trim)
+        cloth(arm,"Cuff",v(.64,.086,.7),dx,-.09,0,belt)
+        cloth(leg,"Boot",v(.75,.41,.91),-sign*.112,-.795,-.04,dark)
+        -- Independent panels follow each hip. A dark pleat shows between them.
+        local panel=cloth(leg,"Panel",v(.76,1.92,1.04),sign*.016,.17,0,robe,sign*7)
+        if not preview then
+            local embroidery=Instance.new("SurfaceGui")
+            embroidery.Face=Enum.NormalId.Front
+            embroidery.CanvasSize=Vector2.new(100,250)
+            embroidery.LightInfluence=1
+            embroidery.MaxDistance=32
+            local petals=Instance.new("TextLabel")
+            petals.Size=UDim2.fromScale(1,1)
+            petals.BackgroundTransparency=1
+            petals.TextColor3=belt
+            petals.TextTransparency=.57
+            petals.TextSize=25
+            petals.Text=if sign==1 then "   ✿\n✧\n   ✧\n ✿" else "✧\n    ✿\n✧\n   ✧"
+            petals.Parent=embroidery
+            embroidery.Parent=panel
+        end
+        cloth(leg,"Piping",v(.048,1.88,.035),-sign*.326,.126,-.53,belt,sign*7)
+        cloth(leg,"Hem",v(.767,.07,1.05),sign*.126,-.716,0,belt,sign*7)
     end
     if layers==2 then
-        cloth(torso,"Stole",v(.32,2.52,.09),-.72,-.31,-.62,robe:Lerp(belt,.36))
-        cloth(torso,"Pendant",v(.25,.25,.1),-.72,-1.41,-.7,belt,45)
-        cloth(torso,"Mantle",v(2.22,2.9,.14),0,-.47,.65,robe)
+        cloth(torso,"Stole",v(.225,2.23,.075),-.55,-.24,-.562,robe:Lerp(belt,.36))
+        cloth(torso,"Pendant",v(.165,.165,.08),-.55,-1.4,-.6,belt,45)
     elseif layers==3 then
-        for _,sign in {-1,1} do
-            local arm=rig[if sign<0 then "Left Arm" else "Right Arm"]
-            cloth(arm,"Guard",v(1.19,.46,1.23),0,.82,0,dark,sign*7)
-            cloth(arm,"Braid",v(1.2,.08,1.24),0,.64,0,belt,sign*7)
-        end
+        cloth(torso,"Guard",v(.68,.78,1.05),-.76,.625,0,dark,12,true)
+        cloth(torso,"Braid",v(.081,1.43,.05),-.21,.285,-.526,belt,36)
     else
-        cloth(torso,"Wrap",v(2.16,.4,1.25),0,.91,0,robe:Lerp(dark,.47))
+        cloth(torso,"Scarf",v(1.53,.49,1.24),0,.867,0,dark,0,true)
+        for _,sign in {-1,1} do
+            cloth(torso,"Fold",v(.255,1.02+sign*.21,.095),sign*.382,.454-sign*.105,-.56,dark,sign*5)
+        end
     end
     if cut~=4 then
         local sheen=hair:Lerp(Color3.fromHex("AB9E99"),.16)
         if bangs~=4 then
             for sign=-1,1,2 do
-                cloth(head,"Temple",v(.195,if cut==2 then 1.32 else .81,.41),.56*sign,.023,-.47,hair,sign*7,false,true)
+                cloth(head,"Temple",v(.216,if cut==2 then 1.54 else .95,.44),.56*sign,-.17,-.421,hair,sign*9,true)
             end
             local locks=if bangs==1 then {{-.36,.41,-28},{-.19,.37,-18},{.32,.55,28},{.51,.4,14}}
                 elseif bangs==2 then {{-.44,.36,7},{-.21,.51,33},{.015,.47,43},{.24,.36,43},{.43,.31,21}}
                 else {{-.55,.55,-30},{-.29,.62,14},{-.075,.35,-8},{.13,.73,18},{.34,.44,6},{.54,.61,24}}
             for i,t in locks do
-                cloth(head,"Fringe",v(.249,t[2],.33),t[1],.52-t[2]*.46,-.56,if i%3==0 then sheen else hair,t[3],false,true)
+                cloth(head,"Fringe",v(.21,t[2]*1.35,.215),t[1],.545-t[2]*.54,-.554,if i%3==0 then sheen else hair,t[3],true)
             end
         end
-        cloth(head,"Hair",v(1.35,.68,1.36),0,.36,.04,hair,0,true)
+        cloth(head,"Hair",v(1.47,.862,1.45),0,.362,.008,hair,0,true)
         cloth(head,"Nape",v(1.26,1.18,.72),0,.07,.37,hair,0,true)
         if cut==1 then
             cloth(head,"Knot",v(.68,.66,.68),0,.8,.17,hair,0,true)
             cloth(head,"Pin",v(1,.085,.09),0,.72,.19,belt,12)
         elseif cut==2 then
-            cloth(head,"Locks",v(1.27,2.35,.45),0,-.68,.63,hair)
+            cloth(head,"Locks",v(1.37,2.51,.6),0,-.58,.56,hair,0,true)
+            cloth(head,"Comb",v(.96,.046,.1),0,.62,-.513,belt,9)
+            cloth(head,"Stone",v(.185,.17,.165),.25,.658,-.564,Color3.fromHex("A4D9CD"),0,true)
         else
             cloth(head,"Tie",v(.54,.25,.46),0,.31,.74,belt)
             cloth(head,"Tail",v(.46,1.83,.46),0,-.63,.82,hair,-8)
