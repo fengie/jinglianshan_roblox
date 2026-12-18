@@ -44,17 +44,17 @@ def roof(parent,x,y,z,w,d,rise,tile,trim):
         for a,b,low,high in [(0,.54,1,.29),(.54,1,.29,0)]:
             pitch = side*atan2(rise*(low-high),(b-a)*d/2)
             block(parent,"Tile",x,y+rise*(low+high)/2,z+side*d*(a+b)/4,
-                  w,1.6,hypot((b-a)*d/2,rise*(low-high))+.6,tile,pitch=pitch,shadow=True, solid=False)
-        block(parent,"Fascia",x,y-.75,z+side*d/2,w,.9,1,trim, solid=False)
+                  w,1.6,hypot((b-a)*d/2,rise*(low-high))+.6,tile,pitch=pitch,shadow=True, solid=True)
+        block(parent,"Fascia",x,y-.75,z+side*d/2,w,.9,1,trim, solid=True)
         for i in range(3):
             tilt = side*(.18+i*.22)
             dx = w/2+(i+.5)*w*.032
             dy = w*(.002,.011,.029)[i]
             block(parent,"Sweep",x+side*dx,y+dy,z,w*.038,1.6,d*(1-i*.09),
-                  tile,roll=tilt,shadow=True, solid=False)
+                  tile,roll=tilt,shadow=True, solid=True)
             block(parent,"Glaze",x+side*dx,y+dy-.7,z+d*(1-i*.09)/2,
                   w*.038,.74,1,trim,roll=tilt, solid=False)
-    block(parent,"Ridge",x,y+rise+.55,z,w+3,1.5,2.5,trim, solid=False)
+    block(parent,"Ridge",x,y+rise+.55,z,w+3,1.5,2.5,trim, solid=True)
 
 
 def palace(walkable=False):
@@ -67,13 +67,13 @@ def palace(walkable=False):
     for x in (-26,26):
         slope(p,"Parapet",-100,15,-64,3,1.6,x,height=3, solid=True)
         for i in range(7):
-            block(p,"StairPost",x,2+i*2,-64-i*6,2,5,2,IVORY, solid=False)
+            block(p,"StairPost",x,2+i*2,-64-i*6,2,5,2,IVORY, solid=True)
     for side in (-1,1):
         block(p,"Rail",side*61,14,-101,68,1.4,1,IVORY,solid=True)
         for i in range(9):
-            block(p,"Baluster",side*(29+i*8),14,-101,1.6,5,1.6,IVORY, solid=False)
+            block(p,"Baluster",side*(29+i*8),14,-101,1.6,5,1.6,IVORY, solid=True)
         block(p,"WingWall",side*110,10,-155,52,20,5,RED,solid=True)
-        block(p,"WallCap",side*110,20,-155,54,2,8,INK, solid=False)
+        block(p,"WallCap",side*110,20,-155,54,2,8,INK, solid=True)
     if walkable:
         block(p,"Rear",0,28,-177,158,32,2,RED,solid=True,shadow=True)
         for j in range(-4,5):
@@ -94,7 +94,7 @@ def palace(walkable=False):
     for i in range(-5,6):
         if walkable and abs(i)<2: continue
         x=i*14
-        block(p,"Door",x,25,-131,12,26,1.8,DARK, solid=False)
+        block(p,"Door",x,25,-131,12,26,1.8,DARK, solid=True)
         block(p,"Paper",x,29,-129.9,10,13,.5,"efac56", solid=False)
         for k in (-3,0,3):
             block(p,"Lattice",x+k,29,-129.5,.45,13,.45,RED, solid=False)
@@ -114,11 +114,11 @@ def palace(walkable=False):
     roof(p,0,47,-147,186,80,16,OCHRE,GOLD)
     if walkable:
         for x in range(-63,64,21):
-            block(p,"RoofTruss",x,60,-147,3,18,44,BLUE,shadow=True,material="Wood", solid=False)
+            block(p,"RoofTruss",x,60,-147,3,18,44,BLUE,shadow=True,material="Wood", solid=True)
     else:
         block(p,"Clerestory",0,62,-147,142,12,47,BLUE,shadow=True, solid=False)
     for i in range(-7,8):
-        block(p,"UpperBay",9*i,64,-123,7,4,1,RED, solid=False)
+        block(p,"UpperBay",9*i,64,-123,7,4,1,RED, solid=True)
         block(p,"Inlay",9*i,64,-122,2,2,1,GOLD,roll=.785, solid=False)
     roof(p,0,69,-147,153,63,20,OCHRE,GOLD)
     return p
@@ -133,12 +133,12 @@ def bridge():
             slope(p,"Coping",a,b+3.65,c,d+3.65,1.65,x,IVORY,.5,solid=False)
             for i in range((c-a)//6):
                 y = b+(d-b)*i*6/(c-a)
-                block(p,"Newel",x,y+2,a+i*6,1.8,5,1.8,IVORY, solid=False)
+                block(p,"Newel",x,y+2,a+i*6,1.8,5,1.8,IVORY, solid=True)
                 block(p,"Carving",x,y+4.8,a+i*6,1.6,1.6,1.6,"b9b29e",roll=.785, solid=False)
     for side in (-1,1):
-        block(p,"Pier",0,-3,108+side*37,31,8,18,"6a7176", solid=False)
+        block(p,"Pier",0,-3,108+side*37,31,8,18,"6a7176", solid=True)
         for i in range(6):
-            block(p,"Arch",0,4.5-i*i*.30,108+side*(3+i*6),31,4,6.2,"949087", solid=False)
+            block(p,"Arch",0,4.5-i*i*.30,108+side*(3+i*6),31,4,6.2,"949087", solid=True)
     return p
 
 
@@ -170,7 +170,7 @@ def shop(p,x,h,plaster,paper):
     for sign in (-1,1):
         block(p,"Gable",x+sign*17.5,h/2,36,2,h,28,plaster,solid=True,shadow=True,material="Brick")
         block(p,"Jamb",x+sign*13,6,49,8,12,2,RED,solid=True,material="Wood")
-    block(p,"Valance",x,13,51,38,1.5,9,INK,pitch=.25,material="Slate", solid=False)
+    block(p,"Valance",x,13,51,38,1.5,9,INK,pitch=.25,material="Slate", solid=True)
     block(p,"Bench",x-12,1.1,34,5,2.2,16,DARK,solid=True,material="WoodPlanks")
     block(p,"Counter",x+8,1.75,32,12,3.5,4,DARK,solid=True,material="Wood")
     hatch = block(p,"ServingHatch",x+8,7.5,32,12,8,.6,paper,material="WoodPlanks", solid=False)
@@ -188,12 +188,12 @@ def frontage(side,region,bank,revisions,walkable=False):
         else:
             block(p,"Plaster",x,h/2,35,37,h,30,plaster,solid=True,shadow=True)
         for y in ((21,) if walkable else (7,21)):
-            block(p,"Shop",x,y,50,36,12,1,DARK, solid=False)
+            block(p,"Shop",x,y,50,36,12,1,DARK, solid=True)
             for bay in range(bays):
                 j = (bay+.5)*34/bays-17
-                block(p,"Shutter",x+j,y+1,50.6,27/bays,7,1,paper, solid=False)
+                block(p,"Shutter",x+j,y+1,50.6,27/bays,7,1,paper, solid=True)
                 block(p,"Bar",x+j,y+1,51.2,.6,8,.5,RED, solid=False)
-            block(p,"Awning",x,y+6,51,38,1.5,9,INK,pitch=.25, solid=False)
+            block(p,"Awning",x,y+6,51,38,1.5,9,INK,pitch=.25, solid=True)
         for k in (-17,17):
             block(p,"Timber",x+k,13,53,1.5,26,1.5,DARK,solid=True)
             lantern(p,x+k*.72,9,53,13-2*sin(.25)/cos(.25)-.75/cos(.25))
@@ -215,7 +215,7 @@ def study(seed,revisions=None,walkable=False):
         block(floor,"Joint",0,.01,z,340,.02,.16,"75797a", solid=False)
     for x in (-33,33):
         block(floor,"Beacon",x,6,164,1.5,12,1.5,RED,solid=True)
-        block(floor,"Arm",x,12,164,9,.7,1,INK, solid=False)
+        block(floor,"Arm",x,12,164,9,.7,1,INK, solid=True)
         lantern(floor,x+3,8,164,11.65)
     scene["Hall"] = palace(walkable)
     scene["StoneBridge"] = bridge()
@@ -235,7 +235,7 @@ def study(seed,revisions=None,walkable=False):
     block(floor,"Foothill",0,-7,-225,730,14,250,"526967",solid=True,material="Slate")
     for i in range(-4,4):
         x,y,w,crag = peak_plan(region,i,revisions.get(('ridge',i),0))
-        block(ridge,"Skirt",x,8,-211,w*1.4,49,58,"415957",roll=.18*(-1)**i, solid=False)
+        block(ridge,"Skirt",x,8,-211,w*1.4,49,58,"415957",roll=.18*(-1)**i, solid=True)
         for j,scale in enumerate((1,.76,.58)):
             # A fractured crest with a wider shoulder and a low spur.
             height = y*scale*(1,.88,.65)[j]
@@ -246,9 +246,9 @@ def study(seed,revisions=None,walkable=False):
             for tier in range(3):
                 width = w*(.85,.58,.33)[tier]
                 block(ridge,"Crag",cx-tilt*height*tier*.24,height*(.17+tier*.29),
-                      depth,width,height*.48,width*1.12 if walkable else 34,("74929f","4f707e","456875")[j],roll=tilt, solid=False)
+                      depth,width,height*.48,width*1.12 if walkable else 34,("74929f","4f707e","456875")[j],roll=tilt, solid=True)
             block(ridge,"Crown",cx-tilt*height*.52,height*.95,depth,w*.26,
-                  w*.26,w*.3 if walkable else 32,("74929f","4f707e","456875")[j],roll=.78, solid=False)
+                  w*.26,w*.3 if walkable else 32,("74929f","4f707e","456875")[j],roll=.78, solid=True)
             block(ridge,"Spur",cx+w*.23,height*.37,depth+16,w*.29,
-                  height*.94,22,("658594","405f71","395a65")[j],roll=tilt-.28, solid=False)
+                  height*.94,22,("658594","405f71","395a65")[j],roll=tilt-.28, solid=True)
     return scene

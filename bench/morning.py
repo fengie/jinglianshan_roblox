@@ -14,10 +14,10 @@ def morning(gallery=False):
                               Saturation=-.08, TintColor=RGB("fff8ee"))
     if gallery:
         # Editor view uses the same sunrise as the live cycle at 06:25.
-        light["$properties"].update(ClockTime=6.42, Brightness=3.35, Ambient=RGB("725775"),
+        light["$properties"].update(ClockTime=6.42, Brightness=2.95, Ambient=RGB("725775"),
                                     OutdoorAmbient=RGB("a5959c"), ColorShift_Top=RGB("ffb566"),
                                     EnvironmentSpecularScale=.58)
         light["ValleyMist"]["$properties"].update(Density=.42, Haze=3.7, Glare=.48,
                                                 Color=RGB("ffdda5"), Decay=RGB("997996"))
-        light["RicePaper"]["$properties"].update(Contrast=.145, TintColor=RGB("ffe4cd"))
+        light["RicePaper"]["$properties"].update(Contrast=.0899, TintColor=RGB("fff0dc"))
     return light

@@ -43,7 +43,7 @@ def lake(seed, walkable=False):
         for z in range(-40,90,24):
             x = sign*86
             mount(x,z,arcade(0,underside,WHITE,GOLD))
-            tile("Bracket",sign*81,31,z,17,1,2,GOLD, solid=False)
+            tile("Bracket",sign*81,31,z,17,1,2,GOLD, solid=True)
             tile("Cord",sign*74,28,z,.2,6,.2,GOLD, solid=False)
             tile("Light",sign*74,24,z,2.4,4,2.4,"ffc66a","Neon", solid=False)
             tile("Tassel",sign*74,21,z,.35,2,.35,"bb4424", solid=False)
@@ -67,10 +67,10 @@ def lake(seed, walkable=False):
             for j in range(3):
                 shape(sky,"Needle",(X+x+j*14*sign,Y+h*.31,z-j*7),
                       (26+j*8,h*(1.35-j*.21),36),("558699","76a4b9","a6c6d5")[j],
-                      roll=sign*(.09-j*.13), solid=False)
+                      roll=sign*(.09-j*.13), solid=walkable)
             for j in range(2):
                 shape(sky,"Crest",(X+x+sign*j*16,Y+h*(.92-.19*j),z-4),
-                      (23,23,32),("558699","76a4b9")[j],roll=.78, solid=False)
+                      (23,23,32),("558699","76a4b9")[j],roll=.78, solid=walkable)
             bank(clouds,X+x,Y+patch.pick("shelf",range(4,39)),z+22,122,48,"f9eee0")
         for i in range(6):
             shelf = region.child("bank",sign).child("billow",i)
@@ -136,7 +136,7 @@ def lake(seed, walkable=False):
         x = X+side*22
         for label,y,w,h,color in [("Chain",23,.48,18,GOLD),("Cap",14,6,1,JADE),
                                    ("Beacon",10,4.5,7,"ffb451"),("Foot",6,5,1,GOLD)]:
-            shape(sky,label,(x,Y+y,-156),(w,h,w),color,glow=label=="Beacon", solid=False)
+            shape(sky,label,(x,Y+y,-156),(w,h,w),color,glow=label=="Beacon", solid=walkable and label!="Chain")
     for i in range(48):
         a = i*pi/24
         shape(ring,"Orbit",(X+76*cos(a),Y+110+76*sin(a),-246),

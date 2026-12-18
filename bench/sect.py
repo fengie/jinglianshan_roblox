@@ -21,9 +21,9 @@ def summit(group, x, y, z, width, walkable=False):
         tone = ("315462","436878","224756","507381","2c5960")[i]
         stroke(group,"Cliff",x+width*offset+sin(lean)*height/2,
                y+top-height*cos(lean)/2,z+i*2,width*(.58 if not i else .31),
-               height,width*.49,tone,lean, solid=False)
+               height,width*.49,tone,lean, solid=walkable)
     for dy,scale,tint in [(0,.83,"4d6968"),(4,.94,GOLD),(6,1,WALL)]:
-        slab = stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint, solid=walkable and dy == 6)
+        slab = stroke(group,"Court",x,y+dy,z,width*scale,2 if dy else 8,width*.72,tint, solid=walkable)
         if walkable and dy == 6:
             slab["$properties"]["Material"] = "Marble"
     if walkable:
@@ -33,7 +33,7 @@ def summit(group, x, y, z, width, walkable=False):
                 h = (y+48)*(.82-j*.15)
                 rock = stroke(group,"Buttress",x+side*width*(.18+j*.13),h/2-48,
                               z+width*(-.33+j*.28),width*.38,h,width*.46,
-                              ("33515d","43656b","567879")[j],side*(.08+j*.07), solid=False)
+                              ("33515d","43656b","567879")[j],side*(.08+j*.07), solid=walkable)
                 rock["$properties"]["Material"] = "Slate"
     for side in (-1,1):
         stream = stroke(group,"Falls",x+side*width*.28,y-44,z+width*.36,
@@ -52,8 +52,8 @@ def hall(group, x, y, z, width, tiers, walkable=False):
             stroke(group,"Screen",x,y+h*.5,face,w*.57,h*.68,.5,"c49358", solid=False)
             if w>40:
                 for k in (-2,-1,0,1,2):
-                    stroke(group,"Mullion",x+k*w*.105,y+h*.5,face+.5,.55,h*.7,.6,"542428", solid=False)
-                stroke(group,"Frieze",x,y+h*.69,face+.6,w*.58,.65,.65,"542428", solid=False)
+                    stroke(group,"Mullion",x+k*w*.105,y+h*.5,face+.5,.55,h*.7,.6,"542428", solid=walkable)
+                stroke(group,"Frieze",x,y+h*.69,face+.6,w*.58,.65,.65,"542428", solid=walkable)
             if w>70:
                 for k in range(12):
                     a = k*pi/6
@@ -66,16 +66,16 @@ def hall(group, x, y, z, width, tiers, walkable=False):
                     px,pz = x+side*w*.31,z+w*depth
                     for layer in timber(y,y+h-.065*w/2,w,GOLD,town=False):
                         stroke(group,layer.name,px,layer.y,pz,*layer.size,layer.color, solid=layer.solid)
-                stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True, solid=False)
+                stroke(group,"Lamp",x+side*w*.235,y+h-.065*w/2-1.5,z+w*.25,1.5,3,1.5,"ffae55",glow=True, solid=walkable)
             stroke(group,"Runner",x,y+.04,z+w*.06,w*.31,.08,w*.51,"a6372d", solid=False)
         else:
             stroke(group,"Hall",x,y+h/2,z,w*.68,h,w*.42,"a2382a", solid=walkable)
             stroke(group,"Screen",x,y+h*.48,z+w*.215,w*.59,h*.76,1,"ffbb59",glow=not walkable, solid=False)
             for j in (-3,-1,1,3):
-                stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724", solid=False)
+                stroke(group,"Pillar",x+j*w*.1,y+h/2,z+w*.24,w*.035,h,w*.04,"6f2724", solid=walkable)
         y += h
         stroke(group,"Eave",x,y,z,w,.065*w,w*.58,TILE, solid=walkable)
-        stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD, solid=False)
+        stroke(group,"Lip",x,y-.026*w,z+w*.296,w,.018*w,1,GOLD, solid=walkable)
         for side in (-1,1):
             for off,rise,angle in [(.55,.024,.37),(.65,.09,.79)]:
                 stroke(group,"Wing",x+side*w*off,y+w*rise,z,w*.15,w*.052,w*.59,
@@ -85,8 +85,8 @@ def hall(group, x, y, z, width, tiers, walkable=False):
         if walkable:
             stroke(group,"Attic",x,y+w*.095,z,w*.51,w*.158,w*.46,"1a4851", solid=True)
         y += w*.17
-        stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD, solid=False)
-    stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD, solid=False)
+        stroke(group,"Crest",x,y,z,w*.53,w*.034,w*.24,GOLD, solid=walkable)
+    stroke(group,"Finial",x,y+w*.12,z,w*.036,w*.24,w*.04,GOLD, solid=walkable)
 
 
 def crossing(group, a, b, *, clear_width=9, walkable=False):

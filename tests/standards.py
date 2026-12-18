@@ -3,8 +3,8 @@
 # Textured Roblox materials shipped by the kit, excluding Plastic, SmoothPlastic,
 # Neon and Glass. Emissive and transparent trim cannot meet the surface floor.
 SURFACES = {"512", "784", "800", "880", "1088", "1280", "1296", "1312"}
-# Maximum visible and hidden geometry (excluding pivot), minimum and maximum solids.
-LIMITS = {"Clear": (16,1,1), "Bay": (40,17,19), "Roof": (32,2,9), "Patch": (112,4,22)}
+# Per-piece geometry and structural budgets. Exact role parity checked separately.
+LIMITS = {"Clear": (16,1,1), "Bay": (40,17,20), "Roof": (32,3,26), "Patch": (112,4,25)}
 SPECIAL = {"LanternLit": 10, "LanternUnlit": 10, "BridgeEnd": 9, "BridgeSpan": 7,
            "MountainGate": 19, "Maple": 1, "Pine": 1}
 
@@ -65,7 +65,9 @@ def mounted_parts(scene):
         seat(group[0],ground["Plaza"])
         seat(group[-1],ground["Gallery"],True)
     sky = boxes(child(lake,"Horizon"))
-    posts = [p for p in sky["Pillar"] if p[-1].findtext("bool[@name='CanCollide']")=="true"]
+    assert all(p[-1].findtext("bool[@name='CanCollide']")=="true" for p in sky["Pillar"])
+    bases = {cap[:2] for cap in sky["Capital"]}
+    posts = [p for p in sky["Pillar"] if p[:2] in bases]
     for shaft,cap in runs(posts+sky["Capital"],2,30):
         seat(shaft,sky["Court"])
         seat(cap,sky["Eave"],True)
@@ -142,6 +144,26 @@ def check(doc):
     towns(scene)
     shops(scene)
     from studio_cells import authored_colliders
+    from kunlun import catalogue
+    from finish import check_body, role, AIR
+    kit = catalogue(7319)
+    totals = {"Kit":0, "Workspace":0}
+    for p in scene.iter("Item"):
+        if p.get("class") not in {"Part","Seat","MeshPart","WedgePart","CornerWedgePart"}:
+            continue
+        label = value(p,"Name")
+        solid = value(p,"CanCollide")
+        assert solid in ("true","false") and solid == (value(p,"CanQuery") or "true"), label
+        totals["Workspace"] += solid == "true"
+        check_body(label,vector(p,"size"),solid=="true",label)
+        if value(p,"Transparency")=="1" or role(label) in AIR:
+            continue
+        material = value(p,"Material")
+        assert material not in (None,"256","272"), (label,"missing surface")
+        if material != "288":
+            color = int(value(p,"Color3uint8")).to_bytes(4,"big")[1:]
+            assert max(color)<=232 and max(color)-min(color)<=72, (label,"outside palette")
+    assert totals["Workspace"] <= 3000, totals
     courtyard = authored_colliders()
     for rack, count in (("Exhibits",71),("Kit",29)):
         models = child(scene,rack).findall("Item")
@@ -179,10 +201,14 @@ def check(doc):
                 assert value(part,"CanTouch")=="false", label
                 collision = value(part,"CanCollide")
                 assert collision in ("true","false") and value(part,"CanQuery")==collision, label
+                if rack=="Kit":
+                    assert (collision=="true") == kit[name][label[1]]["$properties"]["CanCollide"], label
+                    totals["Kit"] += collision=="true"
                 if rack=="Exhibits" and name in courtyard:
                     assert (collision=="true") == courtyard[name][label[1]], label
                 solids += collision=="true"
             assert least<=solids<=most, (name,"solids",solids)
+    assert totals["Kit"] <= 350, totals
 
 
 def vector(part,key):

@@ -58,7 +58,24 @@ def check_policy():
     expect_failure(ValueError, "coincides with solid /Block", lambda: validate_collision(sample))
 
 
+def check_finish():
+    from finish import finish, check_playable
+    sample = model()
+    props = part(sample, "Wall", (0,3,0), (12,6,.5), "ff1800", "Wood", solid=True)["$properties"]
+    expect_failure(ValueError, "outside palette", lambda: check_playable(sample))
+    finish(sample)
+    check_playable(sample)
+    props.update(CanQuery=False, CanCollide=False)
+    expect_failure(ValueError, "structural collision", lambda: check_playable(sample))
+    props.update(CanQuery=True, CanCollide=True, Material="SmoothPlastic")
+    expect_failure(ValueError, "missing surface", lambda: check_playable(sample))
+    expect_failure(ValueError, "explicit material", lambda: finish(sample))
+    props["Material"] = "Wood"
+    check_playable(sample)
+
+
 def check():
+    check_finish()
     check_policy()
     sample = model()
     collision(sample["Origin"], False)
