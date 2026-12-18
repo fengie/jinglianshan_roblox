@@ -19,3 +19,5 @@ authorized workspace.
 For world design, consult the authorized game development parent’s research/setting.md before making setting claims. Keep private references in the parent. If unavailable, mark design studies provisional.
 
 Run both routes and test invalid ordering. Verify the actual release from a fresh download. Keep the server authoritative, test return after a fall and compare two clients in Studio. Separate compiler, package, Studio and player feedback evidence. A clean build alone cannot show how a game feels.
+
+Record new failures with the affected revision, reproduction and recovery in the owning issue. For repeats, link the earlier fix and check where it stopped reaching the game. From the reviewed game development checkout run `python -B verify.py --consumer GAME --focus all --incident repeat --toolbox PATH`. Use `--incident new` for first reports. Keep private evidence local. Return transferable findings through the reviewed feedback route and verify reuse on a fresh task.
