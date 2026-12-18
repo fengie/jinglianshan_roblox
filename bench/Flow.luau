@@ -32,6 +32,28 @@ local function distance(t)
     if t<.12 then return 400*t end
     return 48+24*(1-((duration-t)/.18)^3)
 end
+-- Clips return additive R6 joint rotations in radians at normalized progress.
+local dashClips={
+    forward=function(progress)
+        local a=math.sin(math.pi*progress)^.55
+        return {waist={-.55*a,0,0},rightShoulder={-.72*a,0,-.16*a},
+            leftShoulder={.62*a,0,.16*a},rightHip={.56*a,0,0},leftHip={-.42*a,0,0}}
+    end,
+    side=function(progress,side)
+        local a=math.sin(math.pi*progress)^.55
+        local lead=if side>0 then "right" else "left"
+        local follow=if side>0 then "left" else "right"
+        return {waist={.16*a,.34*a*side,-.52*a*side},
+            [lead.."Shoulder"]={-.48*a,0,-.64*a*side},
+            [follow.."Shoulder"]={.50*a,0,.22*a*side},
+            [lead.."Hip"]={-.52*a,0,.25*a*side},[follow.."Hip"]={.45*a,0,0}}
+    end,
+    back=function(progress)
+        local a=math.sin(math.pi*progress)^.55
+        return {waist={.48*a,0,0},rightShoulder={-.76*a,0,-.31*a},
+            leftShoulder={-.76*a,0,.31*a},rightHip={-.55*a,0,0},leftHip={-.35*a,0,0}}
+    end,
+}
 -- Runtime
 local run=game:GetService("RunService")
 local gui=game:GetService("GuiService")
@@ -116,13 +138,14 @@ function Flow.contact(pos,tint,strength,strike)
     sound:Play()
 end
 
-function Flow.start(blocked)
+function Flow.start(blocked,dashSkin)
     local links={}
     local function listen(signal,callback)
         table.insert(links,signal:Connect(callback))
     end
     local avatar,root,human,trail,shoulder,waist,fall,air
     local pose,landing,swing
+    local joints
     local tails={}
     local function restore()
         if pose then
@@ -154,6 +177,21 @@ function Flow.start(blocked)
     end
     local state=Enum.HumanoidStateType
     local allowed={[state.Running]=true,[state.Landed]=true,[state.Jumping]=true,[state.Freefall]=true}
+    local airborne,airDashUsed=false,false
+    local function inAir()
+        local motion=human:GetState()
+        return motion==state.Jumping or motion==state.Freefall or human.FloorMaterial==Enum.Material.Air
+    end
+    local function updateAirDash()
+        if inAir() then
+            airborne=true
+        elseif airborne and human.Health>0 and not human.Sit and not human.PlatformStand and not root.Anchored then
+            local support=workspace:Raycast(root.Position,-Vector3.yAxis*4,query)
+            if support and support.Normal.Y>=.65 and support.Material~=Enum.Material.Water then
+                airborne,airDashUsed=false,false
+            end
+        end
+    end
     local function canMove()
         return root and root.Parent and not root.Anchored and human.Health>0
             and not human.Sit and not human.PlatformStand and not blocked()
@@ -212,13 +250,21 @@ function Flow.start(blocked)
         if not axis then return end
         local now=os.clock()
         if handled or dash or swing or not canMove() or now<ready then taps.key=nil return end
+        updateAirDash()
+        local airStart=inAir()
+        if airStart and airDashUsed then taps.key=nil return end
         if not press(taps,k,now) then return end
-        local right=workspace.CurrentCamera.CFrame.RightVector*Vector3.new(1,0,1)
+        local camera=workspace.CurrentCamera
+        if not camera then return end
+        local right=camera.CFrame.RightVector*Vector3.new(1,0,1)
         if right.Magnitude<.01 then return end
         right=right.Unit
         local dir=right*axis.X+Vector3.yAxis:Cross(right)*axis.Y
+        local direction=if axis.Y>0 then "forward" elseif axis.Y<0 then "back" else "side"
+        local clip=dashSkin and dashSkin[direction] or dashClips[direction]
         ready=now+.55
-        dash={t=0,dir=dir,last=root.Position}
+        if airStart then airDashUsed=true end
+        dash={t=0,dir=dir,last=root.Position,clip=clip,side=axis.X}
         landing=nil
         rush:Play()
         Flow.contact(root.Position,Color3.fromHex("74e7df"),.82,true)
@@ -283,9 +329,10 @@ function Flow.start(blocked)
         root.AssemblyLinearVelocity=dir*(delta/dt)+Vector3.yAxis*vy
         trail.Enabled=t<.18 and not gui.ReducedMotionEnabled
         wake.Enabled=trail.Enabled
-        local lean=root.CFrame:VectorToObjectSpace(dir)*math.min(1,delta/dt/95)
-        bend(waist,-lean.Z*.56,lean.X*.38,0)
-        bend(shoulder,0,0,-.76*lean.Magnitude)
+        local progress=math.clamp((t+dt*.5)/duration,0,1)
+        for name,angles in dash.clip(progress,dash.side) do
+            bend(joints[name],angles[1],angles[2],angles[3])
+        end
     end
     -- The solver can lag a fast ascent or descent by a frame.
     -- Reuse the swept support plane only inside the actual sloping deck.
@@ -310,6 +357,7 @@ function Flow.start(blocked)
     local function clear()
         cancel()
         held,extra,climb=false,true,0
+        airborne,airDashUsed=false,false
         taps.key,ready=nil,0
         query,rush,wake=nil,nil,nil
         restore()
@@ -320,6 +368,7 @@ function Flow.start(blocked)
             trail:Destroy()
         end
         avatar,root,human,trail,shoulder,waist,pose,fall,swing,landing=nil,nil,nil,nil,nil,nil,nil,nil,nil,nil
+        joints=nil
     end
     local function attach(char)
         clear()
@@ -331,6 +380,10 @@ function Flow.start(blocked)
         local hand=char:FindFirstChild("Right Arm") or root
         shoulder=char:FindFirstChild("Right Shoulder",true)
         waist=char:FindFirstChild("RootJoint",true)
+        joints={
+            waist=waist,rightShoulder=shoulder,leftShoulder=char:FindFirstChild("Left Shoulder",true),
+            rightHip=char:FindFirstChild("Right Hip",true),leftHip=char:FindFirstChild("Left Hip",true),
+        }
         trail=Instance.new("Trail")
         trail.Attachment0=Instance.new("Attachment",hand)
         trail.Attachment1=Instance.new("Attachment",hand)
@@ -399,6 +452,7 @@ function Flow.start(blocked)
     listen(run.PreAnimation,function() if pose and next(pose) then restore() end end)
     listen(run.PreSimulation,function(dt)
         if not root or not trail then return end
+        updateAirDash()
         if dash then
             if fall then
                 fall.top=math.max(fall.top,root.Position.Y)
@@ -434,6 +488,7 @@ function Flow.start(blocked)
             if t>=.31 and not swing[2] then
                 swing[2]=true
                 Flow.contact(root.Position+root.CFrame.LookVector*3,Color3.fromHex("6ffae1"),1,true)
+                if Flow.onPalm then Flow.onPalm(root) end
             end
             if t>=.67 then swing=nil end
         end

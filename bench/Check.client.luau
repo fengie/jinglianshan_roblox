@@ -16,7 +16,7 @@ local function run()
         local prop = assert(workspace:WaitForChild(key,5),key)
         assert(prop.PrimaryPart == prop.Origin and prop.Core.CanCollide,key)
         for _,detail in prop:GetChildren() do
-            assert(detail.Anchored and detail.CanCollide == (detail == prop.Core),key.." / "..detail.Name)
+            assert(detail.Anchored and detail.CanCollide == detail.CanQuery and not detail.CanTouch and (detail~=prop.Origin or not detail.CanCollide),key.." / "..detail.Name)
         end
         local copy = prop:Clone()
         local target = prop:GetPivot() * CFrame.Angles(0,math.pi/2,0)

@@ -53,7 +53,7 @@ def town(scene, name, scope):
             block("Post",(s*87,24,j*186),(8,48,8),"962d24","Wood",True)
             block("Cap",(s*87,46,j*186),(15,7,14),GOLD,"Metal")
             block("Beacon",(s*76,35,j*186),(5,11,5),"ffb955","Neon")
-        block("Arch",(0,50,s*186),(208,6,18),tile,"Slate")
+        block("Arch",(0,50,s*186),(208,6,18),tile,"Slate",True)
         block("Tablet",(0,43,s*186),(32,11,4),"703326","Wood")
         block("Garden",(s*347,.05,76),(166,.1,280),leaf,"Grass")
         block("Rill",(s*250,.05,76),(16,.1,280),"61b8be","Glass")
@@ -91,11 +91,11 @@ def town(scene, name, scope):
             block("Eave",(a,h,c),(r,5,.59*r),tile,"Slate",True)
             block("Frieze",(a,h-3,c+.29*r),(r,2,3),GOLD,"Metal")
             for s in (-1,1):
-                block("Wing",(a+s*r*.55,h+r*.047,c),(r*.17,5,.6*r),tile,"Slate",False,s*.55)
-                block("Ridge",(a+s*r*.21,h+r*.108,c),(r*.5,r*.07,r*.53),tile,"Slate",False,-s*.39)
+                block("Wing",(a+s*r*.55,h+r*.047,c),(r*.17,5,.6*r),tile,"Slate",True,s*.55)
+                block("Ridge",(a+s*r*.21,h+r*.108,c),(r*.5,r*.07,r*.53),tile,"Slate",True,-s*.39)
             block("Crest",(a,h+r*.21,c),(r*.33,4,r*.55),GOLD,"Metal")
             if i<2 and role=="Relay":
-                block("Loft",(a,h+r*.165,c),(r*.54,r*.29,r*.38),"862e25","WoodPlanks")
+                block("Loft",(a,h+r*.165,c),(r*.54,r*.29,r*.38),"862e25","WoodPlanks",True)
                 block("Gallery",(a,h+r*.254,c+r*.196),(r*.5,r*.075,3),"dfac65","Fabric")
                 for k in (-2,-1,0,1,2):
                     block("Mullion",(a+k*r*.093,h+r*.254,c+r*.205),(3,r*.09,3),tile,"Wood")
@@ -115,8 +115,8 @@ def town(scene, name, scope):
             rest["$properties"]["CanTouch"] = True
             for k in (-1,1):
                 block("LodgeWall",(a+k*33,h/2,317),(2,h,46),"efe0c7","Brick",True)
-                block("Roof",(a+k*19,h+6,318),(44,4,66),tile,"Slate",False,-k*.35)
-            block("Lintel",(a,h-1,286),(79,3,6),GOLD,"Metal")
+                block("Roof",(a+k*19,h+6,318),(44,4,66),tile,"Slate",True,-k*.35)
+            block("Lintel",(a,h-1,286),(79,3,6),GOLD,"Metal",True)
 
 
 def grounds(seed):

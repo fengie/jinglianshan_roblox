@@ -35,7 +35,7 @@ def lake(seed, walkable=False):
         for x in (22,24):
             tile("Thread",sign*x,.02,62,.32,.04,228,GOLD,"Metal")
         curb = tile("Curb",sign*27,1,134,2,2,84,WHITE,solid=True)
-        gallery = tile("Gallery",sign*84,35,20,25,2,144,JADE)
+        gallery = tile("Gallery",sign*84,35,20,25,2,144,JADE,solid=True)
         tile("Frieze",sign*72,33,20,1,2,144,GOLD)
         tile("Coping",sign*95,1,20,2,2,144,WHITE,solid=True)
         canopy = gallery["$properties"]
@@ -50,8 +50,8 @@ def lake(seed, walkable=False):
         for z in (-42,82):
             # Deliberately frame the corners outside both traffic strips.
             x = sign*77
-            tile("Planter",x,1,z,7,2,7,JADE)
-            tile("Trunk",x,6,z,1.4,10,1.4,"58392f")
+            tile("Planter",x,1,z,7,2,7,JADE,solid=True)
+            tile("Trunk",x,6,z,1.4,10,1.4,"58392f",solid=True)
             for level in range(4):
                 canopy = tile("Pine",x+sign*(level%2*3-1),8+level*2,z,1,1,1,
                               ("1c5251","346657","287366","508365")[level])

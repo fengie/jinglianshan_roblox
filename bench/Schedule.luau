@@ -104,6 +104,54 @@ function Schedule.interrupt(actor,kind,now,face)
     return true
 end
 
+
+-- Training only. Rank and school are supplied by the caller, never by a daily activity.
+local styles={
+    TempleGong={"Bell palm","Resonant kick","Thunder seal"},
+    BronzeUrn={"Stone fist","Iron sweep","Mountain seal"},
+    TeaCounter={"Leaf palm","Willow kick","Spring rain"},
+    SpiceBins={"Ember fist","Cinder sweep","Red sun"},
+    WaterTrough={"Wave palm","Eddy kick","Rising tide"},
+}
+local ranks={Keeper=0,Disciple=1,Guard=1,Elder=2,Master=3}
+function Schedule.fighter(seed,school,realm)
+    local style=styles[school]
+    local moves={{name="Open palm",pose="Palm",reach=5,wind=.42}}
+    if style then
+        for i=1,math.min(realm,#style) do
+            local kick=draw(seed,i,71)%2==0
+            table.insert(moves,{name=style[i],pose=if kick then "Kick" else "Palm",
+                reach=5+i,wind=.47-.06*i})
+        end
+    end
+    return {moves=moves,seed=seed,turn=0}
+end
+
+function Schedule.challenge(actor,school,now,face,range)
+    if actor.dead or now<actor.rejoin or range>8 then return end
+    local f=actor.fighter or Schedule.fighter(actor.seed,school,ranks[actor.role] or 0)
+    actor.fighter=f
+    if not Schedule.interrupt(actor,"Hit",now,face) then return end
+    f.turn+=1
+    local moves=f.moves
+    local pick=1+draw(f.seed,f.turn,97)%#moves
+    local move=if range>moves[pick].reach then moves[#moves] else moves[pick]
+    actor.counter={move=move,at=now+move.wind}
+    return move
+end
+
+-- One decision per incoming attack, one range and visibility check at release.
+function Schedule.counter(actor,now,inReach)
+    local c=actor.counter
+    if not c or now<c.at then return end
+    actor.counter=nil
+    if not actor.dead and now<c.at+.22 and now<actor.rejoin and inReach(c.move.reach) then
+        actor.reaction=c.move
+        actor.recover=now+.24
+        return c.move
+    end
+end
+
 -- A district receives a leg only when the server changes a duty.
 function Schedule.assign(actor,view,origin)
     local path=view.path
@@ -135,6 +183,7 @@ local function onDuty(actor,now,reacting)
 end
 
 function Schedule.sample(actor,now)
+    if actor.recover and now>=actor.recover then actor.reaction,actor.recover=brace,nil end
     local reacting = now<actor.rejoin
     local t = math.max(now,actor.rejoin)-delay(actor,now)+actor.offset
     if actor.duty then return onDuty(actor,t-actor.offset,reacting) end

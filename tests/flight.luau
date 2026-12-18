@@ -63,6 +63,27 @@ for _,mode in {"ground","rising","falling","during"} do
     local pass=flight(mode)
     ok=ok and pass
 end
+-- Start high enough to outlast cooldown and both double taps.
+root.CFrame=CFrame.new(at+Vector3.yAxis*200)
+root.AssemblyLinearVelocity=Vector3.zero
+task.wait(.15)
+local function burst(k)
+    tap(k)
+    task.wait(.055)
+    local start=root.Position
+    tap(k)
+    task.wait(.32)
+    return ((root.Position-start)*Vector3.new(1,0,1)).Magnitude
+end
+local first=burst(W)
+task.wait(.24)
+local second=burst(Enum.KeyCode.A)
+assert(char.Humanoid.FloorMaterial==Enum.Material.Air and first>60 and second<14)
+task.wait(1.6)
+assert(char.Humanoid.FloorMaterial~=Enum.Material.Air)
+local again=burst(Enum.KeyCode.S)
+print("Air charge",first,second,again)
+assert(again>60)
 travel:FireServer("@01 Gate")
 print("G82 air complete",ok)
 assert(ok)

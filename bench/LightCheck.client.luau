@@ -125,10 +125,12 @@ local function veil(folder,x,y,z,width,origin)
         fog.WindAffectsDrag = true
         fog.Squash = NumberSequence.new(-.62)
         fog.Lifetime = NumberRange.new(4,6)
-        fog.Speed = NumberRange.new(1,4)
+        fog.EmissionDirection=Enum.NormalId.Right
+        fog.Speed = NumberRange.new(9,16)
         fog.Acceleration = Vector3.new(1,.65,0)
         fog.LightInfluence = .42
         fog.Rate = if origin then 2 else 2.4
+        if not origin then anchor.Size=Vector3.new(width*1.65,8,width) end
         fog.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0,1),
             NumberSequenceKeypoint.new(.3,.39),NumberSequenceKeypoint.new(.68,.66),NumberSequenceKeypoint.new(1,1)})
     end
@@ -495,7 +497,7 @@ if flow then
     local function practice()
         if not view and not player:GetAttribute("BrowsingGallery") then flow.practice() end
     end
-    local formButton=button("X  Palm",0,Enum.KeyCode.X,practice)
+    local formButton=button("M1  Palm",0,nil,practice)
     formButton.AnchorPoint=Vector2.new(0,1)
     formButton.Position=UDim2.new(0,8,1,-115)
 end
@@ -623,7 +625,7 @@ input.InputBegan:Connect(function(key, handled)
         end
         if travelMenu.Visible then return end
     end
-    if flow and key.KeyCode==Enum.KeyCode.X and not view then flow.practice() return end
+    if flow and key.UserInputType==Enum.UserInputType.MouseButton1 and not view then flow.practice() return end
     selectView(key.KeyCode)
 end)
 player.CharacterRemoving:Connect(function()
@@ -693,6 +695,56 @@ if routes then
         banner.Text,banner.Visible = text,true
         untilTime = os.clock()+6
     end
+    local combat=require(script.Parent.Schedule)
+    local sparring=nil
+    local function clearLine(root,actor)
+        local q=RaycastParams.new()
+        q.FilterType=Enum.RaycastFilterType.Exclude
+        q.FilterDescendantsInstances={root.Parent,actor.root.Parent}
+        q.RespectCanCollide=true
+        return not workspace:Raycast(root.Position,actor.root.Position-root.Position,q)
+    end
+    flow.onPalm=function(root)
+        if sparring then return end
+        local nearest,range=nil,8
+        for _,list in {walkers,motions} do
+            for _,a in list do
+                if a.dead or not a.root then continue end
+                local d=a.root.Position-root.Position
+                if d.Magnitude>range or d.Magnitude<.01 or root.CFrame.LookVector:Dot(d.Unit)<.55 then continue end
+                if clearLine(root,a) then nearest,range=a,d.Magnitude end
+            end
+        end
+        if not nearest then return end
+        local d=(root.Position-nearest.root.Position)*Vector3.new(1,0,1)
+        if d.Magnitude<.01 then return end
+        local school=if activeTown and activeTown~=river then activeTown.district.Trade.Value else nil
+        local move=combat.challenge(nearest,school,workspace:GetServerTimeNow(),d.Unit,range)
+        if move then
+            sparring={actor=nearest,root=root,rig=nearest.root}
+            notice(nearest.role.."   /   Guard   /   "..move.name)
+        end
+    end
+    local function spar()
+        if not sparring then return end
+        local a,r=sparring.actor,sparring.root
+        if not a.counter or a.root~=sparring.rig or not a.root:IsDescendantOf(workspace)
+            or not r:IsDescendantOf(workspace) or r.Parent~=player.Character or r.Parent.Humanoid.Health<=0 then
+            a.counter,sparring=nil,nil
+            return
+        end
+        local move=combat.counter(a,workspace:GetServerTimeNow(),function(reach)
+            local d=r.Position-a.root.Position
+            return d.Magnitude<=reach and d:Dot(a.face)>0 and clearLine(r,a)
+        end)
+        if not a.counter then
+            if move then
+                flow.contact(r.Position,Color3.fromRGB(100,218,255),.8,true)
+                notice(move.name.."   /   Counter landed")
+            else notice("Counter avoided") end
+            sparring=nil
+        end
+    end
     local journal=banner:Clone()
     journal.Name="SectJournal"
     journal.Position=UDim2.new(.5,0,0,48)
@@ -750,7 +802,9 @@ if routes then
         local function piece(name,x,y,z,w,h,d,color,material,yaw,roll)
             local p = Instance.new("Part")
             p.Name,p.Anchored = name,true
-            p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow = false,false,false,false
+            local solid = name=="Stele" or name=="Foot" or name=="Pine" or name=="Eave"
+                or name=="Roof" or name=="Tier" or name=="Light" or name=="Finial"
+            p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow = solid,false,solid,false
             p.Size,p.Color,p.Material = Vector3.new(w,h,d),Color3.fromHex(color),material
             p.CFrame = CFrame.new(home+Vector3.new(x,y,z))*CFrame.Angles(0,yaw or 0,roll or 0)
             if name=="Bough" then
@@ -865,7 +919,7 @@ if routes then
                     local prop = workspace.Exhibits[key]:Clone()
                     for _,p in prop:GetDescendants() do
                         if p:IsA("BasePart") then
-                            p.CanCollide,p.CanTouch,p.CanQuery = false,false,false
+                            p.CanTouch = false
                         end
                     end
                     prop:ScaleTo(1.4)
@@ -954,38 +1008,40 @@ if routes then
                 nextRegion = "Gallery"
             end
         end
-        if nextRegion==region then
-            if banks then
-                for _,bank in banks:GetChildren() do
-                    local fog = bank.ParticleEmitter
-                    local show = (body.Position-bank.Position).Magnitude>bank.Size.X*.48
-                    if show~=fog.Enabled then
-                        fog.Enabled = show
-                        if not show then fog:Clear() end
-                    end
-                end
-            end
-            return
-        end
-        if banks then banks:Destroy() banks=nil end
-        region = nextRegion
-        if not region then return end
-        banks = Instance.new("Folder")
-        banks.Name = "ValleyAir"
-        for _,side in {-1,1} do
-            if region==river then
-                veil(banks,side*110,-4,108,58,Vector3.new(-640,0,0))
-                veil(banks,side*107,29,-193,85,Vector3.new(-640,0,0))
-            elseif region=="Gallery" then
-                veil(banks,side*56,5,22,51,Vector3.zero)
-                veil(banks,side*87,17,-144,108,Vector3.zero)
-            else
-                local home = region.floor.Position
-                veil(banks,side*82,15,-166,86,home)
-                veil(banks,side*151,19,-260,100,home)
+        if nextRegion~=region then
+            if banks then banks:Destroy() banks=nil end
+            region=nextRegion
+            if not region then return end
+            banks=Instance.new("Folder")
+            banks.Name="ValleyAir"
+            for i=1,8 do
+                veil(banks,0,0,0,62+i%3*12,Vector3.zero)
+                local bank=banks:GetChildren()[i]
+                bank.Name="Wind"..i
+                bank.Size=Vector3.new(bank.Size.X,6,54)
+                bank.ParticleEmitter.Rate=1
             end
         end
-        banks.Parent = workspace
+        if not banks then return end
+        -- Staggered wind lanes. Recycle upwind outside the central sightline.
+        -- World space particles keep drifting independently after each source wraps.
+        local t=workspace:GetServerTimeNow()
+        local eye=body.Position
+        local base=if region=="Gallery" or region==river then 0 else region.floor.Position.Y+6
+        for i=1,8 do
+            local bank=banks["Wind"..i]
+            local lane=(i-1)%4
+            local x=(t*(9+lane)+lane*109+math.floor((i-1)/4)*240-eye.X)%480-240
+            local z=math.floor((eye.Z+200-lane*100)/400)*400+lane*100
+                +22*math.sin(t*.12+i*4)
+            local y=base+9+i%3*7+5*math.sin(t*.16+i)
+            local pos=Vector3.new(eye.X+x,y,z)
+            local fog=bank.ParticleEmitter
+            if (bank.Position-pos).Magnitude>520 then fog:Clear() end
+            bank.Position=pos
+            fog.Enabled=(eye-pos).Magnitude>65
+        end
+        if not banks.Parent then banks.Parent=workspace end
     end
     local skyElapsed = 0
     local ranks = {}
@@ -1000,6 +1056,7 @@ if routes then
         elapsed += dt
         skyElapsed += dt
         local camera = workspace.CurrentCamera
+        if sparring then spar() end
         if camera and (#walkers>0 or #ranks>0) then
             residents.step(if #ranks>0 then ranks else walkers,camera.CFrame,workspace:GetServerTimeNow())
         end
@@ -1065,6 +1122,7 @@ if routes then
         clearActivity()
         for _,marker in markers do marker:Destroy() end
         clearRanks()
+        flow.onPalm=nil
         flow.close()
         haze(nil)
         residents.close()

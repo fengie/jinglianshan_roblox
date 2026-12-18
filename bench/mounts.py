@@ -11,7 +11,7 @@ class Layer:
     height: float
     color: str
     material: str = "SmoothPlastic"
-    solid: bool = False
+    solid: bool = True
 
     @property
     def size(self):
@@ -68,9 +68,9 @@ def palace_column(floor,soffit,red,white,gold,blue):
 
 def pendant(center,anchor,dark,gold,red):
     return stack(center-4,[
-        ("Fringe",.46,2,red),("Cap",2.2,.4,gold),
-        ("Silk",2.6,3.2,"ff4c16","Neon"),("Cap",2.2,.4,gold),
-        ("Chain",.25,anchor-center-2,dark)])
+        ("Fringe",.46,2,red,"SmoothPlastic",False),("Cap",2.2,.4,gold,"SmoothPlastic",False),
+        ("Silk",2.6,3.2,"ff4c16","Neon",False),("Cap",2.2,.4,gold,"SmoothPlastic",False),
+        ("Chain",.25,anchor-center-2,dark,"SmoothPlastic",False)])
 
 
 def samples():

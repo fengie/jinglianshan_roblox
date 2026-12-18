@@ -66,9 +66,9 @@ def bay(style):
             block(m,"Post"+key,x,7,z,1.8,13,1.8,RED,True)
             block(m,"Foot"+key,x,.75,z,2.8,1.5,2.8,SLATE,True,"Slate")
             block(m,"Band"+key,x,12,z,2.25,.65,2.25,GOLD,material="Metal")
-            block(m,"Bracket"+key,x,13,z,5,1.4,3,WOOD)
-        block(m,"Lintel"+str(i),0,13,13*i,32,2,2,WOOD)
-        block(m,"Rail"+str(i),13*i,13,0,2,2,24,WOOD)
+            block(m,"Bracket"+key,x,13,z,5,1.4,3,WOOD,True)
+        block(m,"Lintel"+str(i),0,13,13*i,32,2,2,WOOD,True)
+        block(m,"Rail"+str(i),13*i,13,0,2,2,24,WOOD,True)
     if style=="Gallery":
         return m
     for side in (-1,1):
@@ -83,7 +83,7 @@ def bay(style):
         if style=="Corner":
             block(m,"Return",15,5.96,0,1,11.92,32,PAPER,True)
         if style=="Door":
-            block(m,"Closed",0,5,12.7,12,10,.4,RED)
+            block(m,"Closed",0,5,12.7,12,10,.4,RED,True)
             block(m,"Seam",0,5,13,.16,10,.2,GOLD)
         if style=="Lattice":
             block(m,"Glass",0,7,12.6,21,7,.25,"edaa54")
@@ -111,7 +111,7 @@ def roof(style):
         if style=="Flat":
             break
     if style!="Flat":
-        block(m,"Spine",0,7.9,z,w,1,2,GOLD)
+        block(m,"Spine",0,7.9,z,w,1,2,GOLD,True)
     if style=="Spire":
         for i in range(4):
             block(m,f"Finial{i}",0,9+i*1.6,0,4-i,1.6,4-i,GOLD,material="Metal")

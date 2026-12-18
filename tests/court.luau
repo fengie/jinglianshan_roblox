@@ -18,7 +18,9 @@ for _,entry in {{1400,"TempleGong"},{120,"BronzeUrn"},{2680,"TeaCounter"},{760,"
     local layers={}
     for _,p in items do
         if p.kind~="Part" then continue end
-        assert(p.Parent==items and p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch and not p.CastShadow)
+        assert(p.Parent==items and p.Anchored and p.CanCollide==p.CanQuery and not p.CanTouch and not p.CastShadow)
+        local solids={Foot=true,Pine=true,Stele=true,Roof=true,Tier=true,Light=true,Finial=true,Eave=true}
+        assert(p.CanCollide==(solids[p.Name]==true),p.Name)
         local a,s=p.CFrame,p.Size
         if a.Y+s.Y/2>.1 and a.Y-s.Y/2<36 then
             assert(a.Z+math.sqrt(s.X*s.X+s.Z*s.Z)/2<=-160 and math.abs(a.X)-s.X/2>=36,p.Name)
