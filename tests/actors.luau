@@ -141,4 +141,37 @@ assert(next(prices,next(prices))~=nil)
 local shop={opens=10,closes=12,kind="Shop",stock=1,price=5}
 assert(Schedule.visit(one,shop,11) and one.goods==1 and one.coins==75)
 assert(not Schedule.visit(two,shop,11) and not Schedule.visit(one,shop,12))
+local sentry,elder=actor(81,1),actor(82,2)
+sentry.guard,sentry.sect,elder.leader,elder.sect=true,"A",true,"A"
+assert(Actors.hit(sentry,invader,1,"A")=="Plead")
+assert(Actors.alarm("A",invader,{sentry,elder})==elder,"pleading guard blocked escalation")
+assert(Actors.turn(sentry,invader,29,12,false)=="Plead")
+assert(Actors.turn(elder,invader,29,12,false,"A")=="SaluteAndWard")
+assert(not Actors.update(sentry,invader,30,false,"Mercy"))
+assert(Schedule.activity(sentry,window(30),30)=="Train")
+assert(not Actors.update(elder,invader,41,false))
+for i=1,128 do
+    local sale={opens=0,closes=10,kind="Auction",price=100,reserve=1,seed=i}
+    local first,last=actor(91,1),actor(92,1)
+    first.coins,last.coins=120,120
+    assert(Schedule.bid(first,sale,0) and Schedule.bid(last,sale,1))
+    Actors.hit(first,invader,5)
+    assert(sale.buyer==last and not first.lot)
+    if i%4==0 then
+        last.tracker,last.kin=true,{[record.victim]=true}
+        assert(Actors.track(last,record,false))
+    elseif i%4==1 then
+        last.guard,last.sect=true,"A"
+        assert(Actors.alarm("A",qi,{last})==last)
+    else
+        Actors.hit(last,invader,if i%4==2 then 1 else 100)
+    end
+    assert(not sale.buyer and not sale.high and not last.lot and not last.held)
+    assert(not Schedule.bid(last,sale,2))
+    Actors.update(first,invader,3,true,"Mercy")
+    local offer=Schedule.bid(first,sale,4)
+    assert(offer and Schedule.closeLot(sale,10)==first.id)
+    assert(first.coins==120-offer and not first.lot and first.goods==1)
+    assert(last.coins==120 and not last.goods and not Schedule.closeLot(sale,11))
+end
 print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")

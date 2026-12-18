@@ -137,7 +137,12 @@ At calendar boundaries call Schedule.activity before moving a routine forward.
 Hold the ordinary duty while committed. Recompute from current venue time on
 resolution. Never pay a skipped duty. Use separate session coins for sample
 commerce. Validate proximity and inventory before visit or bid. Give each lot
-an integer price, positive reserve, seed and opening interval. Close or cancel
+an integer price, positive reserve, seed and opening interval. A bid requires
+continued participation. Combat, tracking and death withdraw it immediately.
+Call Schedule.withdraw on departure. Outbid actors have no remaining obligation.
+Reopen bidding from reserve within the original window and require fresh offers.
+Process events in time order, settling expired lots before later incidents.
+Close or cancel
 each lot on expiry or teardown, release reservations and discard ended windows.
 No persisted currency or client authority. Run tests/server.py with Luau for
 rate, incident, resource and settlement checks. Visual and multiplayer behavior

@@ -259,6 +259,14 @@ function Schedule.visit(a,event,now)
     return true
 end
 
+-- One standing offer, no automatic reinstatement of outbid buyers.
+function Schedule.withdraw(a)
+    local lot=a.lot
+    if not lot or lot.buyer~=a then return false end
+    lot.buyer,lot.high,a.lot,a.held=nil,nil,nil,nil
+    return true
+end
+
 function Schedule.bid(a,lot,now)
     if Schedule.activity(a,lot,now)~="Bid" or lot.closed or a.held then return end
     -- Stable private valuation per lot. Repeated calls cannot reroll a budget.
@@ -266,22 +274,21 @@ function Schedule.bid(a,lot,now)
     local opening=math.floor(lot.price*(80+draw(a.seed,lot.seed,420)%6)/100)
     local offer=math.max(lot.reserve,(lot.high or 0)+1,opening)
     if offer<1 or offer>math.min(value,a.coins) then return end
-    if lot.buyer then lot.buyer.held=nil end
-    lot.high,lot.buyer,a.held=offer,a,offer
+    if lot.buyer then Schedule.withdraw(lot.buyer) end
+    lot.high,lot.buyer,a.held,a.lot=offer,a,offer,lot
     return offer
 end
 
 function Schedule.closeLot(lot,now,cancel)
     if lot.closed or (not cancel and now<lot.closes) then return end
     lot.closed=true
-    local buyer=lot.buyer
-    lot.buyer=nil
+    local buyer,price=lot.buyer,lot.high
     if not buyer then return end
-    buyer.held=nil
-    if cancel or buyer.dead or buyer.coins<lot.high then return end
-    buyer.coins-=lot.high
+    Schedule.withdraw(buyer)
+    if cancel or buyer.dead or buyer.target or buyer.coins<price then return end
+    buyer.coins-=price
     buyer.goods=(buyer.goods or 0)+1
-    return buyer.id,lot.high
+    return buyer.id,price
 end
 
 return Schedule
