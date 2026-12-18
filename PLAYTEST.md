@@ -156,6 +156,10 @@ and the strike has already landed. For SaluteAndWard, forward a non-nil detail
 as the request once. Dispatch arrival only when the ally actually reaches the
 fight. At the search deadline the old request expires even if arrival runs
 before the next turn. A dispatched turn already processes the search timeout.
+The first activity, visit, bid attempt or perception update at or after the
+deadline also clears the old incident. Use the same trusted time for the
+clock and the action. Select the current window once. Never replay skipped
+visits. Seeing the former target after expiry needs a fresh encounter.
 During a fight, feed Pursue into Actors.run only while moving. Request Qi
 when the turn supplies a technique. On Recover, release sprint and its trail,
 call Actors.run with both intents false and keep observing the same target.

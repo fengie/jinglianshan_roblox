@@ -395,4 +395,38 @@ for _,tickFirst in {true,false} do
     assert(chosen==guard and guard.target==new.id and not guard.untilTime)
     session:stop(14)
 end
+-- A missed combat tick must not decide whether a resident can attend or trade.
+for _,now in {13.99,14,17,20,30} do
+    for _,tickFirst in {true,false} do
+        for _,kind in {"Training","Shop","Auction","Sight"} do
+            local resident,enemy=actor(331,1),actor(332,1)
+            resident.coins=100
+            local event={kind=kind,opens=10,closes=20,price=100,stock=1,reserve=85,seed=3}
+            local clock=Schedule.session(if kind=="Auction" then {event} else {})
+            Actors.dispatchHit(clock,0,{},resident,enemy,1)
+            assert(Actors.dispatchTurn(clock,1,{},resident,enemy,18,true)=="Pursue")
+            assert(Actors.dispatchTurn(clock,2,{},resident,enemy,18,false)=="Search")
+            local function tick() Actors.dispatchTurn(clock,now,{},resident,enemy,18,false) end
+            if tickFirst then tick() end
+            local eligible=now>=14 and now<20
+            if kind=="Training" then
+                local intent=clock:at(now,Schedule.activity,resident,event,now)
+                assert(intent==(if now<14 then "Search" elseif eligible then "Train" else "Routine"))
+            elseif kind=="Sight" then
+                local mode=clock:at(now,Actors.update,resident,enemy,now,true)
+                assert(mode==(if now<14 then "Fight" else nil))
+            elseif kind=="Shop" then
+                assert(clock:at(now,Schedule.visit,resident,event,now)==eligible)
+            else
+                assert(clock:bid(now,resident,event)==(if eligible then 85 else nil))
+            end
+            assert((resident.target~=nil)==(now<14))
+            if not tickFirst and kind~="Sight" then tick() end
+            clock:stop(31)
+            local paid=if eligible and kind=="Shop" then 100 elseif eligible and kind=="Auction" then 85 else 0
+            assert(resident.coins==100-paid and (resident.goods or 0)==(if paid>0 then 1 else 0))
+            assert(not resident.held and not resident.lot and not event.buyer)
+        end
+    end
+end
 print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")
