@@ -299,6 +299,61 @@ end
 local function auction(t)
     return {kind="Auction",opens=0,closes=t,seed=8,price=100,reserve=85}
 end
+-- A delayed callback must not restore a departed bidder. At the exact close,
+-- the old life keeps the settled purchase regardless of timer delivery order.
+for _,at in {9.99,10,10.01,1000} do
+    for _,timerFirst in {true,false} do
+        local sale,buyer,nextBuyer=auction(10),actor(450,1),actor(451,1)
+        local c=Schedule.session({sale})
+        buyer.coins,nextBuyer.coins=100,100
+        assert(c:bid(1,buyer,sale)==85)
+        local wrong=Schedule.session({})
+        assert(not pcall(Actors.depart,wrong,at,buyer) and buyer.held==85 and not buyer.departed)
+        wrong:stop(0)
+        if timerFirst then c:advance(at) end
+        assert(Actors.depart(c,at,buyer))
+        assert(not buyer.dead and not buyer.lot and not buyer.held and not sale.buyer)
+        assert(not c:bid(at,buyer,sale))
+        local shop={kind="Shop",opens=0,closes=2000,price=1,stock=1}
+        assert(not Schedule.visit(buyer,shop,at) and shop.stock==1)
+        assert(Schedule.activity(buyer,shop,at)=="Departed")
+        if at<10 then assert(c:bid(at,nextBuyer,sale)==85) end
+        c:stop(math.max(at,10))
+        assert(not Actors.depart(c,at,buyer))
+        local winner,other=if at<10 then nextBuyer else buyer,if at<10 then buyer else nextBuyer
+        assert(winner.coins==15 and winner.goods==1 and other.coins==100 and not other.goods)
+    end
+end
+
+for _,who in {"leader","foe","ally"} do
+    local c=Schedule.session({})
+    local leader,foe,ally,resident=actor(460,2),actor(461,3),actor(462,4),actor(463,0)
+    leader.leader,leader.sect,ally.sect,resident.sect=true,"A","A","A"
+    local r={leader}
+    assert(select(4,Actors.dispatchHit(c,0,r,resident,foe,1,"A"))==leader)
+    local _,request=Actors.dispatchTurn(c,1,r,leader,foe,10,true,"A")
+    assert(request and leader.ward==30)
+    local gone=({leader=leader,foe=foe,ally=ally})[who]
+    assert(Actors.depart(c,2,gone) and not gone.target and not gone.cover and not gone.called)
+    assert(not Actors.dispatchArrival(c,3,request,leader,foe,ally))
+    assert(not Actors.dash(gone,3,false) and Actors.run(gone,1,true,true)==0)
+    assert(not Actors.hit(resident,gone,100,"A") and resident.hp==99)
+    assert(not Actors.hit(gone,resident,100,"A") and gone.hp==100)
+    if who=="leader" then
+        ally.guard=true
+        assert(select(4,Actors.dispatchHit(c,4,{leader,ally},resident,foe,1,"A"))==ally)
+    elseif who=="foe" then
+        assert(Schedule.activity(leader,lesson,6)=="Preach")
+        assert(Schedule.activity(resident,lesson,6)=="Listen")
+        assert(not leader.ward and not leader.called and not leader.targetLife)
+    else
+        local replacement=actor(464,4)
+        replacement.sect="A"
+        assert(Actors.dispatchArrival(c,4,request,leader,foe,replacement))
+    end
+    c:stop(7)
+end
+
 for _,at in {9.99,10,10.01,1000} do
     for _,timerFirst in {true,false} do
         local sale,bidder=auction(10),actor(230,0)

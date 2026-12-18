@@ -34,7 +34,7 @@ end
 -- A nil speed releases the override to the caller's ordinary walk controller.
 function Actors.run(a,dt,wantsRun,wantsQi)
     assert(dt>=0 and dt<math.huge)
-    if a.hp<=0 then return 0,nil,nil,0 end
+    if a.departed or a.hp<=0 then return 0,nil,nil,0 end
     if not wantsRun then
         a.stamina=math.min(100,a.stamina+10*dt)
         a.qi=math.min(a.maxQi,a.qi+10*dt)
@@ -58,14 +58,14 @@ function Actors.distance(t)
 end
 
 function Actors.dash(a,now,air)
-    if a.hp<=0 or now<a.ready or (air and a.airUsed) then return false end
+    if a.departed or a.hp<=0 or now<a.ready or (air and a.airUsed) then return false end
     if air then a.airUsed=true end
     a.ready=now+.55
     return true
 end
 
 function Actors.land(a,supported)
-    if supported then a.airUsed=false end
+    if supported and not a.departed then a.airUsed=false end
 end
 
 -- One current commitment. Caller owns spatial evidence, actor lookup and event delivery.
@@ -87,6 +87,10 @@ local function engage(a,target,mode)
         a.cover.untilTime=nil
     end
     a.untilTime=nil
+    -- Only the small lifetime flag survives on observers. Never retain a rig,
+    -- roster or actor. Tracking by ID alone still needs a host observation.
+    if target.rank and not target.life then target.life={} end
+    a.targetLife=target.life
     a.target,a.mode,a.targetRank=target.id,mode,target.rank
     return mode
 end
@@ -94,14 +98,27 @@ end
 local function resolve(a)
     standDown(a)
     a.help,a.flankHelp=nil,nil
-    a.resting=nil
+    a.resting,a.targetLife=nil,nil
     a.target,a.mode,a.targetRank,a.flank=nil,nil,nil,nil
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
 end
 
+-- Permanently retire this session identity. Due sales win ties with departure.
+-- Do not turn a disconnect into a death or rely on a final combat tick.
+function Actors.depart(clock,now,a)
+    if a.departed then return false end
+    assert(not a.lot or a.lot.session==clock,"departure requires the auction clock")
+    clock:advance(now)
+    if a.lot then a.withdraw(a) end
+    resolve(a)
+    a.departed=true
+    if a.life then a.life.ended=true end
+    return true
+end
+
 -- Shared with the schedule so a delayed combat tick cannot suppress a current duty.
 function Actors.expireSearch(a,now)
-    if a.untilTime and now>=a.untilTime then resolve(a) end
+    if (a.targetLife and a.targetLife.ended) or (a.untilTime and now>=a.untilTime) then resolve(a) end
 end
 
 local function response(a,enemy)
@@ -119,6 +136,7 @@ local function defending(a,enemy)
 end
 
 function Actors.hit(a,enemy,damage,grounds)
+    if a.departed or enemy.departed then return end
     if a.hp<=0 or enemy.hp<=0 or enemy.id==a.id or not (damage>0 and damage<math.huge) then return end
     -- A formation absorbs a bounded amount only against its marked threat at home.
     if a.ward and a.target==enemy.id and grounds and grounds==a.sect then
@@ -154,7 +172,7 @@ end
 function Actors.update(a,enemy,now,visible,outcome)
     Actors.expireSearch(a,now)
     if a.dead or not a.target or a.target~=enemy.id then return end
-    if enemy.dead or outcome=="Escaped" or outcome=="Departed"
+    if enemy.departed or enemy.dead or outcome=="Escaped" or outcome=="Departed"
         or (outcome=="Mercy" and a.mode=="Plead") then
         resolve(a)
     elseif not visible then
@@ -171,7 +189,7 @@ function Actors.update(a,enemy,now,visible,outcome)
 end
 
 function Actors.sight(a,other,reputation)
-    if a.dead or a.target or other.dead or a.id==other.id then return end
+    if a.departed or other.departed or a.dead or a.target or other.dead or a.id==other.id then return end
     if reputation=="Righteous" and a.rank==0 then return "Bow" end
     if reputation=="Evil" then
         if a.rank==0 or a.rank<other.rank then return "Flee" end
@@ -181,10 +199,10 @@ end
 
 -- Supply only the local duty roster. Prefer the least sufficient defender.
 function Actors.alarm(sect,enemy,roster,now)
-    if not sect or enemy.dead then return end
+    if not sect or enemy.departed or enemy.dead then return end
     local defender,leader
     for _,a in roster do
-        if a.sect~=sect or a.dead or a.id==enemy.id then continue end
+        if a.sect~=sect or a.departed or a.dead or a.id==enemy.id then continue end
         if now then Actors.expireSearch(a,now) end
         if defending(a,enemy) then return a,a.mode end
         if a.target then continue end
@@ -200,6 +218,7 @@ end
 
 -- Issue at most one request per confrontation. Arrival requires a real available ally.
 function Actors.call(a,grounds)
+    if a.targetLife and a.targetLife.ended then resolve(a) return end
     if a.mode~="SaluteAndWard" or a.called or not grounds or grounds~=a.sect then return end
     a.ward=30
     a.called={source=a.id,target=a.target,channel=if a.righteous then "Alliance" else "Sect",sect=a.sect}
@@ -207,6 +226,7 @@ function Actors.call(a,grounds)
 end
 
 function Actors.arrive(request,leader,enemy,ally,now)
+    if leader.departed or enemy.departed or ally.departed then return false end
     if leader.untilTime then
         if not now or not (now > -math.huge and now < math.huge) then return false end
         Actors.expireSearch(leader,now)
@@ -222,7 +242,7 @@ function Actors.arrive(request,leader,enemy,ally,now)
 end
 
 function Actors.track(a,death,witness)
-    if a.dead or a.target or a.rank==0 or not a.tracker or not a.kin or not a.kin[death.victim]
+    if a.departed or a.dead or a.target or a.rank==0 or not a.tracker or not a.kin or not a.kin[death.victim]
         or a.id==death.killer or not (death.trace or witness) then return false end
     engage(a,{id=death.killer},"Track")
     return true
@@ -230,6 +250,7 @@ end
 
 -- Reuse the seeded school deck. Caller checks visibility and supplies authoritative range.
 function Actors.strike(a,enemy,now,range,visible,grounds)
+    if a.departed or enemy.departed then return end
     if a.mode~="Fight" or a.target~=enemy.id or a.dead or enemy.dead or not visible
         or now<a.strikeAt or a.stamina<strikeCost-tolerance or not (range>=0) then return end
     local f=a.fighter

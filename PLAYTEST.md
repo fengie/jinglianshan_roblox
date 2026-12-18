@@ -138,9 +138,14 @@ until the guard resumes duty. At the 12-second search deadline another hit
 must recall a defender even before a combat tick. Test direct hits and strikes.
 With an empty post, further hits retry at most every two seconds per caller
 and threat. A responder shares a notice with callers without retaining them.
-Before removing a defender, resolve its current encounter with Departed via
-dispatchTurn. Removing it from a roster alone sends no event. Use the dispatch
-functions for repeated attacks so calls and defense stay connected.
+Use Actors.depart(clock, now, actor) before dropping a life from its roster
+and before stopping the clock. It settles due sales first, releases future
+holds and ends defense without a death. Duplicate removal is harmless.
+A stale roster cannot reassign that life. Drop the host references, cancel
+pending work and use a fresh life ID on return. A streamed-out character
+still in the simulation keeps its life. A Departed outcome on dispatchTurn
+ends only that encounter. Observers release a retired target on their next
+turn or duty check. For tracking by ID alone send the outcome explicitly.
 
 At calendar boundaries call Schedule.activity before moving a routine forward.
 Hold the ordinary duty while committed. Recompute from current venue time on
@@ -148,7 +153,7 @@ resolution. Never pay a skipped duty. Use separate session coins for sample
 commerce. Validate proximity and inventory before visit or bid. Give each lot
 an integer price, positive reserve, seed and opening interval. A bid requires
 continued participation. Combat, tracking and death withdraw it immediately.
-Call Schedule.withdraw on departure. Outbid actors have no remaining obligation.
+Use Schedule.withdraw only to cancel an offer while staying active. Outbid actors have no remaining obligation.
 Reopen bidding from reserve within the original window and require fresh offers.
 Use one Schedule.session(lots) for the simulation window. Supply fresh lots
 from all venues, keep their deadlines fixed and use one server time source.
