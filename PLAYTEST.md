@@ -156,6 +156,11 @@ and the strike has already landed. For SaluteAndWard, forward a non-nil detail
 as the request once. Dispatch arrival only when the ally actually reaches the
 fight. At the search deadline the old request expires even if arrival runs
 before the next turn. A dispatched turn already processes the search timeout.
+During a fight, feed Pursue into Actors.run only while moving. Request Qi
+when the turn supplies a technique. On Recover, release sprint and its trail,
+call Actors.run with both intents false and keep observing the same target.
+Below 12 stamina the actor rests until 24 to resume pursuit. In reach,
+12 is enough to strike. Advance resources once per elapsed interval.
 Use clock:at(now,action,...) for other actions, passing their usual arguments including time
 where required. Never dispatch a raw hit first. Process equal-time actions in
 server order. Expiry wins ties. Earlier hits withdraw the bid. Late events
