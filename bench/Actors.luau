@@ -61,14 +61,14 @@ end
 -- One current commitment. Caller owns spatial evidence, actor lookup and event delivery.
 local function engage(a,target,mode)
     if a.lot then a.withdraw(a) end
-    if a.target~=target.id then a.called,a.ward=nil,nil end
+    if a.target~=target.id then a.called,a.ward,a.flank=nil,nil,nil end
     a.untilTime=nil
-    a.target,a.mode=target.id,mode
+    a.target,a.mode,a.targetRank=target.id,mode,target.rank
     return mode
 end
 
 local function resolve(a)
-    a.target,a.mode=nil,nil
+    a.target,a.mode,a.targetRank,a.flank=nil,nil,nil,nil
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
 end
 
@@ -95,6 +95,13 @@ function Actors.hit(a,enemy,damage,grounds)
         damage-=absorbed
     end
     a.hp=math.max(0,a.hp-damage)
+    -- Damage still lands. A diversion cannot cancel a stronger pending defense
+    -- or refresh its search timer. Keep only the last secondary alarm.
+    if a.hp>0 and a.mode=="SaluteAndWard" and a.target~=enemy.id and enemy.rank<=a.targetRank then
+        local flank=grounds and grounds==a.sect and a.flank~=enemy.id
+        if flank then a.flank=enemy.id end
+        return a.mode,flank
+    end
     local mode=if a.hp==0 then "Dead" else response(a,enemy)
     -- A suppressed repeat hit can still leave the post undefended.
     local lost=(mode=="Dead" or mode=="Plead") and defending(a,enemy)
@@ -122,6 +129,7 @@ function Actors.update(a,enemy,now,visible,outcome)
         elseif a.mode=="Fight" then a.mode="Search" end
     else
         a.untilTime=nil
+        a.targetRank=enemy.rank
         a.mode=response(a,enemy)
     end
     return a.mode
