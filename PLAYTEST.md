@@ -6,7 +6,7 @@ Apply this to visuals, maps, movement, UI, combat, residents, persistence and ne
 
 Run the [tour](#automated-sweep-before-a-performance-claim) for client changes. Compare frame tails, stalls and visible motion through entry, steady play and recovery. For shared work compare server step stalls, send rate and retained instances, heap and process memory under matched active and idle loads. Include disconnect, respawn and teardown. Repeat suspect windows and isolate one change. Use the GameDev window checks. Hold expansion on repeatable regressions until repaired or rolled back. A pass on one machine does not clear lower tiers, multiplayer capacity or long sessions.
 
-Clouds use hidden placement guides and a local pool of up to 32 moving particle sources. Check the 16 particles per second steady emission limit and one startup puff per source. Inspect soft edges, gaps, travel and fade in Play. Test C off and on, reduced motion, travel between peaks and teardown. Script counters cannot verify rendered particles.
+Clouds use hidden placement guides and a local pool of up to 32 moving particle sources. Check the 16 particles per second steady emission limit and one startup puff per source. At Mirror Lake watch both side towers from the approach for 30 seconds. Look for a passing cloud that hides part of a floor and reveals it again while the entrance remains readable. Record p99 alongside p95 and max. Inspect soft edges, gaps, travel and fade in Play. Test C off and on, reduced motion, travel between peaks and teardown. Script counters cannot verify rendered particles.
 
 ## R6 and flicker
 

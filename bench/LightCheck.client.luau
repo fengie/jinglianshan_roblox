@@ -100,6 +100,17 @@ local function cloudBudget(count)
     return slots,rate
 end
 
+-- Place a passing bank across the flanking towers. Keep the low veil
+-- below the paths and leave the inner court free of spawn points.
+local function bankProfile(tower,x,y,z,width)
+    if tower then
+        local side=if x<0 then -1 else 1
+        return side*(69+(math.abs(x)-61)*.42), math.clamp(y+19,32,72),
+            -112+(z%23), math.clamp(width*1.08,55,73)
+    end
+    return x,y,z,math.clamp(width*.78,42,110)
+end
+
 local layer
 local pool,guides={},{}
 local originalWind=workspace.GlobalWind
@@ -120,11 +131,12 @@ local function wisp(index)
     fog.Texture="rbxasset://textures/particles/smoke_main.dds"
     fog.Lifetime=NumberRange.new(5,7)
     fog.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),
-        NumberSequenceKeypoint.new(.18,.54),NumberSequenceKeypoint.new(.56,.66),
+        NumberSequenceKeypoint.new(.19,.09),NumberSequenceKeypoint.new(.53,.22),
+        NumberSequenceKeypoint.new(.77,.67),
         NumberSequenceKeypoint.new(1,1)})
-    fog.Squash=NumberSequence.new({NumberSequenceKeypoint.new(0,-.28),
-        NumberSequenceKeypoint.new(.58,-.54),NumberSequenceKeypoint.new(1,-.77)})
-    fog.LightInfluence=.48
+    fog.Squash=NumberSequence.new({NumberSequenceKeypoint.new(0,-.08),
+        NumberSequenceKeypoint.new(.58,-.45),NumberSequenceKeypoint.new(1,-.77)})
+    fog.LightInfluence=.68
     fog.EmissionDirection=Enum.NormalId.Right
     fog.SpreadAngle=Vector2.new(8,10)
     fog.Acceleration=Vector3.new(.5,.32,1.25)
@@ -152,15 +164,19 @@ local function setLayer(folder)
     for i=1,slots do
         local part=parts[1+math.floor((i-.5)*#parts/slots)]
         local scale=part.Contour.Scale
-        local width=math.clamp(scale.X,48,146)
+        local tower=routes and folder.Name=="Mists" and part.Name:sub(1,7)=="Cumulus"
+        local origin=if tower then routes["08 Mirror lake"].Value else Vector3.zero
+        local offset=part.Position-origin
+        local x,y,z,width=bankProfile(tower,offset.X,offset.Y,part.Position.Z,scale.X)
         local speed=math.clamp(width*.15,10,22)
         local anchor=pool[i] or wisp(i)
-        anchor.Position=Vector3.new(-speed*3,0,-5)
+        anchor.Position=Vector3.new(x-offset.X-speed*3,y-offset.Y,z-part.Position.Z-5)
         local fog=anchor.CloudSilk
-        fog.Rate=rate
+        fog.Rate=if tower then .32 else rate
         fog.Speed=NumberRange.new(speed*.8,speed*1.2)
-        fog.Size=NumberSequence.new(width*.55,width*1.12)
-        fog.Color=ColorSequence.new(part.Color)
+        fog.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,width*.56),
+            NumberSequenceKeypoint.new(.32,width,width*.24),NumberSequenceKeypoint.new(1,width*1.1)})
+        fog.Color=ColorSequence.new(part.Color:Lerp(Color3.fromRGB(127,159,192),.48))
         anchor.Parent=part
         fog.Enabled=true
         fog:Emit(1)
