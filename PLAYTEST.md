@@ -2,6 +2,29 @@
 
 ## Visible runtime review
 
+Freeze the build and the intended player outcome before testing. Record the
+baseline, requirements, meaningful gain and cost limit privately. Keep the
+following instructions away from the observer.
+
+* Give a fresh observer ordinary Play without coaching or prior context.
+  If they can only watch, use one private continuous recording with game
+  sound. Preserve their exact first reaction, inferred purpose, next action,
+  evidence and limits against that build before discussing intent. The owner
+  indexes the entire session through action, result and recovery afterward.
+  A model turntable or an agent's impression cannot establish player acceptance.
+* While they explore, work on a separate copy. Reproduce known failures,
+  reconcile the research behind the shared rule and correct it at source.
+  For example, if a rack and its full-size counterpart disagree, trace both
+  to the library and placement rules. Regenerate that pair, check a second
+  entry sharing the rule and compare an unrelated entry against baseline.
+  Never patch only the displayed copy.
+* Replay the whole route including return to the gate. Use a fresh observer
+  for material changes. Record preferences separately. Default to one matched
+  comparison per hypothesis and keep the simpler passing option on a tie.
+  If both fail, hold the affected family and revisit the rule or missing
+  evidence before another variant. Keep technical, observer and player
+  results separate in the parent report.
+
 Use real Play visibly on H1 throughout. Check the actual foreground viewport before starting. Compare every interval from arrival through interaction, interruption and recovery with observed high-quality reference moments. Inspect controls, environment, character appearance and behavior, motion, sound, HUD and performance even outside the feature under test. Record missed intervals and incidental defects, repair the shared cause, check related instances and replay before acceptance. Use the parent experience report and evidence review. Builds and scripted probes alone leave acceptance open.
 
 At spawn keep chat visible. Character, Travel and time of day occupy separate cells in the third row. Check their bounds and text on desktop and narrow screens. Open Travel and confirm it receives clicks over covered cells. Close it, open Character by touch and N, close and respawn. Repeat in court and at the lake. Check both chat and the controls remain usable.
