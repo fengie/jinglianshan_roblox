@@ -79,7 +79,8 @@ for _,rank in {0,1,4,5} do
     assert(chief.hp==97)
     if rank<=4 then
         assert(chief.target==threat.id and chief.ward==30 and chief.untilTime==14)
-        assert(Actors.arrive(aid,chief,threat,help))
+        assert(not Actors.arrive(aid,chief,threat,help),"search requires an observation time")
+        assert(Actors.arrive(aid,chief,threat,help,3))
         assert(not Actors.update(chief,threat,14,false))
         assert(not chief.ward and not chief.flank and not chief.targetRank)
     else
@@ -257,4 +258,64 @@ clock:stop(10)
 clock:stop(10)
 assert(not pcall(clock.advance,clock,12) and #clock.pending==0)
 assert(later.closed and not later.session and not z.held and z.coins==100 and not z.goods)
+for _,at in {13.99,14,1000} do
+    for _,timerFirst in {false,true} do
+        local resident,foe,chief,ally=actor(301,0),actor(302,3),actor(303,2),actor(304,4)
+        resident.sect,chief.sect,ally.sect,chief.leader="A","A","A",true
+        local roster={chief}
+        local lot=auction(14)
+        local session=Schedule.session({lot})
+        ally.coins=100
+        assert(session:bid(0,ally,lot)==85)
+        local mode,alert,_,defender=Actors.dispatchHit(session,0,roster,resident,foe,1,"A")
+        assert(mode=="Plead" and alert and defender==chief)
+        local stance,aid=Actors.dispatchTurn(session,1,roster,chief,foe,2,true,"A")
+        assert(stance=="SaluteAndWard" and aid.target==foe.id)
+        Actors.dispatchTurn(session,2,roster,chief,foe,2,false,"A")
+        local function tick()
+            Actors.dispatchTurn(session,at,roster,chief,foe,2,false,"A")
+        end
+        if timerFirst then tick() end
+        local accepted=Actors.dispatchArrival(session,at,aid,chief,foe,ally)
+        if not timerFirst then tick() end
+        assert(accepted==(at<14))
+        if accepted then
+            assert(ally.target==foe.id and not ally.held and ally.coins==100)
+            Actors.dispatchTurn(session,14,roster,chief,foe,2,false,"A")
+        else
+            assert(not ally.target and ally.goods==1 and ally.coins==15)
+        end
+        assert(not chief.called and not chief.target and not chief.ward)
+        session:stop(math.max(14,at))
+        assert(not pcall(Actors.dispatchArrival,session,1001,aid,chief,foe,ally))
+    end
+end
+
+do
+    local thief,watch,chief=actor(311,1),actor(312,1),actor(313,2)
+    watch.guard,watch.sect,chief.leader,chief.sect=true,"A",true,"A"
+    watch.steadfast=true
+    local session,roster=Schedule.session({}),{watch,chief}
+    Actors.dispatchHit(session,0,roster,watch,thief,95,"A")
+    assert(watch.mode=="Fight" and not chief.target)
+    -- A second resident can trigger the same chain through an NPC strike.
+    Actors.dispatchHit(session,1,roster,thief,watch,1,"A")
+    local mode,move,reaction,alarm,death,backup=Actors.dispatchTurn(session,3,roster,thief,watch,2,true,"A")
+    assert(mode=="Attack" and move and reaction=="Dead" and alarm and death.killer==thief.id)
+    assert(backup==chief and chief.target==thief.id)
+    session:stop(4)
+end
+for _,tickFirst in {true,false} do
+    local guard,old,new,resident=actor(321,1),actor(322,1),actor(323,1),actor(324,0)
+    guard.guard,guard.sect,resident.sect=true,"A","A"
+    local session,roster=Schedule.session({}),{guard}
+    Actors.dispatchHit(session,0,roster,guard,old,1,"A")
+    Actors.dispatchTurn(session,2,roster,guard,old,1,false,"A")
+    local function tick() Actors.dispatchTurn(session,14,roster,guard,old,1,false,"A") end
+    if tickFirst then tick() end
+    local _,_,_,chosen=Actors.dispatchHit(session,14,roster,resident,new,1,"A")
+    if not tickFirst then tick() end
+    assert(chosen==guard and guard.target==new.id and not guard.untilTime)
+    session:stop(14)
+end
 print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")
