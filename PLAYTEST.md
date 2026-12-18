@@ -138,7 +138,17 @@ until the guard resumes duty. At the 12-second search deadline another hit
 must recall a defender even before a combat tick. Test direct hits and strikes.
 With an empty post, further hits retry at most every two seconds per caller
 and threat. A responder shares a notice with callers without retaining them.
-Use Actors.depart(clock, now, actor) before dropping a life from its roster
+The server profile initializer returns changed, active and the shared clock.
+Use the clock with workspace:GetServerTimeNow(). The first server station
+lookup creates one mortal session actor. active(player) returns the account
+and that actor, withholding the account during combat. Profile saves contain
+neither the actor nor session coins. PlayerRemoving retires the actor before
+any save wait. Shutdown retires remaining actors and stops the clock.
+The offline suite runs those handlers with simulated events and a paused
+write. Verify actual delivery separately in Studio by using a station before
+leaving, then rejoining and repeating with a second client still present.
+
+For separately managed actors use Actors.depart(clock, now, actor) before dropping a life from its roster
 and before stopping the clock. It settles due sales first, releases future
 holds and ends defense without a death. Duplicate removal is harmless.
 A stale roster cannot reassign that life. Drop the host references, cancel

@@ -19,7 +19,7 @@ if args.place:
     modules = replay_scripts(args.place, revision)
 else:
     modules = {name: (here.parent / "bench" / f"{name}.luau").read_text(encoding="utf8")
-               for name in ("Actors", "Schedule", "Flow")}
+               for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire")}
 
 
 def destinations():
@@ -97,9 +97,14 @@ with tempfile.TemporaryDirectory() as directory:
     assert source.count(dependency) == 1
     flow = source.split("-- Runtime")[0].replace(dependency, "(function()\n"+actors+"\nend)()")
     simulation = Path(directory) / "actors.luau"
+    actor_fixture = (here/"actors.luau").read_text(encoding="utf8")
+    for name in ("Profiles", "Ledger", "Attire"):
+        marker = "-- MODULE " + name
+        assert actor_fixture.count(marker) == 1
+        actor_fixture = actor_fixture.replace(marker, modules[name])
     simulation.write_text(flow + "\nlocal Schedule=(function()\n" + sampler + "\nend)()\n"
                           + source[source.index("function Flow.runTrail"):source.index("local run=game")]
-                          + (here/"actors.luau").read_text(encoding="utf8"), encoding="utf8")
+                          + actor_fixture, encoding="utf8")
     subprocess.run([args.luau, str(simulation)], check=True)
     if args.place:
         print(f"Offline actor replay passed for {revision} using shipped Actors, Schedule and Flow rules.")

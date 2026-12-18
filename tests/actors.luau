@@ -545,6 +545,93 @@ for _,now in {13.99,14,17,20,30} do
         end
     end
 end
+-- Drive the actual profile callbacks, including a yielding write. No live store.
+local function profileRemoval(at,shutdown)
+    local now,close,writeStarted=0,nil,false
+    local function signal()
+        return {Connect=function(self,f)
+            self.fire=f
+            return {Disconnect=function() self.fire=nil end}
+        end}
+    end
+    local players={PlayerRemoving=signal(),PlayerAdded=signal(),GetPlayers=function() return {} end}
+    local function visitor()
+        return {UserId=1,Parent=players,CharacterAdded=signal(),CharacterAppearanceLoaded=signal()}
+    end
+    local p=visitor()
+    local workspace={GetServerTimeNow=function() return now end}
+    local task={spawn=function(f,...)
+        local co=coroutine.create(f)
+        assert(coroutine.resume(co,...))
+        return co
+    end,wait=coroutine.yield,delay=function() return {} end,cancel=function() end}
+    local Instance={new=function() return {} end}
+    local script={Parent={Ledger=(function()
+        -- MODULE Ledger
+    end)()}}
+    local function require(value) return value end
+    local storage={Actors=Actors,CharacterSheet={OnServerEvent=signal(),FireClient=function() end},
+        Attire=(function()
+            -- MODULE Attire
+        end)()}
+    local store={GetAsync=function() return nil end}
+    local services={Players=players,RunService={IsStudio=function() return true end},
+        HttpService={GenerateGUID=function() return "saved" end},
+        StarterPlayer={StarterPlayerScripts={Schedule=Schedule}},
+        DataStoreService={GetDataStore=function() return store end}}
+    local game={GameId=1,ReplicatedStorage=storage,GetService=function(_,name) return services[name] end,
+        BindToClose=function(_,f) close=f end}
+    local start=(function()
+        -- MODULE Profiles
+    end)()
+    local accounts,lot={},auction(10)
+    local changed,active,clock=start(accounts,{lot})
+    players.PlayerAdded.fire(p)
+    local account,life=active(p)
+    assert(account and life.rank==0 and life.qi==0 and not account.actor)
+    assert(select(2,active(p))==life)
+    life.coins=100
+    assert(clock:bid(0,life,lot)==85)
+    now=at
+    if not shutdown then
+        account.points=9
+        changed(p)
+        function store:UpdateAsync(_,mutate)
+            local row=mutate(nil)
+            assert(row.points==9 and not row.actor and not row.coins and not row.target)
+            writeStarted=true
+            coroutine.yield()
+            return row
+        end
+        local leaving=task.spawn(players.PlayerRemoving.fire,p)
+        assert(writeStarted and life.departed and not active(p) and not accounts[p])
+        players.PlayerRemoving.fire(p)
+        assert(coroutine.resume(leaving) and coroutine.status(leaving)=="dead")
+        p.Parent=nil
+        players.PlayerAdded.fire(p)
+        assert(not accounts[p] and not p.CharacterAdded.fire)
+        local replacement=visitor()
+        players.PlayerAdded.fire(replacement)
+        local _,fresh=active(replacement)
+        assert(fresh.id~=life.id and not fresh.departed)
+        local enemy=actor(971,1)
+        Actors.dispatchHit(clock,now,{},fresh,enemy,1)
+        assert(not active(replacement))
+        Actors.depart(clock,now,enemy)
+        assert(active(replacement))
+    end
+    close()
+    assert(clock.stopped and not next(accounts) and life.departed and not life.lot and not lot.buyer)
+    assert(life.coins==(if at<10 then 100 else 15) and (life.goods or 0)==(if at<10 then 0 else 1))
+    players.PlayerAdded.fire(visitor())
+    assert(not next(accounts))
+end
+for _,at in {9.99,10,11} do
+    profileRemoval(at,false)
+    profileRemoval(at,true)
+end
+print("Profile removal, pending save, rejoin and shutdown passed")
+
 -- CLI only. Keep observers alive through collection so a target reference
 -- cannot disappear simply because the entire simulated world was dropped.
 local function checkRetirement()
