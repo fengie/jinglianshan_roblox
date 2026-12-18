@@ -545,4 +545,36 @@ for _,now in {13.99,14,17,20,30} do
         end
     end
 end
+-- CLI only. Keep observers alive through collection so a target reference
+-- cannot disappear simply because the entire simulated world was dropped.
+local function checkRetirement()
+    local weak=setmetatable({}, {__mode="k"})
+    local observers={}
+    local function cycle(i)
+        local lot=auction(10)
+        local clock=Schedule.session({lot})
+        local buyer,guard,observer=actor(i*3,1),actor(i*3+1,1),actor(i*3+2,0)
+        buyer.coins=100
+        observers[i]=observer
+        weak[buyer],weak[guard],weak[clock],weak[lot]=true,true,true,true
+        assert(clock:bid(0,buyer,lot)==85)
+        Actors.dispatchHit(clock,1,{},observer,guard,1)
+        assert(observer.target==guard.id)
+        Actors.depart(clock,2,guard)
+        Actors.depart(clock,3,buyer)
+        clock:stop(4)
+        assert(not lot.buyer and not buyer.lot and #clock.pending==0)
+    end
+    local control={}
+    weak[control]=true
+    for i=1,4096 do cycle(i) end
+    collectgarbage("collect")
+    collectgarbage("collect")
+    assert(weak[control])
+    for object in weak do assert(object==control,"retired actor or venue retained") end
+    for _,observer in observers do
+        assert(Schedule.activity(observer,nil,5)=="Routine" and not observer.targetLife)
+    end
+end
+checkRetirement()
 print("Shared actors passed movement, incidents, kin, calendar, auction and cleanup")

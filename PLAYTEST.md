@@ -147,6 +147,12 @@ still in the simulation keeps its life. A Departed outcome on dispatchTurn
 ends only that encounter. Observers release a retired target on their next
 turn or duty check. For tracking by ID alone send the outcome explicitly.
 
+The offline tests/server.py replay keeps 4,096 observers and a control alive
+while collecting retired actors, auction lots and clocks through weak keys.
+Check this in the pinned Luau CLI only. Never force collection in gameplay.
+Repeat live departures with the server retention test to measure engine
+instances, connections and memory separately.
+
 At calendar boundaries call Schedule.activity before moving a routine forward.
 Hold the ordinary duty while committed. Recompute from current venue time on
 resolution. Never pay a skipped duty. Use separate session coins for sample
