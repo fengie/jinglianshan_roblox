@@ -81,6 +81,7 @@ function residents.assign(actor,view,origin)
         actor.root,actor.prompt,actor.last,actor.position=nil,nil,nil,nil
         actor.lag,actor.rejoin,actor.dead=0,0,false
         actor.counter,actor.fighter,actor.recover=nil,nil,nil
+        actor.alert,actor.resources,actor.alertUntil=nil,nil,nil
         actor.role=if view.identity:match("^Rites") then "Keeper" else "Disciple"
         actor.seed=actor.seedBase or actor.seed
         actor.seedBase=actor.seed
@@ -105,6 +106,7 @@ local function create(actor)
     actor.root = rig.HumanoidRootPart
     rig:SetAttribute("Role",actor.role)
     rig:SetAttribute("ResidentId",actor.seed)
+    rig:SetAttribute("CombatRank",Schedule.rank(actor))
     if actor.role=="Master" then
         torso.Color = Color3.fromHex("f3e6cd")
         rig.Sash.Color = Color3.fromHex("cf992e")
@@ -126,7 +128,7 @@ local function create(actor)
         end)
         local health = rig.Humanoid.Health
         rig.Humanoid.HealthChanged:Connect(function(value)
-            if value<health and value>0 then respond(actor,"Hit") end
+            if value<health and value>0 and not actor.alertUntil then respond(actor,"Hit") end
             if value<=0 then actor.dead=true prompt.Enabled=false end
             health = value
         end)
@@ -140,6 +142,32 @@ local function create(actor)
     end
 end
 
+function residents.alert(target,lists,school,now,root,realm,clearLine)
+    if target.dead or not target.root or now<(target.alertUntil or 0) then return end
+    target.alertUntil=now+.6
+    local rig=target.root.Parent
+    local health=rig.Humanoid.Health
+    rig.Humanoid.Health=math.max(0,health-(8+Schedule.playerRank(realm)*4))
+    if rig.Humanoid.Health<=0 then target.dead=true end
+    local candidates={}
+    for _,list in lists do
+        for _,actor in list do
+            if actor.dead or not actor.root or actor.folder~=target.folder then continue end
+            local difference=root.Position-actor.root.Position
+            local flat=difference*Vector3.new(1,0,1)
+            if flat.Magnitude<.01 or difference.Magnitude>24 or math.abs(difference.Y)>2 or not clearLine(root,actor) then continue end
+            local point=actor.root.Position-Vector3.new(0,3,0)
+            table.insert(candidates,{actor=actor,face=flat.Unit,range=flat.Magnitude,point=point})
+        end
+    end
+    local defender,move,status=Schedule.alert(target,candidates,school,now,realm)
+    if target.dead then
+        if target.prompt then target.prompt.Enabled=false end
+        status=target.role.." / Down   "..(status or "")
+    end
+    return defender,move,status
+end
+
 function residents.step(list,view,clock)
     if not prototype then return end
     local profile = residents.profile
@@ -147,6 +175,7 @@ function residents.step(list,view,clock)
     local made = false
     local eye,forward = view.Position,view.LookVector
     for _,actor in list do
+        if actor.alertUntil and clock>=actor.alertUntil then actor.alertUntil=nil end
         if actor.dead then continue end
         if not actor.root then
             if made then continue end

@@ -1,3 +1,13 @@
+-- Session-only sprint. Charge elapsed time at the previously granted speed.
+local function advanceSprint(s,dt,moving,cultivator)
+    s.stamina=math.clamp(s.stamina+dt*(if s.mode>0 then -10 else 10),0,100)
+    s.qi=math.clamp(s.qi+dt*(if s.mode==2 then -20 else 10),0,100)
+    s.tired=s.stamina==0 or (s.tired and s.stamina<25)
+    s.spent=s.qi==0 or (s.spent and s.qi<25)
+    s.mode=if not moving or not s.want or s.tired then 0
+        elseif cultivator and not s.save and not s.spent then 2 else 1
+end
+
 -- Shared assembly court. The main gallery also keeps its source racks on display.
 local snap = require(game.ServerStorage.Snap)
 local kit = workspace.Kit
@@ -163,6 +173,74 @@ visit.OnServerEvent:Connect(function(player, destination)
     avatar:SetAttribute("AtLake",lake)
 end)
 
+-- Sprint sessions
+if game.ReplicatedStorage:FindFirstChild("Travel") then
+    local run=game:GetService("RunService")
+    local sprint=Instance.new("RemoteEvent")
+    sprint.Name="Sprint"
+    local sessions={}
+    local function setup(p)
+        if p:GetAttribute("Realm")==nil then p:SetAttribute("Realm","Mortal") end
+        sessions[p]={stamina=100,qi=100,mode=0,switch=-math.huge}
+    end
+    players.PlayerAdded:Connect(setup)
+    players.PlayerRemoving:Connect(function(p) sessions[p]=nil end)
+    for _,p in players:GetPlayers() do setup(p) end
+    local function update(p,s)
+        while sessions[p]==s do
+            local avatar=p.Character
+            local root=avatar and avatar:FindFirstChild("HumanoidRootPart")
+            local human=avatar and avatar:FindFirstChildOfClass("Humanoid")
+            if not root or not human or human.Health<=0 or s.avatar~=avatar then s.want=false end
+            local moving=false
+            if s.want and not human.Sit and not root.Anchored then
+                local v=root.AssemblyLinearVelocity
+                moving=v.X*v.X+v.Z*v.Z>1
+            end
+            local now=os.clock()
+            local previous=s.mode
+            advanceSprint(s,now-s.time,moving,p:GetAttribute("Realm")=="Qi Condensation")
+            s.time=now
+            if previous~=s.mode then
+                if previous==0 then s.base=human.WalkSpeed end
+                if human and avatar==s.avatar then
+                    human.WalkSpeed=if s.mode==2 then 36 elseif s.mode==1 then 24 else s.base
+                end
+            end
+            local stamina,qi=math.round(s.stamina),math.round(s.qi)
+            if previous~=s.mode or stamina~=s.lastStamina or qi~=s.lastQi then
+                sprint:FireClient(p,stamina,qi,s.mode)
+                s.lastStamina,s.lastQi=stamina,qi
+            end
+            if not s.want and s.stamina==100 and s.qi==100 then break end
+            task.wait(.2)
+        end
+        s.time=nil
+    end
+    sprint.OnServerEvent:Connect(function(p,request)
+        local s=sessions[p]
+        if not s then return end
+        if request=="realm" and run:IsStudio() and os.clock()-s.switch>=1 then
+            s.switch=os.clock()
+            p:SetAttribute("Realm",if p:GetAttribute("Realm")=="Mortal" then "Qi Condensation" else "Mortal")
+        elseif request=="spar" and run:IsStudio() and os.clock()-(s.lastHit or -math.huge)>=1 then
+            -- Gallery defenders are local. Only the requesting tester can take damage.
+            s.lastHit=os.clock()
+            local body=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+            if body and body.Health>0 then body:TakeDamage(8) end
+        elseif request=="stop" then
+            s.want=false
+        elseif request=="run" or request=="save" then
+            if s.avatar~=p.Character then s.mode=0 end
+            s.avatar,s.want,s.save=p.Character,true,request=="save"
+            if not s.time then
+                s.time=os.clock()
+                task.spawn(update,p,s)
+            end
+        end
+    end)
+    sprint.Parent=game.ReplicatedStorage
+end
 -- Studio sample
 local run = game:GetService("RunService")
 if run:IsStudio() then

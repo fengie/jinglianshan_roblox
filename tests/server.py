@@ -62,7 +62,7 @@ handlers = client[client.index("local inspectText = browse.Text"):client.index("
 fixture = (here / "gallery.luau").read_text(encoding="utf8")
 with tempfile.TemporaryDirectory() as directory:
     fit = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8")
-    arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
+    arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Sprint sessions")]
     path = Path(directory) / "arrivals.luau"
     simulation = (here/"arrivals.luau").read_text(encoding="utf8")
     stops = "".join(f'["{i:02} {name}"]=vector.create({x},{y},{z}),'
@@ -95,6 +95,10 @@ with tempfile.TemporaryDirectory() as directory:
     driver = driver.replace("-- STATIONS",adapter.split("-- Replace the field trial")[0])
     duties.write_text(driver.replace("-- RULES",rules).replace("-- SCHEDULE",sampler),encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(duties)],check=True)
+    sprint = Path(directory) / "sprint.luau"
+    logic = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8").split("-- Shared assembly court")[0]
+    sprint.write_text(logic+(here/"sprint.luau").read_text(encoding="utf8"),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(sprint)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
     step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]
@@ -102,6 +106,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
     test = (here/"residents.luau").read_text(encoding="utf8")
     people_test.write_text(test.replace("-- SAMPLER",sampler).replace("-- STEP",step),encoding="utf8")
+    alerts = Path(directory) / "alerts.luau"
+    alerts.write_text((here/"alerts.luau").read_text(encoding="utf8").replace("-- SAMPLER",sampler),encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(alerts)],check=True)
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(people_test)],check=True)
     cycle = light[light.index("-- Shared 18 minute"):light.index("skyLight = function()")]
     sky_test = Path(directory) / "sky.luau"

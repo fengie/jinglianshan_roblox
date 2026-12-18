@@ -778,6 +778,101 @@ end)
 if routes then
     local towns = {}
     local services = {}
+    local remote=storage:WaitForChild("Sprint")
+    do
+        local guiService=game:GetService("GuiService")
+        local hud=Instance.new("TextLabel")
+        hud.Name="SprintResources"
+        hud.Position=UDim2.fromOffset(10,54)
+        hud.Size=UDim2.fromOffset(139,54)
+        hud.BorderSizePixel=0
+        Instance.new("UICorner",hud).CornerRadius=UDim.new(0,6)
+        hud.Font=Enum.Font.GothamMedium
+        hud.TextSize=12
+        hud.BackgroundColor3=Color3.fromRGB(19,42,52)
+        hud.TextColor3=Color3.fromRGB(255,235,194)
+        hud.Parent=ui
+        local stamina,qi,mode=100,100,0
+        local trail,left,right,boosted
+        local human,healthConnection
+        local function refresh()
+            local realm=player:GetAttribute("Realm") or "Mortal"
+            local hp=if human then math.ceil(human.Health).."/"..math.ceil(human.MaxHealth) else "--"
+            local text=realm.."\nHP "..hp.."\nStamina "..stamina..(if realm=="Qi Condensation" then "   Qi "..qi else "")
+            if hud.Text~=text then hud.Text=text end
+            local character=player.Character
+            local root=character and character:FindFirstChild("HumanoidRootPart")
+            local show=mode>0 and root~=nil and not guiService.ReducedMotionEnabled
+            if show and not trail then
+                left,right=Instance.new("Attachment"),Instance.new("Attachment")
+                left.Position,right.Position=Vector3.new(-.45,0,.5),Vector3.new(.45,0,.5)
+                left.Parent,right.Parent=root,root
+                trail=Instance.new("Trail")
+                trail.Attachment0,trail.Attachment1=left,right
+                trail.Lifetime=.16
+                trail.Transparency=NumberSequence.new(.5,1)
+                trail.Parent=root
+            end
+            if trail then
+                if trail.Enabled~=show then trail.Enabled=show end
+                local boost=mode==2
+                if show and boosted~=boost then
+                    boosted=boost
+                    trail.Color=ColorSequence.new(if boost then Color3.fromRGB(103,241,237) else Color3.fromRGB(248,210,141))
+                end
+            end
+        end
+        local shift,alt=false,false
+        local function send()
+            remote:FireServer(if not shift then "stop" elseif alt then "save" else "run")
+        end
+        local function stop()
+            if shift then shift=false send() end
+            alt=false
+        end
+        local function clear()
+            stop()
+            if healthConnection then healthConnection:Disconnect() end
+            human,healthConnection=nil,nil
+            if trail then
+                trail:Destroy() left:Destroy() right:Destroy()
+                trail,left,right,boosted=nil,nil,nil,nil
+            end
+            mode=0
+            refresh()
+        end
+        local function bind(signal,fn)
+            table.insert(services,signal:Connect(fn))
+        end
+        bind(remote.OnClientEvent,function(a,b,c) stamina,qi,mode=a,b,c refresh() end)
+        bind(player:GetAttributeChangedSignal("Realm"),refresh)
+        bind(guiService:GetPropertyChangedSignal("ReducedMotionEnabled"),refresh)
+        bind(player.CharacterRemoving,clear)
+        local function watchHealth(character)
+            local body=character:WaitForChild("Humanoid",10)
+            if not body or player.Character~=character or not hud.Parent then return end
+            if healthConnection then healthConnection:Disconnect() end
+            human=body
+            healthConnection=body.HealthChanged:Connect(refresh)
+            refresh()
+        end
+        bind(player.CharacterAdded,watchHealth)
+        if player.Character then task.spawn(watchHealth,player.Character) end
+        bind(input.WindowFocusReleased,stop)
+        bind(input.TextBoxFocused,stop)
+        bind(input.InputBegan,function(key,handled)
+            if handled or view or player:GetAttribute("BrowsingGallery") or (travelMenu and travelMenu.Visible) then return end
+            if key.KeyCode==Enum.KeyCode.LeftShift then shift=true send()
+            elseif key.KeyCode==Enum.KeyCode.LeftAlt then alt=true if shift then send() end
+            elseif key.KeyCode==Enum.KeyCode.Z and game:GetService("RunService"):IsStudio() then remote:FireServer("realm") end
+        end)
+        bind(input.InputEnded,function(key)
+            if key.KeyCode==Enum.KeyCode.LeftShift and shift then shift=false send()
+            elseif key.KeyCode==Enum.KeyCode.LeftAlt then alt=false if shift then send() end end
+        end)
+        script.Destroying:Connect(function() clear() hud:Destroy() end)
+        refresh()
+    end
     local stops = routes:GetChildren()
     table.sort(stops,function(a,b) return a.Name < b.Name end)
     for _,i in {2,4,5,7,6} do
@@ -857,11 +952,12 @@ if routes then
         local d=(root.Position-nearest.root.Position)*Vector3.new(1,0,1)
         if d.Magnitude<.01 then return end
         local school=if activeTown and activeTown~=river then activeTown.district.Trade.Value else nil
-        local move=combat.challenge(nearest,school,workspace:GetServerTimeNow(),d.Unit,range)
-        if move then
-            sparring={actor=nearest,root=root,rig=nearest.root}
-            notice(nearest.role.."   /   Guard   /   "..move.name)
+        local defender,move,status=residents.alert(nearest,{walkers,motions},school,
+            workspace:GetServerTimeNow(),root,player:GetAttribute("Realm"),clearLine)
+        if defender and move then
+            sparring={actor=defender,root=root,rig=defender.root}
         end
+        if status then notice(status) end
     end
     local function spar()
         if not sparring then return end
@@ -878,6 +974,7 @@ if routes then
         if not a.counter then
             if move then
                 flow.contact(r.Position,Color3.fromRGB(100,218,255),.8,true)
+                if game:GetService("RunService"):IsStudio() then remote:FireServer("spar") end
                 notice(move.name.."   /   Counter landed")
             else notice("Counter avoided") end
             sparring=nil

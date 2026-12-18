@@ -24,6 +24,10 @@ local decks = {
 local visitors = {greet,play,drill,patrol}
 local brace = {name="Defend",pose="Brace"}
 local reply = {name="Return greeting",pose="Bow"}
+local plead = {name="Plead for peace",pose="Bow"}
+local callHelp = {name="Call for reinforcements",pose="Wave"}
+local delayAttack = {name="Hold the attacker",pose="Brace"}
+local approach = {name="Answer the alert",pose="Brace"}
 
 -- Exact integer products under 2^53. Separate streams for space and activity.
 local function draw(seed,k,salt)
@@ -114,6 +118,29 @@ local styles={
     WaterTrough={"Wave palm","Eddy kick","Rising tide"},
 }
 local ranks={Keeper=0,Disciple=1,Guard=1,Elder=2,Master=3}
+function Schedule.rank(actor)
+    return ranks[actor.role] or 0
+end
+
+function Schedule.playerRank(realm)
+    return if realm=="Qi Condensation" then 1 else 0
+end
+
+function Schedule.resources(actor,now)
+    local state=actor.resources
+    if not state then
+        state={stamina=100,qi=if Schedule.rank(actor)>0 then 100 else 0,at=now}
+        actor.resources=state
+    end
+    local dt=math.max(0,now-state.at)
+    if now>=actor.rejoin then
+        state.stamina=math.min(100,state.stamina+dt*4)
+        if Schedule.rank(actor)>0 then state.qi=math.min(100,state.qi+dt*2) end
+    end
+    state.at=math.max(now,state.at)
+    return state
+end
+
 function Schedule.fighter(seed,school,realm)
     local style=styles[school]
     local moves={{name="Open palm",pose="Palm",reach=5,wind=.42}}
@@ -129,6 +156,9 @@ end
 
 function Schedule.challenge(actor,school,now,face,range)
     if actor.dead or now<actor.rejoin or range>8 then return end
+    local state=Schedule.resources(actor,now)
+    if state.stamina<12 then return end
+    state.stamina-=12
     local f=actor.fighter or Schedule.fighter(actor.seed,school,ranks[actor.role] or 0)
     actor.fighter=f
     if not Schedule.interrupt(actor,"Hit",now,face) then return end
@@ -136,8 +166,69 @@ function Schedule.challenge(actor,school,now,face,range)
     local moves=f.moves
     local pick=1+draw(f.seed,f.turn,97)%#moves
     local move=if range>moves[pick].reach then moves[#moves] else moves[pick]
+    if move~=moves[1] then
+        if state.qi<10 then move=moves[1] else state.qi-=10 end
+    end
     actor.counter={move=move,at=now+move.wind}
     return move
+end
+
+-- Each incident gets at most one counter and one reinforcement signal.
+function Schedule.alert(target,candidates,school,now,realm)
+    local threat=Schedule.playerRank(realm)
+    local defender,backup
+    for _,candidate in candidates do
+        local actor=candidate.actor
+        if actor.dead or candidate.range>24 or now<actor.rejoin then continue end
+        if Schedule.resources(actor,now).stamina<12 then continue end
+        local function stronger(a,b)
+            if not b then return true end
+            local rank,other=Schedule.rank(a.actor),Schedule.rank(b.actor)
+            return rank>other or (rank==other and a.range<b.range)
+        end
+        if stronger(candidate,defender) then
+            backup,defender=defender,candidate
+        elseif stronger(candidate,backup) then backup=candidate end
+    end
+    if not defender or Schedule.rank(defender.actor)<threat and defender.actor==target and not backup then
+        if not target.dead and Schedule.interrupt(target,"Hit",now) then
+            target.reaction=callHelp
+        end
+        return nil,nil,target.role.." / Pleads for peace / Calls for reinforcements"
+    end
+    local actor=defender.actor
+    local outclassed=Schedule.rank(actor)<threat
+    if target~=actor and not target.dead then
+        Schedule.interrupt(target,"Hit",now)
+        target.reaction=if Schedule.rank(target)<threat then plead else callHelp
+    end
+    local travel=math.max(0,defender.range-4)/12
+    local move=Schedule.challenge(actor,school,now,defender.face,math.min(defender.range,4))
+    if not move then return nil,nil,actor.role.." / Calls for reinforcements" end
+    local pause=if outclassed then .7 else 0
+    if travel>0 or pause>0 then
+        local duration=travel*2+pause+move.wind+.65
+        local extension=math.max(0,duration-(actor.rejoin-now))
+        actor.rejoin+=extension
+        actor.lag+=extension
+        actor.counter.at+=travel+pause
+        actor.alert={start=now,point=defender.point,face=defender.face,travel=travel,
+            hold=now+travel+pause+move.wind+.4}
+        actor.reaction=if outclassed then delayAttack else brace
+    end
+    if outclassed then
+        for _,candidate in candidates do
+            local helper=candidate.actor
+            if helper~=actor and helper~=target and not helper.dead and candidate.range<=24 and now>=helper.rejoin then
+                Schedule.interrupt(helper,"Hit",now)
+                helper.reaction=callHelp
+                break
+            end
+        end
+    end
+    local status=if target~=actor and not target.dead then target.role.." / "..(target.reaction or plead).name.."    " else ""
+    status..=actor.role.." / "..(if outclassed then "Holds and calls for reinforcements" else "Answers the alert").." / "..move.name
+    return actor,move,status
 end
 
 -- One decision per incoming attack, one range and visibility check at release.
@@ -185,6 +276,18 @@ end
 function Schedule.sample(actor,now)
     if actor.recover and now>=actor.recover then actor.reaction,actor.recover=brace,nil end
     local reacting = now<actor.rejoin
+    local alert=actor.alert
+    if alert then
+        if now>=actor.rejoin then actor.alert=nil
+        else
+            local elapsed=now-alert.start
+            local amount=math.max(0,math.min(elapsed,alert.travel,alert.travel-math.max(0,now-alert.hold)))
+            local returning=now>alert.hold
+            local walking=alert.travel>0 and (elapsed<alert.travel or returning and amount>0)
+            return alert.point+alert.face*amount*12,if returning then -alert.face else alert.face,
+                if walking then approach else actor.reaction,walking
+        end
+    end
     local t = math.max(now,actor.rejoin)-delay(actor,now)+actor.offset
     if actor.duty then return onDuty(actor,t-actor.offset,reacting) end
     local k = math.floor(t/actor.seconds)
