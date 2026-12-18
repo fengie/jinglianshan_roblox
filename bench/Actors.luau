@@ -70,13 +70,14 @@ end
 -- One current commitment. Caller owns spatial evidence, actor lookup and event delivery.
 local function engage(a,target,mode)
     if a.lot then a.withdraw(a) end
-    if a.target~=target.id then a.called,a.ward,a.flank=nil,nil,nil end
+    if a.target~=target.id then a.called,a.ward,a.flank,a.resting=nil,nil,nil,nil end
     a.untilTime=nil
     a.target,a.mode,a.targetRank=target.id,mode,target.rank
     return mode
 end
 
 local function resolve(a)
+    a.resting=nil
     a.target,a.mode,a.targetRank,a.flank=nil,nil,nil,nil
     a.untilTime,a.alerted,a.called,a.ward=nil,nil,nil,nil
 end
@@ -228,8 +229,14 @@ function Actors.turn(a,enemy,now,range,visible,grounds,outcome)
     local mode=Actors.update(a,enemy,now,visible,outcome)
     if mode=="SaluteAndWard" then return mode,Actors.call(a,grounds) end
     if mode~="Fight" then return mode end
-    if range>5 then return "Pursue",a.stamina>0 and a.qi>0 and a.technique or nil end
-    if a.stamina<strikeCost-tolerance then return "Recover" end
+    -- Avoid alternating run/rest each tick. Keep enough for one strike after a burst.
+    if a.stamina<strikeCost-tolerance then a.resting=true end
+    if a.resting then
+        local threshold=if range>5 then 2*strikeCost else strikeCost
+        if a.stamina<threshold-tolerance then return "Recover" end
+        a.resting=nil
+    end
+    if range>5 then return "Pursue",a.qi>0 and a.technique or nil end
     if now<a.strikeAt then return "Guard" end
     return "Attack",Actors.strike(a,enemy,now,range,visible,grounds)
 end

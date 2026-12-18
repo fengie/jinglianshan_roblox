@@ -2,6 +2,39 @@ local function actor(id,rank,school)
     return Actors.new(id,rank,id,school or "TeaCounter",Schedule)
 end
 local mortal,qi=actor(1,0),actor(2,1)
+-- Close the loop using only the decision as input. Forced rest masks stuck pursuit.
+for rank=0,1 do
+    for _,hz in {10,30,60,120} do
+        local a,b=actor(9,rank),actor(10,rank)
+        Actors.hit(a,b,1)
+        local resting,bursts=false,0
+        for i=1,20*hz do
+            local intent,trail=Actors.turn(a,b,i/hz,15,true)
+            assert(a.mode=="Fight" and a.target==b.id)
+            if intent=="Recover" then
+                assert(not trail and a.stamina<24 and (resting or a.stamina<12))
+                resting=true
+            else
+                assert(intent=="Pursue")
+                if resting then
+                    assert(a.stamina>=24-1e-9 and (trail~=nil)==(rank==1))
+                    bursts+=1
+                    resting=false
+                end
+            end
+            Actors.run(a,1/hz,intent=="Pursue",trail~=nil)
+        end
+        assert(bursts>=3 and bursts<=5)
+        a.stamina=0
+        assert(Actors.turn(a,b,21,15,true)=="Recover")
+        Actors.run(a,1.2,false,false)
+        assert(Actors.turn(a,b,22.2,15,true)=="Recover")
+        assert(Actors.turn(a,b,22.2,4,true)=="Attack" and a.stamina==0)
+        assert(Actors.turn(a,b,23,15,true)=="Recover")
+        Actors.turn(a,b,24,15,true,nil,"Escaped")
+        assert(not a.resting and not a.target)
+    end
+end
 assert(not mortal.technique and mortal.qi==0 and #mortal.fighter.moves==1)
 local d,s,t=Actors.run(mortal,2,true,true)
 assert(d==48 and s==24 and not t and mortal.stamina==80)
