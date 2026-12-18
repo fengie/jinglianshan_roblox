@@ -82,6 +82,13 @@ local prototype = true
 local residents = {}
 local created, writes,poses = 0,0,0
 local cf = {}
+cf.__index=cf
+local blends=0
+function cf:Lerp(other,alpha)
+    assert(alpha>0 and alpha<1)
+    blends+=1
+    return other
+end
 local turn = {LookVector=point(0,0,-1)}
 function turn:Lerp(other) return other end
 cf.__mul = function(a,b) return setmetatable({p=a.p,Rotation=b,LookVector=b.LookVector},cf) end
@@ -101,7 +108,11 @@ local function create(actor)
         if actor.out then actor.jump=math.max(actor.jump,(val.p-actor.out).Magnitude) end
         actor.out=val.p
     end})
-    actor.joints={{setmetatable({},{__newindex=function() poses+=1 end}),CFrame.new(),turn}}
+    local joint={}
+    actor.joints={{setmetatable({}, {__index=joint,__newindex=function(_,key,val)
+        poses+=1
+        joint[key]=val
+    end}),CFrame.new(),turn}}
 end
 -- STEP
 local view={Position=point(0,0,300),LookVector=point(0,0,-1)}
@@ -135,6 +146,22 @@ for _,hz in {25,36,60,120} do
         pose="Look",name="Next"},point(0,0,0))
     residents.step(list,view,5.1)
     assert(a.point.X==4 and a.pose=="Walk")
+end
+do
+    local a=make("Disciple",4)
+    a.jump,a.nextUpdate=0,0
+    local list={a}
+    local face=point(1,0,0)
+    residents.step(list,view,10)
+    assert(Schedule.interrupt(a,"Hit",10.001,face))
+    residents.step(list,view,10.002)
+    a.advance={origin=a.point,face=face,distance=18,start=10.002,speed=36}
+    local before=poses
+    for i=1,24 do residents.step(list,view,10.002+i/36) end
+    assert(poses-before==24 and blends==24 and a.pose=="Brace")
+    residents.step(list,view,10.75)
+    residents.step(list,view,10.78)
+    assert(blends==24 and poses-before==25)
 end
 print("Court stall recovery passed at 25, 36, 60 and 120 Hz")
 
