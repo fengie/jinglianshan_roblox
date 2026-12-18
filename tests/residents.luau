@@ -105,6 +105,39 @@ local function create(actor)
 end
 -- STEP
 local view={Position=point(0,0,300),LookVector=point(0,0,-1)}
+-- A real court visit stalled for 221 ms. Follow the authored corner once
+-- per frame, recover to the unchanged timetable and keep hit timing immediate.
+for _,hz in {25,36,60,120} do
+    local a=make("Disciple",4)
+    a.jump=0
+    Schedule.assign(a,{path={{0,0,0},{16,0,0},{16,0,64}},start=0,pace=16,
+        pose="Look",name="Hall"},point(0,0,0))
+    local list={a}
+    residents.profile={far=0,gap=0,burst=0,created=0}
+    residents.step(list,view,.95)
+    local before=writes
+    residents.step(list,view,1.195)
+    assert(writes==before+1 and residents.profile.gap>.24)
+    assert(a.jump<=1 and a.point.Z<.001,"first corner step "..a.jump)
+    for i=1,2*hz do
+        local t=1.195+i/hz
+        residents.step(list,view,t)
+        assert(a.jump<=1 and (a.point.X==16 or a.point.Z==0))
+    end
+    assert(math.abs(a.point.Z-16*(a.tickAt-1))<.001)
+    residents.step(list,view,3.416)
+    local held=a.point
+    assert(Schedule.interrupt(a,"Hit",3.417))
+    residents.step(list,view,3.418)
+    residents.step(list,view,4)
+    assert(a.pose=="Brace" and a.jump<=1 and (held-a.point).Magnitude<.001)
+    Schedule.assign(a,{path={{4,0,0},{24,0,0}},start=5.1,pace=16,
+        pose="Look",name="Next"},point(0,0,0))
+    residents.step(list,view,5.1)
+    assert(a.point.X==4 and a.pose=="Walk")
+end
+print("Court stall recovery passed at 25, 36, 60 and 120 Hz")
+
 for _,fps in {25,30,36,60,90,144} do
     local actors={}
     created,writes,poses=0,0,0

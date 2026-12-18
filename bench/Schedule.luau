@@ -236,6 +236,7 @@ function Schedule.assign(actor,view,origin)
     for i,p in path do path[i]=origin+Vector3.new(p[1],p[2],p[3]) end
     view.index=1
     view.startDistance=0
+    actor.pathTime=nil
     actor.duty=view
     actor.nextUpdate=0
 end
@@ -260,10 +261,20 @@ local function onDuty(actor,now,reacting)
     return point,direction,duty,walking
 end
 
-function Schedule.sample(actor,now)
+function Schedule.sample(actor,now,present)
     if actor.recover and now>=actor.recover then actor.reaction,actor.recover=brace,nil end
     local reacting = now<actor.rejoin
     local t = math.max(now,actor.rejoin)-delay(actor,now)+actor.offset
+    -- Limit short visible stalls along the leg, never interpolate through walls.
+    -- Keep event times real. Long suspensions and camera cuts resync immediately.
+    if present then
+        local prev=actor.pathTime
+        if prev and actor.tickAt and not actor.hidden and t-prev<=.35 then
+            local gap=now-actor.tickAt
+            t=if reacting then prev else math.min(t,prev+math.min(.05,gap*1.25))
+        end
+        actor.pathTime=t
+    end
     if actor.duty then return onDuty(actor,t-actor.offset,reacting) end
     local k = math.floor(t/actor.seconds)
     if k~=actor.k then plan(actor,k) end

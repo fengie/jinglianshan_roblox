@@ -19,7 +19,7 @@ if args.place:
     modules = replay_scripts(args.place, revision)
 else:
     modules = {name: (here.parent / "bench" / f"{name}.luau").read_text(encoding="utf8")
-               for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire")}
+               for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire", "Residents")}
 
 
 def destinations():
@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as directory:
     duties.write_text(driver.replace("-- RULES",rules).replace("-- SCHEDULE",sampler),encoding="utf8")
     subprocess.run([args.luau,str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
-    presenter = (here.parent/"bench/Residents.luau").read_text(encoding="utf8")
+    presenter = modules["Residents"]
     step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]
     assert light.index("residents.step(motions") < light.index("if elapsed < 1/24")
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")

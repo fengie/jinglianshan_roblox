@@ -156,7 +156,7 @@ function residents.step(list,view,clock)
             -- Refresh immediately on camera turns or when an interruption resets the deadline.
             if not actor.hidden or (actor.point-eye):Dot(forward)<-12 then continue end
         end
-        local point,heading,pack,walking = Schedule.sample(actor,clock)
+        local point,heading,pack,walking = Schedule.sample(actor,clock,true)
         if actor.action~=pack then
             actor.action = pack
             if actor.prompt then actor.prompt.ObjectText = actor.role.." / "..pack.name end
