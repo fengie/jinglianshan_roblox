@@ -4,6 +4,33 @@ This is a kit of interchangeable pieces and a sizing experiment. Districts,
 ecology and layouts are provisional. No settlement, story, combat or rank
 progression is installed in the main game.
 
+## Component study
+
+Run the reviewed Toolbox lookup for tools and findings. Check the original
+sources and active work. When evidence is missing, research the specific gap
+before choosing a rule. In the authorized game development parent, follow
+research/art-direction.md and run `python -B art_study.py --help`. Keep the
+private comparison there. If unavailable, leave style acceptance open.
+
+Select one use, one camera and one cue that must survive. Isolate the part
+with its sockets, contact proxy, open volume and cheapest fallback. Check
+front, side and back in outline, then light and shade, then motion. Break
+the connection and restore the previous working version. Only then assemble
+two pieces and repeat the test in the real route.
+
+| Component | First comparison | Reject |
+| --- | --- | --- |
+| Hair and sleeve | Compare preview and worn R6 with the same pose, face opening and hand reach. Turn, move, remove and reapply. | A default face showing through, a hidden hand, missing marks or increasing instance count |
+| Trunk and crown | Hold the path fixed. Compare the main fork and open sky gap across adjacent seeds and a quarter turn. | Placement changes while every crown repeats, floating foliage or a blocked route |
+| Bay and eave | Keep purpose fixed through a width change. Join a rotated neighbor and traverse twice. | A new unrelated function, flicker at a post, or a decorative shell replacing a usable room |
+
+Use variety.py only after filtering for compatibility. Replay identical seeds,
+then perturb one field and confirm unrelated choices stay fixed. Compare weak
+device frame tails, memory after removal and server cost under matching load.
+Record the first failed or unknown check. Retain the cheaper version until
+a real comparison justifies extra cost. Send a sanitized counterexample,
+repair and retest to the parent before promoting a rule.
+
 ## Try it in Studio
 
 Open **KunlunKit**. In Edit, expand Workspace â†’ Kit. Duplicate entire Models.
