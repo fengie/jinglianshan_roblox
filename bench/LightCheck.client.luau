@@ -170,14 +170,17 @@ local function setLayer(folder)
         local x,y,z,width=bankProfile(tower,offset.X,offset.Y,part.Position.Z,scale.X)
         local speed=math.clamp(width*.15,10,22)
         local anchor=pool[i] or wisp(i)
-        anchor.Position=Vector3.new(x-offset.X-speed*3,y-offset.Y,z-part.Position.Z-5)
         local fog=anchor.CloudSilk
         fog.Rate=if tower then .32 else rate
         fog.Speed=NumberRange.new(speed*.8,speed*1.2)
         fog.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,width*.56),
             NumberSequenceKeypoint.new(.32,width,width*.24),NumberSequenceKeypoint.new(1,width*1.1)})
         fog.Color=ColorSequence.new(part.Color:Lerp(Color3.fromRGB(127,159,192),.48))
+        -- A pooled emitter can render at its old bounds despite reporting
+        -- the right WorldPosition. Apply the offset on the live guide.
+        anchor.Position=Vector3.zero
         anchor.Parent=part
+        anchor.Position=Vector3.new(x-offset.X-speed*3,y-offset.Y,z-part.Position.Z-5)
         fog.Enabled=true
         fog:Emit(1)
     end
