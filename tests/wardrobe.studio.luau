@@ -45,8 +45,14 @@ local function check(code)
         local weld=p:FindFirstChildOfClass("WeldConstraint")
         assert(weld.Part1==p and weld.Part0.Parent==worn)
         if p.Name=="Sleeve" then
-            assert(p.Shape==Enum.PartType.Cylinder and p.Material==Enum.Material.Fabric)
+            assert(p.Shape==Enum.PartType.Cylinder and p.Material==Enum.Material.Plastic)
+            -- R6 torso renders at half-width .71. Test the actual inner edge near the shoulder.
+            local shoulder=p.CFrame:PointToWorldSpace(Vector3.new(.42,0,0))
+            assert(math.abs(shoulder.X)-p.Size.Y*.5 < .71 and shoulder.Y>.8)
+            assert(math.abs(shoulder.X)<math.abs(p.Position.X))
             assert(weld.Part0.Name==(if p.Position.X<0 then "Left Arm" else "Right Arm"))
+        elseif p.Name=="Sash" or p.Name=="Hem" then
+            assert(p.Material==Enum.Material.Plastic and p.Material==worn.Torso.Material)
         elseif p.Name=="Panel" then
             local leg=weld.Part0.Name
             assert(leg==(if p.Position.X<0 then "Left Leg" else "Right Leg"))
