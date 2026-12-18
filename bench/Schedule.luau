@@ -127,11 +127,7 @@ function Schedule.fighter(seed,school,realm)
     return {moves=moves,seed=seed,turn=0}
 end
 
-function Schedule.challenge(actor,school,now,face,range)
-    if actor.dead or now<actor.rejoin or range>8 then return end
-    local f=actor.fighter or Schedule.fighter(actor.seed,school,ranks[actor.role] or 0)
-    actor.fighter=f
-    if not Schedule.interrupt(actor,"Hit",now,face) then return end
+local function wind(actor,f,now,range)
     f.turn+=1
     local moves=f.moves
     local pick=1+draw(f.seed,f.turn,97)%#moves
@@ -140,7 +136,14 @@ function Schedule.challenge(actor,school,now,face,range)
     return move
 end
 
--- One decision per incoming attack, one range and visibility check at release.
+function Schedule.challenge(actor,school,now,face,range)
+    if actor.dead or now<actor.rejoin or range>8 then return end
+    local f=actor.fighter or Schedule.fighter(actor.seed,school,ranks[actor.role] or 0)
+    actor.fighter=f
+    if not Schedule.interrupt(actor,"Hit",now,face) then return end
+    return wind(actor,f,now,range)
+end
+
 function Schedule.counter(actor,now,inReach)
     local c=actor.counter
     if not c or now<c.at then return end
@@ -150,6 +153,81 @@ function Schedule.counter(actor,now,inReach)
         actor.recover=now+.24
         return c.move
     end
+end
+
+-- One local practice opponent. The shared rules own target loss and surrender.
+-- No rewards, server calls, Humanoid damage or autonomous roster scan.
+function Schedule.beginDrill(rules,a,school,now,face,range)
+    local move=Schedule.challenge(a,school,now,face,range)
+    if not move then return end
+    local defender=rules.new("resident",ranks[a.role] or 0,a.seed,school,Schedule)
+    local visitor=rules.new("visitor",0,1,nil,Schedule)
+    rules.hit(defender,visitor,10)
+    return {rules=rules,actor=a,duty=a.duty,defender=defender,visitor=visitor,
+        fighter=a.fighter,nextAt=a.counter.at,ready=now+1.6},move
+end
+
+function Schedule.endDrill(d,now)
+    local a=d.actor
+    if d.done then return end
+    d.done=true
+    d.rules.update(d.defender,d.visitor,now,false,"Departed")
+    if a.duty~=d.duty and a.fighter~=d.fighter then return end
+    a.counter=nil
+    -- Return unused hold time without skipping forward along the route.
+    if now<a.rejoin then
+        a.lag=math.max(0,a.lag-(a.rejoin-now))
+        a.rejoin=now
+    end
+    a.nextUpdate=0
+end
+
+function Schedule.drillPalm(d,now)
+    if d.done or d.actor.dead or d.actor.duty~=d.duty then return end
+    if not d.rules.update(d.defender,d.visitor,now,true) then
+        Schedule.endDrill(d,now)
+        return "Finished"
+    end
+    local mode=d.rules.hit(d.defender,d.visitor,15)
+    if mode=="Dead" or mode=="Plead" then Schedule.endDrill(d,now) end
+    return mode
+end
+
+function Schedule.drillStep(d,now,range,face,visible)
+    local a=d.actor
+    if d.done then return end
+    if a.dead or a.duty~=d.duty then
+        Schedule.endDrill(d,now)
+        return "Finished"
+    end
+    if now<d.nextAt then return end
+    local mode=d.rules.update(d.defender,d.visitor,now,visible)
+    if not mode then
+        Schedule.endDrill(d,now)
+        return "Finished"
+    end
+    local hold=now+1.6-a.rejoin
+    a.lag+=hold
+    a.rejoin=now+1.6
+    if visible and face and not a.counter then a.face=face end
+    d.nextAt=now+(if visible then .2 else .5)
+    if a.counter then
+        local move=Schedule.counter(a,now,function(reach)
+            return visible and face~=nil and face:Dot(a.face)>0 and range<=reach
+        end)
+        if move then
+            d.rules.hit(d.visitor,d.defender,20)
+            return "Contact",move
+        end
+        return "Evaded"
+    end
+    if visible and range<=8 and face and now>=d.ready then
+        local move=wind(a,a.fighter,now,range)
+        d.ready=now+1.6
+        d.nextAt=a.counter.at
+        return "Guard",move
+    end
+    return mode
 end
 
 -- A district receives a leg only when the server changes a duty.

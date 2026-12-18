@@ -173,3 +173,50 @@ do
     end
     print("sparring: five schools, four ranks, 1600 identities, guard, counter, evade and resume")
 end
+
+do
+    local rules=(function()
+        -- RULES
+    end)()
+    local forward=point(1,0,0)
+    for _,hz in {10,30,60,120} do
+        local a=make("Disciple",25)
+        local start=Schedule.sample(a,10)
+        local d=Schedule.beginDrill(rules,a,"TeaCounter",10,forward,3)
+        local landed,decisions=0,0
+        for tick=1,12*hz do
+            local now=10+tick/hz
+            local state=Schedule.drillStep(d,now,3,forward,true)
+            if state then decisions+=1 end
+            if state=="Contact" then landed+=1 end
+            local pos,_,_,walking=Schedule.sample(a,now)
+            assert((pos-start).Magnitude<.001)
+            if d.done then break end
+            assert(not walking and d.defender.target=="visitor")
+        end
+        assert(landed==5 and d.done and d.visitor.dead and decisions<55 and not a.counter)
+        assert(not Schedule.drillStep(d,25,3,forward,true))
+    end
+    local a=make("Keeper",2)
+    local d=Schedule.beginDrill(rules,a,nil,10,forward,3)
+    assert(Schedule.drillStep(d,d.nextAt,3,forward*-1,true)=="Evaded")
+    assert(d.visitor.hp==100)
+    assert(Schedule.drillStep(d,11,15,nil,false)=="Search")
+    assert(Schedule.drillStep(d,22.99,3,forward,true)=="Guard")
+    assert(Schedule.drillStep(d,d.nextAt,3,forward,false)=="Evaded")
+    local deadline=d.defender.untilTime
+    assert(Schedule.drillStep(d,deadline,3,forward,true)=="Finished")
+    assert(not d.defender.target and not a.counter)
+    local b=make("Master",4)
+    local old=Schedule.beginDrill(rules,b,nil,10,forward,3)
+    b.duty={}
+    b.fighter=nil
+    b.counter="replacement"
+    assert(Schedule.drillStep(old,11,3,forward,true)=="Finished" and b.counter=="replacement")
+    local c=make("Guard",8)
+    local match=Schedule.beginDrill(rules,c,nil,10,forward,3)
+    for i=1,4 do assert(Schedule.drillPalm(match,10+i*.2)=="Fight") end
+    assert(Schedule.drillPalm(match,11)=="Plead" and match.done and not c.counter)
+    assert(not Schedule.drillPalm(match,12))
+    print("Practice duel: repeated hits, recovery, dodge, cover, timeout and replacement passed")
+end

@@ -834,6 +834,7 @@ if routes then
         untilTime = os.clock()+6
     end
     local combat=require(script.Parent.Schedule)
+    local rules=require(storage:WaitForChild("Actors"))
     local sparring=nil
     local function clearLine(root,actor)
         local q=RaycastParams.new()
@@ -843,7 +844,20 @@ if routes then
         return not workspace:Raycast(root.Position,actor.root.Position-root.Position,q)
     end
     flow.onPalm=function(root)
-        if sparring then return end
+        if sparring then
+            local d=sparring
+            if d.root~=root or d.actor.root~=d.rig or d.actor.duty~=d.duty then return end
+            local delta=d.rig.Position-root.Position
+            if delta.Magnitude<=8 and delta.Magnitude>.01 and root.CFrame.LookVector:Dot(delta.Unit)>=.55
+                and clearLine(root,d.actor) then
+                local mode=combat.drillPalm(d,workspace:GetServerTimeNow())
+                if d.done then
+                    notice(if mode=="Plead" then "Opponent yields" elseif mode=="Dead" then "Practice won" else "Practice ended")
+                    sparring=nil
+                end
+            end
+            return
+        end
         local nearest,range=nil,8
         for _,list in {walkers,motions} do
             for _,a in list do
@@ -857,31 +871,40 @@ if routes then
         local d=(root.Position-nearest.root.Position)*Vector3.new(1,0,1)
         if d.Magnitude<.01 then return end
         local school=if activeTown and activeTown~=river then activeTown.district.Trade.Value else nil
-        local move=combat.challenge(nearest,school,workspace:GetServerTimeNow(),d.Unit,range)
-        if move then
-            sparring={actor=nearest,root=root,rig=nearest.root}
+        local drill,move=combat.beginDrill(rules,nearest,school,workspace:GetServerTimeNow(),d.Unit,range)
+        if drill then
+            drill.root,drill.rig=root,nearest.root
+            sparring=drill
             notice(nearest.role.."   /   Guard   /   "..move.name)
         end
     end
     local function spar()
-        if not sparring then return end
-        local a,r=sparring.actor,sparring.root
-        if not a.counter or a.root~=sparring.rig or not a.root:IsDescendantOf(workspace)
-            or not r:IsDescendantOf(workspace) or r.Parent~=player.Character or r.Parent.Humanoid.Health<=0 then
-            a.counter,sparring=nil,nil
+        local d=sparring
+        local a,r=d.actor,d.root
+        local now=workspace:GetServerTimeNow()
+        if a.root~=d.rig or a.duty~=d.duty or not a.root:IsDescendantOf(workspace)
+            or not r:IsDescendantOf(workspace) or r.Parent~=player.Character
+            or not r.Parent:FindFirstChild("Humanoid") or r.Parent.Humanoid.Health<=0 then
+            combat.endDrill(d,now)
+            sparring=nil
             return
         end
-        local move=combat.counter(a,workspace:GetServerTimeNow(),function(reach)
-            local d=r.Position-a.root.Position
-            return d.Magnitude<=reach and d:Dot(a.face)>0 and clearLine(r,a)
-        end)
-        if not a.counter then
-            if move then
-                flow.contact(r.Position,Color3.fromRGB(100,218,255),.8,true)
-                notice(move.name.."   /   Counter landed")
-            else notice("Counter avoided") end
+        if now<d.nextAt then return end
+        local delta=r.Position-a.root.Position
+        local flat=delta*Vector3.new(1,0,1)
+        local range=delta.Magnitude
+        local state,move=combat.drillStep(d,now,range,if flat.Magnitude>.01 then flat.Unit else nil,
+            range<=8 and clearLine(r,a))
+        if state=="Finished" then
+            notice(if d.visitor.dead then "Practice lost" else "Practice ended")
             sparring=nil
-        end
+        elseif state=="Contact" then
+            flow.contact(r.Position,Color3.fromRGB(100,218,255),.8,true)
+            notice(move.name.."   /   Practice HP "..d.visitor.hp)
+        elseif state=="Guard" then notice("Guard   /   "..move.name)
+        elseif state=="Evaded" then notice("Counter avoided")
+        elseif state=="Search" and d.last~="Search" then notice("Searching for opponent") end
+        d.last=state
     end
     local journal=banner:Clone()
     journal.Name="SectJournal"
