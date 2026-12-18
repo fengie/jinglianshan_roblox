@@ -20,6 +20,15 @@ function Actors.new(id,rank,seed,school,schedule)
         fighter=schedule.fighter(seed,school,rank),withdraw=schedule.withdraw,ready=0,strikeAt=0}
 end
 
+-- Repeated fractional ticks leave tiny residuals even at exact costs.
+-- Compare in resource units and keep the integrated travel time unrounded.
+local tolerance=1e-9
+local strikeCost,techniqueCost=12,10
+local function spend(balance,cost)
+    local left=balance-cost
+    return if left<=tolerance then 0 else left
+end
+
 -- Distance integrates across resource boundaries even on a long simulation step.
 -- A nil speed releases the override to the caller's ordinary walk controller.
 function Actors.run(a,dt,wantsRun,wantsQi)
@@ -32,8 +41,8 @@ function Actors.run(a,dt,wantsRun,wantsQi)
     end
     local running=math.min(dt,a.stamina/10)
     local enhanced=if wantsQi and a.technique then math.min(running,a.qi/20) else 0
-    a.stamina=math.max(0,a.stamina-10*running)
-    a.qi=math.max(0,a.qi-20*enhanced)
+    a.stamina=spend(a.stamina,10*running)
+    a.qi=spend(a.qi,20*enhanced)
     local boost=a.stamina>0 and wantsQi and a.qi>0
     local speed=if a.stamina<=0 then nil elseif boost then 36 else 24
     return 24*running+12*enhanced,speed,if boost then a.technique else nil,running
@@ -200,16 +209,16 @@ end
 -- Reuse the seeded school deck. Caller checks visibility and supplies authoritative range.
 function Actors.strike(a,enemy,now,range,visible,grounds)
     if a.mode~="Fight" or a.target~=enemy.id or a.dead or enemy.dead or not visible
-        or now<a.strikeAt or a.stamina<12 or not (range>=0) then return end
+        or now<a.strikeAt or a.stamina<strikeCost-tolerance or not (range>=0) then return end
     local f=a.fighter
     local index=1+(f.seed+f.turn)%#f.moves
-    if a.qi<10 then index=1 end
+    if a.qi<techniqueCost-tolerance then index=1 end
     local move=f.moves[index]
     if range>move.reach then return end
     f.turn+=1
     a.strikeAt=now+move.wind+.24
-    a.stamina-=12
-    if index>1 then a.qi-=10 end
+    a.stamina=spend(a.stamina,strikeCost)
+    if index>1 then a.qi=spend(a.qi,techniqueCost) end
     return move,Actors.hit(enemy,a,if index>1 then 16 else 10,grounds)
 end
 
@@ -219,8 +228,8 @@ function Actors.turn(a,enemy,now,range,visible,grounds,outcome)
     local mode=Actors.update(a,enemy,now,visible,outcome)
     if mode=="SaluteAndWard" then return mode,Actors.call(a,grounds) end
     if mode~="Fight" then return mode end
-    if range>5 then return "Pursue",a.qi>0 and a.technique or nil end
-    if a.stamina<12 then return "Recover" end
+    if range>5 then return "Pursue",a.stamina>0 and a.qi>0 and a.technique or nil end
+    if a.stamina<strikeCost-tolerance then return "Recover" end
     if now<a.strikeAt then return "Guard" end
     return "Attack",Actors.strike(a,enemy,now,range,visible,grounds)
 end

@@ -22,11 +22,55 @@ assert(dist==132 and speed==24 and not style and qi.qi==0)
 Actors.run(qi,1,false,false)
 Actors.run(qi,1,true,false)
 assert(qi.qi==10)
-for _,hz in {1,10,60,144} do
-    local runner=actor(1,1)
-    local sum=0
-    for i=1,12*hz do sum+=Actors.run(runner,1/hz,true,true) end
-    assert(math.abs(sum-300)<.001 and runner.stamina==0 and runner.qi==0)
+for hz=1,240 do
+    local runner,foe=actor(9,1),actor(10,1)
+    local sum,pace,mark=0,nil,nil
+    for i=1,10*hz do
+        local step
+        step,pace,mark=Actors.run(runner,1/hz,true,true)
+        sum+=step
+        if i==5*hz then
+            assert(math.abs(sum-180)<1e-6 and runner.qi==0 and pace==24 and not mark)
+        end
+    end
+    assert(math.abs(sum-300)<1e-6 and runner.stamina==0 and not pace and not mark)
+    assert(Actors.run(runner,2,true,true)==0)
+    Actors.hit(runner,foe,1)
+    for i=1,hz do Actors.run(runner,1/hz,false,false) end
+    assert(Actors.turn(runner,foe,13,4,true)=="Recover")
+    Actors.run(runner,.2,false,false)
+    local action,move=Actors.turn(runner,foe,13.2,4,true)
+    assert(action=="Attack" and move==runner.fighter.moves[2] and runner.stamina==0)
+    local _,pursuitTrail=Actors.turn(runner,foe,14,9,true)
+    assert(not pursuitTrail)
+
+    local rested=actor(11,1)
+    Actors.run(rested,5,true,true)
+    for i=1,hz do Actors.run(rested,1/hz,false,false) end
+    Actors.hit(rested,foe,1)
+    assert(Actors.strike(rested,foe,6,4,true)==rested.fighter.moves[2] and rested.qi==0)
+end
+do
+    local short,foe=actor(9,1),actor(10,1)
+    Actors.hit(short,foe,1)
+    short.stamina,short.qi=12-1e-6,10-1e-6
+    assert(Actors.turn(short,foe,0,4,true)=="Recover" and not Actors.strike(short,foe,0,4,true))
+    short.stamina=12
+    assert(Actors.strike(short,foe,0,4,true)==short.fighter.moves[1] and short.qi==10-1e-6)
+end
+for realm=0,1 do
+    local runner,foe=actor(9,realm),actor(10,realm)
+    local before,pace,mark=Actors.run(runner,4.99999,true,true)
+    assert(pace==24+12*realm and (mark~=nil)==(realm==1))
+    local rest,stop,trailAfter,seconds=Actors.run(runner,6,true,true)
+    assert(math.abs(before+rest-(240+60*realm))<1e-6 and not stop and not trailAfter)
+    assert(math.abs(seconds-5.00001)<1e-6)
+    Actors.hit(runner,foe,1)
+    Actors.run(runner,1.19999,false,false)
+    assert(Actors.turn(runner,foe,12,4,true)=="Recover")
+    Actors.run(runner,.00001,false,false)
+    local action,move=Actors.turn(runner,foe,12.00001,4,true)
+    assert(action=="Attack" and move==runner.fighter.moves[realm+1])
 end
 assert(Actors.dash(qi,0,true) and not Actors.dash(qi,1,true))
 Actors.land(qi,false)
