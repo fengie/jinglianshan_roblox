@@ -81,6 +81,11 @@ local function response(a,enemy)
     return "Fight"
 end
 
+local function defending(a,enemy)
+    return a.target==enemy.id and (a.guard or a.leader)
+        and (a.mode=="Fight" or a.mode=="Search" or a.mode=="SaluteAndWard")
+end
+
 function Actors.hit(a,enemy,damage,grounds)
     if a.hp<=0 or enemy.hp<=0 or enemy.id==a.id or not (damage>0 and damage<math.huge) then return end
     -- A formation absorbs a bounded amount only against its marked threat at home.
@@ -90,7 +95,10 @@ function Actors.hit(a,enemy,damage,grounds)
         damage-=absorbed
     end
     a.hp=math.max(0,a.hp-damage)
-    local alarm=grounds and a.sect==grounds and a.alerted~=enemy.id
+    local mode=if a.hp==0 then "Dead" else response(a,enemy)
+    -- A suppressed repeat hit can still leave the post undefended.
+    local lost=(mode=="Dead" or mode=="Plead") and defending(a,enemy)
+    local alarm=grounds and a.sect==grounds and (a.alerted~=enemy.id or lost==true)
     if alarm then a.alerted=enemy.id end
     if a.hp==0 then
         if a.lot then a.withdraw(a) end
@@ -98,7 +106,7 @@ function Actors.hit(a,enemy,damage,grounds)
         a.dead=true
         return "Dead",alarm,{victim=a.id,killer=enemy.id,trace=a.treasure==true}
     end
-    return engage(a,enemy,response(a,enemy)),alarm
+    return engage(a,enemy,mode),alarm
 end
 
 -- Call on perception changes or combat turns. Loss of sight starts a search.
@@ -134,8 +142,7 @@ function Actors.alarm(sect,enemy,roster)
     local defender,leader
     for _,a in roster do
         if a.sect~=sect or a.dead or a.id==enemy.id then continue end
-        if a.target==enemy.id and (a.guard or a.leader)
-            and (a.mode=="Fight" or a.mode=="Search" or a.mode=="SaluteAndWard") then return a,a.mode end
+        if defending(a,enemy) then return a,a.mode end
         if a.target then continue end
         if response(a,enemy)=="Plead" then continue end
         if a.leader then leader=a end
