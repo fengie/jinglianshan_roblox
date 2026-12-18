@@ -135,6 +135,15 @@ screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 local sections, tabs, chips = {}, {}, {}
 local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
 local neighbours = {}
+local function cloneExhibit(item)
+    if not item or not item:IsA("Model") or not item.PrimaryPart or not item.Archivable then return nil end
+    local copy = item:Clone()
+    if copy and not copy.PrimaryPart then
+        copy:Destroy()
+        return nil
+    end
+    return copy
+end
 local function clearPreview()
     if model then model:Destroy() model=nil end
     for _,item in neighbours do item:Destroy() end
@@ -161,21 +170,22 @@ local function choose(group, index)
     local row = sections[group]
     local name = row.names[index]
     local item = props:FindFirstChild(name) or kit:FindFirstChild(name)
-    if not item or not item:IsA("Model") or not item.PrimaryPart then
-        clearPreview()
-        method.Text = pretty(name).." unavailable. Try again when it loads."
+    local copy = cloneExhibit(item)
+    if not copy then
+        go.Visible = model ~= nil
+        if not model then title.Text = "No preview" end
+        method.Text = pretty(name).." unavailable. "..(if model then "Previous selection kept." else "Try another piece.")
         return
     end
-    local copy = item:Clone()
+    go.Visible = true
     copy:PivotTo(CFrame.identity)
     copy.Parent = preview
     clearPreview()
     model = copy
     if item:FindFirstChild("Kind") and item.Kind.Value == "Patch" then
         for _,offset in {-1,1} do
-            local source = kit:FindFirstChild(row.names[(index-1+offset)%#row.names+1])
-            if source then
-                local other = source:Clone()
+            local other = cloneExhibit(kit:FindFirstChild(row.names[(index-1+offset)%#row.names+1]))
+            if other then
                 other.Parent = preview
                 table.insert(neighbours,other)
             end
@@ -278,7 +288,8 @@ for _,case in {
     {"BannerPole",-8,63,"BAYS   /   32 × 16"},
     {"BannerPole",8,63,"PATCHES   /   Seeded"},
 } do
-    local item = props:WaitForChild(case[1]):Clone()
+    local item = cloneExhibit(props:WaitForChild(case[1], 5))
+    if not item then continue end
     item:PivotTo(CFrame.new(case[2],0,case[3]))
     -- Physical exhibits inherit the kit collision flags, including open details.
     item.Parent = workspace

@@ -59,7 +59,7 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
 client = (here.parent / "bench/Check.client.luau").read_text(encoding="utf8")
 inventory = client[client.index("local courtyard ="):client.index("local function run()")]
 handlers = client[client.index("local inspectText = browse.Text"):client.index("button.Activated:Connect")]
-fixture = (here / "gallery.luau").read_text(encoding="utf8")
+fixture, browser = (here / "gallery.luau").read_text(encoding="utf8").split("-- MAIN GALLERY")
 with tempfile.TemporaryDirectory() as directory:
     fit = (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8")
     arrivals = fit[fit.index("-- Workshop arrivals"):fit.index("-- Studio sample")]
@@ -149,6 +149,22 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau",str(fit)],check=True)
     case_path = Path(directory) / "gallery.luau"
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
+    subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
+
+    main = (here.parent / "bench/Gallery.client.luau").read_text(encoding="utf8")
+    controls = main[main.index("local sections, tabs, chips"):main.index("-- Build the entrance")]
+    tree = gallery()
+    rows = []
+    for label, row in tree["ReplicatedStorage"]["Catalogue"].items():
+        if label.startswith("$"):
+            continue
+        value = row["$properties"]["Value"]
+        rows.append(f'addRow({json.dumps(label)}, {json.dumps(value, ensure_ascii=False)})')
+        for name in value.split("|")[2:]:
+            entry = tree["Workspace"]["Kit"].get(name)
+            kind = entry["Kind"]["$properties"]["Value"] if entry else None
+            rows.append(f'addItem({json.dumps(name)}, {json.dumps(kind) if kind else "nil"})')
+    case_path.write_text(browser.replace("-- ROWS", "\n".join(rows)).replace("-- CONTROLS", controls), encoding="utf8")
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else "luau", str(case_path)], check=True)
 
     # The standalone VM exits at the Studio guard. Check the guarded code too.
