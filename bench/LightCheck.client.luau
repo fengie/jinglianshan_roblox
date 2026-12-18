@@ -843,6 +843,52 @@ if routes then
         q.RespectCanCollide=true
         return not workspace:Raycast(root.Position,actor.root.Position-root.Position,q)
     end
+    -- One swept box on a single anchored slab. No path jobs or per-frame queries.
+    local function safeStep(d,delta)
+        local a,r=d.actor,d.root
+        if math.abs(r.Position.Y-d.rig.Position.Y)>1 or not clearLine(r,a) then return false end
+        local params=RaycastParams.new()
+        params.FilterType=Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances={r.Parent,d.rig.Parent}
+        params.RespectCanCollide=true
+        local base=a.point
+        if not base then return false end
+        local hit=workspace:Raycast(base+Vector3.yAxis*2,-Vector3.yAxis*3,params)
+        if not hit or math.abs(hit.Position.Y-base.Y)>.25 or hit.Normal.Y<.999 then return false end
+        local floor=hit.Instance
+        if not floor:IsA("Part") or floor.Shape~=Enum.PartType.Block or not floor.Anchored then return false end
+        for _,pos in {base,base+delta} do
+            local p=floor.CFrame:PointToObjectSpace(pos)
+            if math.abs(p.X)+2>floor.Size.X/2 or math.abs(p.Z)+2>floor.Size.Z/2 then return false end
+        end
+        local box=OverlapParams.new()
+        box.RespectCanCollide=true
+        box.MaxParts=1
+        box.FilterDescendantsInstances={r.Parent,d.rig.Parent,floor}
+        local center=base+delta*.5+Vector3.yAxis*3
+        return #workspace:GetPartBoundsInBox(CFrame.lookAt(center,center+delta),
+            Vector3.new(4,5.9,delta.Magnitude+4),box)==0
+    end
+    local function stopWake(d)
+        if not d.wake then return end
+        if d.wake.Parent then
+            flow.runTrail(d.wake,nil,true)
+            d.wake.Attachment0:Destroy()
+            d.wake.Attachment1:Destroy()
+            d.wake:Destroy()
+        end
+        d.wake=nil
+    end
+    local function startWake(d,technique)
+        if not technique or game:GetService("GuiService").ReducedMotionEnabled then return end
+        local wake=Instance.new("Trail")
+        wake.Attachment0=Instance.new("Attachment",d.rig)
+        wake.Attachment1=Instance.new("Attachment",d.rig)
+        wake.Attachment1.Position=Vector3.new(0,-1,0)
+        wake.Parent=d.rig
+        flow.runTrail(wake,technique,false)
+        d.wake=wake
+    end
     flow.onPalm=function(root)
         if sparring then
             local d=sparring
@@ -852,6 +898,7 @@ if routes then
                 and clearLine(root,d.actor) then
                 local mode=combat.drillPalm(d,workspace:GetServerTimeNow())
                 if d.done then
+                    stopWake(d)
                     notice(if mode=="Plead" then "Opponent yields" elseif mode=="Dead" then "Practice won" else "Practice ended")
                     sparring=nil
                 end
@@ -885,19 +932,24 @@ if routes then
         if a.root~=d.rig or a.duty~=d.duty or not a.root:IsDescendantOf(workspace)
             or not r:IsDescendantOf(workspace) or r.Parent~=player.Character
             or not r.Parent:FindFirstChild("Humanoid") or r.Parent.Humanoid.Health<=0 then
+            stopWake(d)
             combat.endDrill(d,now)
             sparring=nil
             return
         end
+        if d.wake and (now>=d.nextAt or game:GetService("GuiService").ReducedMotionEnabled) then stopWake(d) end
         if now<d.nextAt then return end
         local delta=r.Position-a.root.Position
         local flat=delta*Vector3.new(1,0,1)
         local range=delta.Magnitude
         local state,move=combat.drillStep(d,now,range,if flat.Magnitude>.01 then flat.Unit else nil,
-            range<=8 and clearLine(r,a))
+            range<=8 and clearLine(r,a),safeStep)
         if state=="Finished" then
             notice(if d.visitor.dead then "Practice lost" else "Practice ended")
             sparring=nil
+        elseif state=="Pursue" then
+            startWake(d,move)
+            notice(if move then move.name else "Closing distance")
         elseif state=="Contact" then
             flow.contact(r.Position,Color3.fromRGB(100,218,255),.8,true)
             notice(move.name.."   /   Practice HP "..d.visitor.hp)
@@ -1251,6 +1303,7 @@ if routes then
         clearActivity()
         for _,marker in markers do marker:Destroy() end
         clearRanks()
+        if sparring then stopWake(sparring) end
         flow.onPalm=nil
         setLayer(nil)
         flow.close()

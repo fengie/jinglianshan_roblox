@@ -137,7 +137,7 @@ local function wind(actor,f,now,range)
 end
 
 function Schedule.challenge(actor,school,now,face,range)
-    if actor.dead or now<actor.rejoin or range>8 then return end
+    if actor.dead or actor.advance or now<actor.rejoin or range>8 then return end
     local f=actor.fighter or Schedule.fighter(actor.seed,school,ranks[actor.role] or 0)
     actor.fighter=f
     if not Schedule.interrupt(actor,"Hit",now,face) then return end
@@ -167,6 +167,26 @@ function Schedule.beginDrill(rules,a,school,now,face,range)
         fighter=a.fighter,nextAt=a.counter.at,ready=now+1.6},move
 end
 
+-- Commit one short straight step per practice bout. The host must certify
+-- the whole outbound and return corridor before any resources are spent.
+local function pursue(d,now,range,face,clear)
+    local a=d.actor
+    if not clear or not face or a.counter or a.advance or range<=5 or range>24
+        or d.visitor.dead or (d.defender.untilTime and now>=d.defender.untilTime) then return end
+    local direction=face*(range-4)
+    if not clear(d,direction) then return end
+    local action,technique=d.rules.turn(d.defender,d.visitor,now,range,true)
+    if action~="Pursue" then return end
+    local _,speed=d.rules.run(d.defender,0,true,technique~=nil)
+    if not speed then return end
+    local duration=(range-4)/speed
+    local distance,_,trail=d.rules.run(d.defender,duration,true,technique~=nil)
+    if distance<=0 then return end
+    a.advance={origin=a.point or Schedule.sample(a,now),face=face,distance=distance,
+        start=now,speed=speed,trail=trail}
+    return duration
+end
+
 function Schedule.endDrill(d,now)
     local a=d.actor
     if d.done then return end
@@ -178,6 +198,15 @@ function Schedule.endDrill(d,now)
     if now<a.rejoin then
         a.lag=math.max(0,a.lag-(a.rejoin-now))
         a.rejoin=now
+    end
+    local leg=a.advance
+    if leg then
+        leg.distance=math.clamp((now-leg.start)*leg.speed,0,leg.distance)
+        leg.back=now
+        leg.trail=nil
+        local duration=leg.distance/12
+        a.lag+=duration
+        a.rejoin=now+duration
     end
     a.nextUpdate=0
 end
@@ -193,7 +222,7 @@ function Schedule.drillPalm(d,now)
     return mode
 end
 
-function Schedule.drillStep(d,now,range,face,visible)
+function Schedule.drillStep(d,now,range,face,visible,clear)
     local a=d.actor
     if d.done then return end
     if a.dead or a.duty~=d.duty then
@@ -201,7 +230,8 @@ function Schedule.drillStep(d,now,range,face,visible)
         return "Finished"
     end
     if now<d.nextAt then return end
-    local mode=d.rules.update(d.defender,d.visitor,now,visible)
+    local travel=pursue(d,now,range,face,clear)
+    local mode=d.rules.update(d.defender,d.visitor,now,visible or travel~=nil)
     if not mode then
         Schedule.endDrill(d,now)
         return "Finished"
@@ -210,6 +240,11 @@ function Schedule.drillStep(d,now,range,face,visible)
     a.lag+=hold
     a.rejoin=now+1.6
     if visible and face and not a.counter then a.face=face end
+    if travel then
+        a.face=face
+        d.nextAt=now+travel
+        return "Pursue",a.advance.trail
+    end
     d.nextAt=now+(if visible then .2 else .5)
     if a.counter then
         local move=Schedule.counter(a,now,function(reach)
@@ -236,6 +271,7 @@ function Schedule.assign(actor,view,origin)
     for i,p in path do path[i]=origin+Vector3.new(p[1],p[2],p[3]) end
     view.index=1
     view.startDistance=0
+    actor.advance=nil
     actor.pathTime=nil
     actor.duty=view
     actor.nextUpdate=0
@@ -274,6 +310,17 @@ function Schedule.sample(actor,now,present)
             t=if reacting then prev else math.min(t,prev+math.min(.05,gap*1.25))
         end
         actor.pathTime=t
+    end
+    local leg=actor.advance
+    if leg then
+        if leg.back and now>=actor.rejoin then
+            actor.advance=nil
+        else
+            local dist=if leg.back then math.max(0,leg.distance-(now-leg.back)*12)
+                else math.clamp((now-leg.start)*leg.speed,0,leg.distance)
+            return leg.origin+leg.face*dist,if leg.back then leg.face*(-1) else actor.face,
+                actor.reaction,leg.back~=nil or dist<leg.distance
+        end
     end
     if actor.duty then return onDuty(actor,t-actor.offset,reacting) end
     local k = math.floor(t/actor.seconds)

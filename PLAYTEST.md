@@ -198,6 +198,15 @@ The first activity, visit, bid attempt or perception update at or after the
 deadline also clears the old incident. Use the same trusted time for the
 clock and the action. Select the current window once. Never replay skipped
 visits. Seeing the former target after expiry needs a fresh encounter.
+In local practice, back away 16 studs after two counters. A wall, ledge,
+different floor or height change must prevent the run. On a clear anchored
+slab expect one straight commitment per bout, stopping four studs short of
+the observed position. A keeper pays stamina at ordinary speed. A disciple
+also spends Qi. Check trail suppression under reduced motion and cleanup
+after arrival, surrender or unloading. Move beyond 24 studs, wait for search
+expiry and watch the resident retrace its step before resuming. Confirm real
+health stays unchanged. The corridor check assumes static scenery.
+
 During a fight, feed Pursue into Actors.run only while moving. Request Qi
 when the turn supplies a technique. On Recover, release sprint and its trail,
 call Actors.run with both intents false and keep observing the same target.
