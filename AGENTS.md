@@ -4,6 +4,8 @@ For every Roblox experience, place, package and asset, use the designated commun
 
 Read README.md, PLAYTEST.md and the reviewed pins in .heaven. Use research-preflight.mjs at the subscribed Toolbox revision for tools and findings. Check the live source and current work before edits. Report missing access. Reuse the game development parent's playtest contract. Return sanitized gameplay findings to that parent and cross-product gaps through the existing shared feedback route.
 
+Performance and optimization are P0 for every system. Follow [the performance checks](PLAYTEST.md#performance-is-p0) before expanding load. Keep the cheaper version when extra work has no demonstrated player benefit. Resolve regressions or revert the affected change. Carry unmeasured risks forward explicitly.
+
 For buildings and props, start from bench/CONSTRUCTION.md and reuse the smallest existing component. Build and verify missing components in isolation before composing structures. Check assembled seams and each installed copy.
 
 For world design, consult the authorized game development parent’s research/setting.md before making setting claims. Keep private references in the parent. If unavailable, mark design studies provisional.
