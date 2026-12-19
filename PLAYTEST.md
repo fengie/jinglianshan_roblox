@@ -54,6 +54,19 @@ Run tests/server.py with Luau for invalid and stale records. Retry a dropped ack
 
 ## Performance is P0
 
+**Before comparing Studio with Roblox Player**, check one place in Version History.
+In the reviewed game development checkout run
+`python -B studio_inventory.py --arrival SAVED PUBLISHED RECOVERED`.
+Use the newest version under All saves, the newest under Published and the version
+of the backup you actually opened and tested through return. If any is missing
+or differs, stop the comparison and keep both builds. Local tests can continue.
+
+Even when the numbers agree, verify both copies against the intended release.
+Join in Player, leave and rejoin. If you see **Lift the flame** instead of
+**Browse**, record the mismatch and check the place and publication history.
+Only compare after the same [gallery visit and return](#gallery-routes) works
+in both without counters, including **To gate**. These checks never publish a build.
+
 Apply this to visuals, maps, movement, UI, combat, residents, persistence and networking. Start with the same player action on the current build. Hold the camera, settings, device, player count, lighting and route fixed. Record the proposed benefit and what work grows per player, component or frame. Bound each source of work before adding detail. Prefer reuse, inactive sleep and local presentation. Keep authority on the server.
 
 Run the [tour](#automated-sweep-before-a-performance-claim) for client changes. Compare frame tails, stalls and visible motion through entry, steady play and recovery. For shared work compare server step stalls, send rate and retained instances, heap and process memory under matched active and idle loads. Include disconnect, respawn and teardown. Repeat suspect windows and isolate one change. Use the GameDev window checks. Hold expansion on repeatable regressions until repaired or rolled back. A pass on one machine does not clear lower tiers, multiplayer capacity or long sessions.
@@ -101,6 +114,8 @@ Keep the actual frame stall and elapsed sample gap in the report even
 when the visible step improves. Combat and the server clock stay current.
 
 ### Automated sweep before a performance claim
+
+This sweep measures Studio alone. For a Player comparison, [verify both builds first](#performance-is-p0).
 
 In the gallery start a fresh solo Studio Play at Gate. Keep J closed. Paste tests/tour.luau as a single command in the Play client command bar, run once and focus the viewport during the ten second countdown. Leave it foreground and untouched until Tour complete. Stop Play on interruption or input failure. Never put this driver into the shipped place. Use a single paste, since simulating individual keystrokes can stall the editor during entry.
 
