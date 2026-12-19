@@ -150,19 +150,22 @@ print("64 direct selections, missing prop and reopen recovery, 512 gallery jumps
 local function signal()
     return {Connect=function(self, fn) self.fire=fn end}
 end
+local strip = {}
 local function text() return {Activated=signal(), Destroy=function() end} end
 local function pretty(key) return key end
 local function accent() end
-local function resize() end
+local screen={AbsoluteSize={X=1296,Y=804}, GetPropertyChangedSignal=signal}
+local heading, Instance = {},{new=function() end}
 local open, prev, nextItem, turn, close, home, go = text(),text(),text(),text(),text(),text(),text()
-local strip, rail, panel, method, title, camera = {},{},{},{},{},{}
+local rail, panel, method, title, camera = {},{UIScale={}},{},{},{}
 local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
 local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}
 local views = {GetAttribute=function() return true end, GetAttributeChangedSignal=signal}
 local prompts = {Enabled=true}
 local visit = {FireServer=function(self,key) self.key=key end}
-local Enum = {ScrollingDirection={Y=1}}
-local UDim2, Vector2 = {fromOffset=function() end},{new=function() end}
+local Enum = {ScrollingDirection={Y=1,X=2}}
+local function xy(x,y) return {X=x,Y=y} end
+local UDim2, Vector2 = {fromOffset=xy},{new=xy}
 local function identity(a) return a end
 local point = setmetatable({Magnitude=1},{__add=identity,__mul=identity})
 point.Unit, point.Position = point, point
@@ -227,10 +230,33 @@ assert(model.Name==key and go.Visible)
 local seen, patches=0,0
 for i,row in sections do
     tabs[i].Activated.fire()
+    local firstChoice=chips[1]
     for j,name in row.names do
         chips[j].Activated.fire()
+        assert(chips[1]==firstChoice)
         turn.Activated.fire()
         assert(model.Name==name)
+        local originalModel,originalAngle=model,angle
+        for _,size in {xy(1296,804),xy(320,568),xy(519,700),xy(520,700),xy(568,320)} do
+            screen.AbsoluteSize=size
+            resize()
+            local vertical=size.X<520 and size.Y>size.X
+            local axis=if vertical then "Y" else "X"
+            local visible=0
+            for k,b in chips do
+                -- CanvasPosition is in displayed pixels, unlike button offsets.
+                local start=b.Position[axis]-strip.CanvasPosition[axis]/panel.UIScale.Scale
+                local finish=start+b.Size[axis]
+                if finish>0 and start<strip.Size[axis] then
+                    assert(start>=0 and finish<=strip.Size[axis],"partial button "..k.." at "..size.X)
+                    visible+=1
+                else
+                    assert(k~=j,"lost selection")
+                end
+            end
+            assert(visible==math.min(#chips,if vertical then 5 else 3))
+            assert(model==originalModel and angle==originalAngle and slot==j)
+        end
         if kit[name] and kit[name].Kind.Value=="Patch" then
             patches+=1
             assert(live==3)

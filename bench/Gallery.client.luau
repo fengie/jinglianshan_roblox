@@ -82,6 +82,8 @@ local go = text(panel,"Visit exhibit",15,455,312,153,36,true)
 accent(go,true)
 
 -- A narrow phone keeps readable controls by stacking the preview over the browser.
+local sections, tabs, chips = {}, {}, {}
+local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
 local function resize()
     local size = screen.AbsoluteSize
     if size.X < 1 or size.Y < 1 then return end
@@ -99,7 +101,7 @@ local function resize()
         layout(preview,10,46,340,170)
         layout(method,10,217,340,50)
         layout(rail,10,273,137,182)
-        layout(strip,155,273,195,182)
+        layout(strip,155,273,195,180)
         layout(home,10,462,71,38)
         layout(prev,85,462,55,38)
         layout(nextItem,144,462,55,38)
@@ -119,21 +121,22 @@ local function resize()
         layout(go,455,312,153,36)
     end
     strip.ScrollingDirection = if portrait then Enum.ScrollingDirection.Y else Enum.ScrollingDirection.X
-    local count = 0
-    for _,b in strip:GetChildren() do
-        if b:IsA("TextButton") then
-            count += 1
-            local i = b.LayoutOrder-1
-            if portrait then layout(b,0,i*37,188,33) else layout(b,i*128,0,124,34) end
-        end
+    local visible = if portrait then 5 else 3
+    local pitch = (if portrait then 180 else 453)/visible
+    for i,b in chips do
+        local start = (i-1)*pitch
+        if portrait then layout(b,0,start+1,188,pitch-3) else layout(b,start+2,0,pitch-4,34) end
     end
-    strip.CanvasSize = if portrait then UDim2.fromOffset(0,count*37) else UDim2.fromOffset(count*128,0)
+    local extent = #chips*pitch
+    strip.CanvasSize = if portrait then UDim2.fromOffset(0,extent) else UDim2.fromOffset(extent,0)
+    -- CanvasPosition takes screen pixels even inside a scaled panel.
+    local first = math.clamp(slot-1-math.floor(visible/2),0,math.max(0,#chips-visible))
+    local offset = math.round(first*pitch*panel.UIScale.Scale)
+    strip.CanvasPosition = if portrait then Vector2.new(0,offset) else Vector2.new(offset,0)
 end
 Instance.new("UIScale",panel)
 screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 
-local sections, tabs, chips = {}, {}, {}
-local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
 local neighbours = {}
 local function cloneExhibit(item)
     if not item or not item:IsA("Model") or not item.PrimaryPart or not item.Archivable then return nil end
@@ -195,24 +198,23 @@ local function choose(group, index)
             table.clear(neighbours)
         end
     end
-    if selected ~= group then angle = 0 end
+    if selected ~= group or #chips == 0 then
+        if selected ~= group then angle = 0 end
+        for _,b in chips do b:Destroy() end
+        table.clear(chips)
+        for i,key in row.names do
+            local b = text(strip,pretty(key),14,0,0,124,34,true)
+            b.Activated:Connect(function() choose(group,i) end)
+            chips[i] = b
+        end
+    end
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
     method.Text = row.method
     for i,b in tabs do accent(b,i==group) end
-    for _,b in chips do b:Destroy() end
-    table.clear(chips)
-    for i,key in row.names do
-        local b = text(strip,pretty(key),14,0,0,124,34,true)
-        b.LayoutOrder = i
-        accent(b,i==slot)
-        b.Activated:Connect(function() choose(group,i) end)
-        chips[i] = b
-    end
+    for i,b in chips do accent(b,i==slot) end
     resize()
-    strip.CanvasPosition = if strip.ScrollingDirection == Enum.ScrollingDirection.Y
-        then Vector2.new(0,math.max(0,index-3)*37) else Vector2.new(math.max(0,index-2)*128,0)
 end
 
 local total = 0
