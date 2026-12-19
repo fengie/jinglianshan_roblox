@@ -20,4 +20,8 @@ For world design, consult the authorized game development parent’s research/se
 
 Run both routes and test invalid ordering. Verify the actual release from a fresh download. Keep the server authoritative, test return after a fall and compare two clients in Studio. Separate compiler, package, Studio and player feedback evidence. A clean build alone cannot show how a game feels.
 
-Record new failures with the affected revision, reproduction and recovery in the owning issue. For repeats, link the earlier fix and check where it stopped reaching the game. From the reviewed game development checkout run `python -B verify.py --consumer GAME --focus all --incident repeat --toolbox PATH`. Use `--incident new` for first reports. Keep private evidence local. Return transferable findings through the reviewed feedback route and verify reuse on a fresh task.
+Record each failure in the owning issue with the affected revision, reproduction and recovery. Before calling it new, check recent reports. From the reviewed game development checkout use the clean Toolbox reader specified in its README. Replace GAME and PATH with the game and reader directories and use a short sanitized symptom.
+
+`python -B verify.py --consumer GAME --focus all --incident repeat --toolbox PATH --topic "observed symptom" --feedback-comments auto`
+
+Use `--incident new` for first reports. Offline, omit `--feedback-comments auto` and record recent reports as unchecked. On a failed scan keep that gap open. Read the original reports and rerun with relevant IDs in place of auto to check citations. For a repeat, trace the earlier fix through indexing, guidance and actual use. Repair the first broken step and replay the failure and recovery. Keep private evidence local. Return transferable findings through the reviewed feedback route and verify reuse on a fresh task.
