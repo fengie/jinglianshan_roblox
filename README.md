@@ -51,7 +51,9 @@ Each ambient resident caches one leg. A seed and absolute time recover it direct
 
 ### Replay a shipped actor build
 
-From the matching reviewed checkout run `python -B tests/server.py luau --place PATH_TO_JINGLIANSHAN.rbxlx` with Luau 0.750 and its analyzer on PATH. Supply the downloaded file. The test checks the build label, script contents and module locations before using the embedded Actors, Schedule and Flow rules. Expect the offline replay line with the full revision and a successful exit. Other fixtures still use local source. Omit `--place` for normal source development. Studio play and multiplayer timing require separate checks.
+From the matching reviewed checkout root run `python -B tests/server.py luau --place PATH_TO_JINGLIANSHAN.rbxlx` with Luau 0.750 and its analyzer on PATH. Supply the absolute path to the downloaded file. The test checks the build label, script contents and module locations before using the embedded Actors, Schedule and Flow rules. Expect the offline replay line with the full revision and a successful exit. Other fixtures still use local source. Omit `--place` for normal source development. Studio play and multiplayer timing require separate checks.
+
+For a local packaging replay, follow the reviewed parent's `--focus place` check first. Keep the original checkout outside scratch. Build a disposable export of the reviewed commit with `GITHUB_SHA` set to that commit in the build process. Return to the original checkout for `--place`. An export has no Git identity. If the label differs, preserve the file and retry with the matching build. Check the cleanup receipt separately.
 
 | Collection | What to try |
 | --- | --- |

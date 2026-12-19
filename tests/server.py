@@ -7,16 +7,33 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent))
-from build import gallery, LANDINGS
 
 parser = argparse.ArgumentParser(description="Run offline Luau tests, optionally replaying shipped actor modules.")
 parser.add_argument("luau", nargs="?", default="luau")
-parser.add_argument("--place", type=Path, help="Jinglianshan.rbxlx from the checked-out commit")
+parser.add_argument("--place", type=Path, help="Replay a built gallery from the matching Git checkout root")
 args = parser.parse_args()
 if args.place:
+    if Path.cwd().resolve() != here.parent:
+        parser.error("Run from the original checkout root. Pass the absolute gallery path to --place.")
+    try:
+        # Do not discover a parent repository or trust a build environment's GIT_DIR.
+        revision = subprocess.check_output(
+            ["git", "--git-dir=.git", "--work-tree=.", "rev-parse", "--verify", "HEAD"],
+            cwd=here.parent, stderr=subprocess.PIPE, text=True, timeout=10).strip()
+    except (OSError, subprocess.SubprocessError):
+        parser.error("Cannot verify Git HEAD. Keep the export for building. With Git installed, run "
+                     "tests/server.py from the original checkout at the reviewed revision with "
+                     "--place pointing to the absolute gallery path. Do not clone into scratch.")
+
+from build import gallery, LANDINGS
+if args.place:
     from verify import replay_scripts
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=here.parent, text=True).strip()
-    modules = replay_scripts(args.place, revision)
+    try:
+        modules = replay_scripts(args.place, revision)
+    except FileNotFoundError:
+        parser.error("Gallery file missing. Check the absolute path passed to --place.")
+    except ValueError as error:
+        parser.error(f"{error}. Preserve the file and retry with the intact gallery for {revision}.")
 else:
     modules = {name: (here.parent / "bench" / f"{name}.luau").read_text(encoding="utf8")
                for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire", "Residents")}
