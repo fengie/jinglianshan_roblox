@@ -150,13 +150,8 @@ print("64 direct selections, missing prop and reopen recovery, 512 gallery jumps
 local function signal()
     return {Connect=function(self, fn) self.fire=fn end}
 end
-local strip = {GetChildren=function(self) return self.buttons end,buttons={}}
-local function text(parent)
-    local b={Activated=signal(), IsA=function(_,kind) return kind=="TextButton" end}
-    if parent==strip then table.insert(strip.buttons,b) end
-    function b:Destroy() table.remove(strip.buttons,table.find(strip.buttons,self)) end
-    return b
-end
+local strip = {}
+local function text() return {Activated=signal(), Destroy=function() end} end
 local function pretty(key) return key end
 local function accent() end
 local screen={AbsoluteSize={X=1296,Y=804}, GetPropertyChangedSignal=signal}
@@ -235,8 +230,10 @@ assert(model.Name==key and go.Visible)
 local seen, patches=0,0
 for i,row in sections do
     tabs[i].Activated.fire()
+    local firstChoice=chips[1]
     for j,name in row.names do
         chips[j].Activated.fire()
+        assert(chips[1]==firstChoice)
         turn.Activated.fire()
         assert(model.Name==name)
         local originalModel,originalAngle=model,angle
@@ -247,7 +244,8 @@ for i,row in sections do
             local axis=if vertical then "Y" else "X"
             local visible=0
             for k,b in chips do
-                local start=b.Position[axis]-strip.CanvasPosition[axis]
+                -- CanvasPosition is in displayed pixels, unlike button offsets.
+                local start=b.Position[axis]-strip.CanvasPosition[axis]/panel.UIScale.Scale
                 local finish=start+b.Size[axis]
                 if finish>0 and start<strip.Size[axis] then
                     assert(start>=0 and finish<=strip.Size[axis],"partial button "..k.." at "..size.X)

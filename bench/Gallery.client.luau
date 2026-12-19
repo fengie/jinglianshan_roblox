@@ -129,7 +129,9 @@ local function resize()
     end
     local extent = #chips*pitch
     strip.CanvasSize = if portrait then UDim2.fromOffset(0,extent) else UDim2.fromOffset(extent,0)
-    local offset = math.clamp(slot-1-math.floor(visible/2),0,math.max(0,#chips-visible))*pitch
+    -- CanvasPosition takes screen pixels even inside a scaled panel.
+    local first = math.clamp(slot-1-math.floor(visible/2),0,math.max(0,#chips-visible))
+    local offset = math.round(first*pitch*panel.UIScale.Scale)
     strip.CanvasPosition = if portrait then Vector2.new(0,offset) else Vector2.new(offset,0)
 end
 Instance.new("UIScale",panel)
