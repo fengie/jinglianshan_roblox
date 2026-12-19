@@ -55,6 +55,33 @@ with TemporaryDirectory() as tmp:
     # A shared generator can break both workspaces identically.
     benches = [out / name for name in ("AssetBench.rbxlx", "CheckBench.rbxlx")]
     pristine = {p: p.read_bytes() for p in benches}
+    # Both workspaces can agree on a bad placement. Exercise each supported shape.
+    from copy import deepcopy
+    for kind in ("Seat", "WedgePart", "CornerWedgePart", "MeshPart", "SpawnLocation"):
+        for path in benches:
+            doc = ET.parse(path)
+            scene = doc.find("Item[@class='Workspace']")
+            slab, = [p for p in scene.findall("Item")
+                     if p.findtext("Properties/string[@name='Name']") == "OuterTerrace1"]
+            obstacle = deepcopy(slab)
+            obstacle.set("class", kind)
+            obstacle.set("referent", "RouteTest")
+            props = obstacle.find("Properties")
+            props.find("*[@name='Name']").text = "RouteTest"
+            for axis, center in zip("XYZ", (2.6, 2, -10)):
+                props.find("*[@name='CFrame']/" + axis).text = str(center)
+                props.find("*[@name='size']/" + axis).text = "2"
+            scene.append(obstacle)
+            doc.write(path, encoding="utf-8")
+        result = subprocess.run(command, cwd=tmp, capture_output=True, text=True)
+        if not result.returncode or "Blocked walking route at RouteTest" not in result.stderr:
+            raise RuntimeError(f"Expected {kind} obstruction to fail. {result.stderr}")
+        assert baseline == [path.read_bytes() for path in outputs]
+        for path, data in pristine.items():
+            path.write_bytes(data)
+        print(f"Rejected paired {kind} obstruction.")
+    subprocess.run(command, cwd=tmp, check=True)
+    assert baseline == [path.read_bytes() for path in outputs]
     for floor in ("OuterTerrace1", "VillageTerrace-1", "VillageTerrace1"):
         for path in benches:
             doc = ET.parse(path)

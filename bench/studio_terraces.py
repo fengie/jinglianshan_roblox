@@ -6,12 +6,21 @@ def check_walk_clearance(workspace):
     """Sweep both lanes (2.6 offset plus 1.5 clearance) from spawn through the gate."""
     from math import isfinite
     for part in workspace.iter("Item"):
-        if part.get("class") != "Part":
+        kind = part.get("class")
+        if part is workspace or kind in {"Model", "Folder", "PointLight"}:
             continue
+        # A new class needs an explicit decision before it can enter the bench.
+        if kind not in {"Part", "WedgePart", "CornerWedgePart", "Seat", "MeshPart", "SpawnLocation"}:
+            raise ValueError(f"Review walking route class {kind}")
         props = part.find("Properties")
-        if props.findtext("*[@name='CanCollide']") == "false":
-            continue
+        if props is None:
+            raise ValueError(f"Missing walking route properties for {kind}")
         name = props.findtext("*[@name='Name']")
+        flags = props.findall("*[@name='CanCollide']")
+        if len(flags) != 1 or flags[0].tag != "bool" or flags[0].text not in ("true", "false"):
+            raise ValueError(f"Invalid walking route collision flag for {name}")
+        if flags[0].text == "false":
+            continue
         frame = props.find("*[@name='CFrame']")
         size = props.find("*[@name='size']")
         if frame is None or size is None:
