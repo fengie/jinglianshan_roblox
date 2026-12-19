@@ -138,6 +138,23 @@ def check(doc):
 
 
 if __name__=="__main__":
+    # Exercise the real entry before it can read a place or start Luau.
+    import os
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        entry = root / "tests/server.py"
+        entry.parent.mkdir()
+        entry.write_bytes(Path("tests/server.py").read_bytes())
+        # Even a believable build label or inherited repository cannot identify an export.
+        probe = subprocess.run(
+            [sys.executable, "-I", "-B", str(entry), "--place", "absent.rbxlx"],
+            cwd=root, capture_output=True, text=True, timeout=15,
+            env={**os.environ, "GITHUB_SHA": "a" * 40, "GIT_DIR": str(Path(".git").resolve())})
+        assert probe.returncode == 2 and "original checkout" in probe.stderr, probe.stderr
+        assert "--place" in probe.stderr and "Traceback" not in probe.stderr
+
     path = Path("dist/Jinglianshan.rbxlx")
     assert path.stat().st_size <= 4*1024*1024
     doc = ET.parse(path)
