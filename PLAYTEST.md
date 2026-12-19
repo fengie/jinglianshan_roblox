@@ -278,6 +278,17 @@ No persisted currency or client authority. Run tests/server.py with Luau for
 rate, incident, resource and settlement checks. Visual and multiplayer behavior
 require a later adapter trial.
 
+### Walking at a distance
+
+Track a single guard on a continuous patrol. Move the camera from 220 studs
+to 32 and back to 220. Moving the player alone leaves camera distance unchanged.
+Check the arm relative to the body in each three-second view. Compare movement
+counts, longest held pose and frame peak. Investigate holds over 50 ms that
+exceed the frame peak by more than 20 ms. Review timing and visible quality
+separately. Check the skyline crowd beyond 232 studs and turn away to verify
+the cheaper background updates. Unload during the walk and check cleanup.
+Restore the presenter and resident tests together if cost or contact regresses.
+
 ### Pursuit animation
 
 Watch a distant disciple go from guard to running and back to guard.
