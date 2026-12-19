@@ -179,7 +179,7 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     subprocess.run([args.luau, str(case_path)], check=True)
 
     main = (here.parent / "bench/Gallery.client.luau").read_text(encoding="utf8")
-    controls = main[main.index("local sections, tabs, chips"):main.index("-- Build the entrance")]
+    controls = main[main.index("-- A narrow phone"):main.index("-- Build the entrance")]
     tree = gallery()
     rows = []
     for label, row in tree["ReplicatedStorage"]["Catalogue"].items():
