@@ -165,6 +165,37 @@ do
 end
 print("Court stall recovery passed at 25, 36, 60 and 120 Hz")
 
+-- Same patrol at approach distance, across the plaza and behind the camera.
+for _,hz in {25,30,36,60,120} do
+    for _,distance in {32,220,320,-320} do
+        local a=make("Guard",4)
+        a.jump,a.nextUpdate=0,0
+        local camera={LookVector=view.LookVector}
+        local list={a}
+        local last,changes,walks,longest=nil,0,0,0
+        local start=poses
+        for tick=1,12*hz do
+            local now=1800000000+tick/hz
+            camera.Position=(a.point or zones[1].center)+point(0,0,distance)
+            local prior=poses
+            residents.step(list,camera,now)
+            assert(poses-prior<=1)
+            if a.walking then
+                walks+=1
+                if last then longest=math.max(longest,now-last) end
+                if poses>prior then last=now changes+=1 end
+            else last=nil end
+        end
+        assert(walks>hz)
+        if distance<0 then assert(poses-start<=12*6)
+        elseif distance>232 then assert(poses-start<=12*16)
+        else
+            assert(longest<=math.ceil(hz/30)/hz+.002,longest)
+            assert(changes<=12*31 and changes>10)
+        end
+    end
+end
+
 for _,fps in {25,30,36,60,90,144} do
     local actors={}
     created,writes,poses=0,0,0

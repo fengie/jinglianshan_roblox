@@ -163,7 +163,8 @@ function residents.step(list,view,clock)
         end
         local pose = if walking then "Walk" else pack.pose
         local delta = point-eye
-        local near = delta.Magnitude<160
+        local distance = delta.Magnitude
+        local near = distance<160
         local wasVisible = actor.tickAt and not actor.hidden
         actor.hidden = not near and delta:Dot(forward)<-12
         actor.point = point
@@ -195,9 +196,14 @@ function residents.step(list,view,clock)
         local leg = actor.advance
         local follow = leg and not actor.hidden and (walking or
             (pose=="Brace" and not leg.back and clock<leg.start+leg.distance/leg.speed+.2))
-        if follow or actor.pose~=pose or clock>=(actor.nextPose or 0) then
+        -- A 220-stud patrol still reads as a walking silhouette. Carry fractional
+        -- time across frames so a late frame doesn't postpone every later pose.
+        local strideView = walking and not actor.hidden and distance<=232
+        local due = actor.nextPose or 0
+        if follow or actor.pose~=pose or clock+.000001>=due or (strideView and not actor.strideView) then
             actor.pose = pose
-            actor.nextPose = clock+(if actor.hidden then .2 elseif near then .035 else .075)
+            actor.nextPose = if strideView then math.clamp(due,clock-1/60,clock)+1/30
+                else clock+(if actor.hidden then .2 elseif near then .035 else .075)
             local wave = if near and pose=="Wave" then 2+.44*math.sin(t*4) else 0
             local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
             local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
@@ -225,6 +231,7 @@ function residents.step(list,view,clock)
                 j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
             end
         end
+        actor.strideView = strideView
     end
     if profile then
         profile.burst = math.max(profile.burst,os.clock()-started)
