@@ -30,7 +30,7 @@ local function arrive()
     function c:PivotTo(target) root.Position=target.Position end
     function c:GetAttribute(key) return self[key] end
     function c:SetAttribute(key,value) self[key]=value end
-    local p = {CharacterAdded=signal()}
+    local p = {CharacterAdded=signal(),GetAttribute=c.GetAttribute,SetAttribute=c.SetAttribute}
     table.insert(roster,p)
     service.PlayerAdded.fire(p)
     p.Character=c
@@ -115,6 +115,37 @@ for _,entry in catalogue do
     local name,parent,pos = table.unpack(entry)
     parent[name] = {Parent=parent,PrimaryPart={Position=pos},
         IsA=function(_,class) return class=="Model" end}
+end
+for _,first in {"FruitCart","SpiceBins"} do
+    local cook,_,ready=arrive()
+    local other,_,join=arrive()
+    ready()
+    join()
+    local function visit(name,expected)
+        now+=1
+        remote.fire(cook,name)
+        assert((cook.Supper or 0)==expected,name)
+        assert(not other.Supper)
+    end
+    local second=if first=="FruitCart" then "SpiceBins" else "FruitCart"
+    local state=if first=="FruitCart" then 1 else 2
+    visit("SteamTower",0)
+    visit(first,state)
+    remote.fire(cook,second)
+    assert(cook.Supper==state)
+    visit(first,state)
+    visit("Home",state)
+    visit("SteamTower",state)
+    visit(second,3)
+    visit("Lake",3)
+    visit("Lake",3)
+    visit("SteamTower",4)
+    visit("FruitCart",4)
+    visit("Lake",5)
+    visit("Lake",5)
+    visit("SteamTower",5)
+    leave(cook)
+    leave(other)
 end
 local visitor,left,readyLeft=arrive()
 local peer,right,readyRight=arrive()

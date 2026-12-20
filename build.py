@@ -71,7 +71,7 @@ def gallery():
         side = -1 if i % 2 == 0 else 1
         z = 115 - 26 * (i // 2)
         row = NAMES[i * 8:i * 8 + 8]
-        section(wing, row, "One collision core per prop. Trim ignores touch and queries.")
+        section(wing, row, "One solid core per prop.")
         inset = i in (2, 3, 4, 5)
         start = 80 if inset else 48
         part(world, wing+"Walk", (side*(184+start)/2, -1, z+4), (184-start, 2, 25), "817974", "Slate", solid=True)

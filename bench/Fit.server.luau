@@ -161,6 +161,14 @@ visit.OnServerEvent:Connect(function(player, destination)
     land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
+    if exhibits then
+        local n = player:GetAttribute("Supper") or 0
+        if n<3 and destination=="FruitCart" then n = bit32.bor(n,1)
+        elseif n<3 and destination=="SpiceBins" then n = bit32.bor(n,2)
+        elseif n==3 and destination=="SteamTower" then n = 4
+        elseif n==4 and lake then n = 5 end
+        if n>0 then player:SetAttribute("Supper",n) end
+    end
 end)
 
 -- Studio sample

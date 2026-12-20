@@ -157,6 +157,7 @@ local function accent() end
 local screen={AbsoluteSize={X=1296,Y=804}, GetPropertyChangedSignal=signal}
 local heading, Instance = {},{new=function() end}
 local open, prev, nextItem, turn, close, home, go = text(),text(),text(),text(),text(),text(),text()
+local order={Text="Lake supper"}
 local rail, panel, method, title, camera = {},{UIScale={}},{},{},{}
 local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
 local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}

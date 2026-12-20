@@ -81,6 +81,25 @@ local turn = text(panel,"Turn 45°",15,343,312,106,36,true)
 local go = text(panel,"Visit exhibit",15,455,312,153,36,true)
 accent(go,true)
 
+local order = text(screen,"",15,0,0,336,44)
+order.AnchorPoint = Vector2.new(.5,0)
+order.Position = UDim2.new(.5,0,0,4)
+order.BackgroundTransparency = .15
+order.BackgroundColor3 = ink
+order.TextColor3 = gold
+local function supper()
+    order.Text = ({
+        "Lake supper  ·  Browse River Market for fruit and spices",
+        "Fruit packed  ·  Visit Spice Bins",
+        "Spices packed  ·  Visit Fruit Cart",
+        "Both packed  ·  Cook at Steam Tower",
+        "Spiced fruit ready  ·  Take K to the lake",
+        "Supper served  ·  The ferryman shares your last slice."
+    })[1+(player:GetAttribute("Supper") or 0)]
+end
+player:GetAttributeChangedSignal("Supper"):Connect(supper)
+supper()
+
 -- A narrow phone keeps readable controls by stacking the preview over the browser.
 local sections, tabs, chips = {}, {}, {}
 local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
@@ -211,7 +230,7 @@ local function choose(group, index)
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
-    method.Text = row.method
+    method.Text = if group<=8 then order.Text else row.method
     for i,b in tabs do accent(b,i==group) end
     for i,b in chips do accent(b,i==slot) end
     resize()
