@@ -29,7 +29,7 @@ local CFrame, UDim2, Color3 = {}, {new = function(...) return {...} end}, {fromH
 local index, angle, preview, busy = 1, 0, nil, false
 local function frame() turns += 1 end
 -- HANDLERS
-local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart", Road="Waystone", Shrine="ShrineRoof", Village="LatticeWall", Farm="RicePaddy"}
+local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", ["River Market"]="FruitCart", Road="Waystone", Shrine="ShrineRoof", Village="LatticeWall", Farm="RicePaddy"}
 assert(#names == 64)
 for group,expected in first do
     local tab = buttons[group]

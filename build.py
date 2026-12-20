@@ -13,7 +13,7 @@ from kunlun import workshop, BIOMES
 from place_origin import add_origin
 
 SEED = 7319
-WINGS = ("Market", "Garden", "Craft", "River", "Road", "Shrine", "Village", "Farm")
+WINGS = ("Market", "Garden", "Craft", "River Market", "Road", "Shrine", "Village", "Farm")
 
 
 def move(model, x, z):

@@ -9,7 +9,7 @@ local function check(model, on)
 end
 local courtyard = "TeaCounter HerbRack RiceChest CeramicStand ScrollDesk BookShelf BellFrame DrumStand StoneSeat IncenseTable LotusBasin ScreenWall BambooGrove RockGarden BannerPole PathBeacon DyeVat SilkLoom ThreadTree ClothPress PaperDryer BrushPot SealBench PrintRack FruitCart SteamTower SpiceBins NoodleBar WellHouse WaterTrough RainChain FishDryer Waystone TrailSign PackFrame TravelChest TeaFlask RainCape MapBoard RestBench ShrineRoof OfferingTray VotiveWall BronzeUrn PrayerTree StonePagoda TempleGong RibbonPillar LatticeWall MoonWindow CourtyardDoor CornerPost TileFence RainAwning HouseFront WatchTower RicePaddy TeaBush PersimmonTree Trellis GrainMill StrawStack SeedCart WindBell"
 local names = string.split(courtyard, " ")
-local groups = {"Market","Garden","Craft","River","Road","Shrine","Village","Farm"}
+local groups = {"Market","Garden","Craft","River Market","Road","Shrine","Village","Farm"}
 local function run()
     assert(#names == #groups*8, "Gallery groups")
     for _,key in names do

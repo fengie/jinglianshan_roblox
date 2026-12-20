@@ -2,7 +2,7 @@
 
 ## Courtyard kit
 
-In CheckBench press F5 and select **Inspect 64 props** from spawn. Use **Prev** from TeaCounter to wrap to WindBell, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat, **River** for FruitCart, **Road** for Waystone or **Shrine** for ShrineRoof. Select a name above the group tabs to jump straight to that prop. For example, choose **Shrine → Stone Pagoda**. The highlighted name tracks the preview. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
+In CheckBench press F5 and select **Inspect 64 props** from spawn. Use **Prev** from TeaCounter to wrap to WindBell, **Turn** for a 45° step, then **Next** to return. **Back** restores the walk controls. Open the viewer again to resume at the same prop. Jump directly to **Craft** for DyeVat, **River Market** for FruitCart, **Road** for Waystone or **Shrine** for ShrineRoof. Select a name above the group tabs to jump straight to that prop. For example, choose **Shrine → Stone Pagoda**. The highlighted name tracks the preview. Each player sees one local copy. The viewer leaves the original and player camera alone. Inspect scale and collisions in the world separately.
 
 In AssetBench, face the bridge and turn left for the market or right for the garden. Follow the brass inlays. In Explorer select a model and press F to frame it. Walk around the far side to see the second row from the front.
 
@@ -11,7 +11,7 @@ In AssetBench, face the bridge and turn left for the market or right for the gar
 | West | TeaCounter, HerbRack, RiceChest, CeramicStand | ScrollDesk, BookShelf, BellFrame, DrumStand |
 | East | StoneSeat, IncenseTable, LotusBasin, ScreenWall | BambooGrove, RockGarden, BannerPole, PathBeacon |
 | Outer west · Craft | DyeVat, SilkLoom, ThreadTree, ClothPress | PaperDryer, BrushPot, SealBench, PrintRack |
-| Outer east · River | FruitCart, SteamTower, SpiceBins, NoodleBar | WellHouse, WaterTrough, RainChain, FishDryer |
+| Outer east · River Market | FruitCart, SteamTower, SpiceBins, NoodleBar | WellHouse, WaterTrough, RainChain, FishDryer |
 | Far west · Road | Waystone, TrailSign, PackFrame, TravelChest | TeaFlask, RainCape, MapBoard, RestBench |
 | Far east · Shrine | ShrineRoof, OfferingTray, VotiveWall, BronzeUrn | PrayerTree, StonePagoda, TempleGong, RibbonPillar |
 | Village west | LatticeWall, MoonWindow, CourtyardDoor, CornerPost | TileFence, RainAwning, HouseFront, WatchTower |

@@ -43,6 +43,10 @@ def destinations():
     """Drive the server with the browser's keys and the actual rack pivots."""
     tree = gallery()
     rows = tree["ReplicatedStorage"]["Catalogue"]
+    market = rows["River Market"]["$properties"]["Value"].split("|")
+    assert market[0] == "4" and market[2:] == [
+        "FruitCart", "SteamTower", "SpiceBins", "NoodleBar",
+        "WellHouse", "WaterTrough", "RainChain", "FishDryer"]
     seen = set()
     for label, row in rows.items():
         if label.startswith("$"):
@@ -182,6 +186,10 @@ assert(lighting.EnvironmentSpecularScale<.88)
 print("Solar day, midnight continuity, preview hold and lake exit passed")
 """,encoding="utf8")
     subprocess.run([args.luau, str(sky_test)],check=True)
+    key_test = Path(directory) / "exhibit.luau"
+    source = light[light.index("    -- One local, unshadowed key"):light.index("    local litFestival")]
+    key_test.write_text((here/"exhibit.luau").read_text().replace("-- KEY",source.replace("(pivot.Position-eye).Magnitude","vector.magnitude(pivot.Position-eye)")),encoding="utf8")
+    subprocess.run([args.luau,str(key_test)],check=True)
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
     mirror += light[light.index("local function project("):light.index("-- Shared 18 minute")]
     ripple = Path(directory) / "ripples.luau"
