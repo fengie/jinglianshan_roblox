@@ -25,3 +25,9 @@ Record each failure in the owning issue with the affected revision, reproduction
 `python -B verify.py --consumer GAME --focus all --incident repeat --toolbox PATH --topic "observed symptom" --feedback-comments auto`
 
 Use `--incident new` for first reports. Offline, omit `--feedback-comments auto` and record recent reports as unchecked. On a failed scan keep that gap open. Read the original reports and rerun with relevant IDs in place of auto to check citations. For a repeat, trace the earlier fix through indexing, guidance and actual use. Repair the first broken step and replay the failure and recovery. Keep private evidence local. Return transferable findings through the reviewed feedback route and verify reuse on a fresh task.
+
+## Studio work
+
+Keep this gallery as a development sandbox for inspecting, comparing and manipulating reusable work. Main game production requires explicit operator greenlight. Preserve drafts and assets, leave the old map parked and keep quests out of the gallery.
+
+For unfamiliar work, name the uncertainty in the existing pinned research lookup. Review the original evidence and native platform options. In the reviewed game development checkout run `python -B studio.py motion audio` with the relevant disciplines and `python -B studio_review.py encounter` for combined scenes. Freeze a baseline, intended gain and cost limit. Compare one change, restore it, check a sibling and replay the full H1 journey with an unprimed observer. Verify performance and recovery separately. If the same requirement fails again use the repeat incident route before another variant. Return sanitized findings and verify reuse. Routine changes can reuse established evidence.
