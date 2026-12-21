@@ -143,3 +143,33 @@ stations.leave(p)
 stations.leave(q)
 assert(next(accounts)==nil and changes==4)
 print("Shared station callbacks, two accounts, cooldown, range, health and teardown passed")
+
+-- Replay the same departure with different supply, then let another buyer arrive first.
+openMarket(0)
+function floor:SetAttribute(key,value) self[key]=value end
+local supplier=advance(resident(1,1),nil,book)
+assert(supplier.pick=="Gather")
+market.stock=1
+local hunter=advance(resident(1,1),nil,book)
+assert(hunter.pick=="Hunt" and advance(resident(2,1),nil,book).pick=="Gather")
+for i=1,3 do hunter=advance(hunter,"Success",book) end
+assert(hunter.phase=="Market" and hunter.points==9)
+local buyer=visitor()
+use(buyer,"Hunt")
+use(buyer,"Field",7)
+use(buyer,"Report")
+use(buyer,"Buy")
+assert(market.stock==0 and accounts[buyer].points==2 and accounts[buyer].herbs==1)
+hunter=advance(hunter,nil,book)
+assert(hunter.phase=="Rest" and hunter.herbs==0 and hunter.points==9)
+assert(advance(hunter,nil,book).pick=="Gather")
+for i=1,3 do supplier=advance(supplier,"Success",book) end
+assert(market.stock==1 and supplier.points==5)
+local donor=visitor()
+use(donor,"Gather")
+use(donor,"Field",7)
+use(donor,"Report")
+use(donor,"Report")
+assert(market.stock==2 and accounts[donor].points==5 and floor.Apothecary:find("delivered"))
+assert(advance(resident(2,1),nil,book).pick=="Hunt")
+print("Supply, independent choices, contested purchase and single delivery passed")

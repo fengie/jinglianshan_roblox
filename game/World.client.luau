@@ -23,8 +23,10 @@ journal.TextSize = 16
 journal.TextWrapped = true
 journal.Parent = gui
 local function refresh()
-    journal.Text = player:GetAttribute("SectJournal") or "High court — take a job in the west hall. Hold Q at the desk. Session only."
+    local personal = player:GetAttribute("SectJournal") or "High court — take a job in the west hall. Hold Q at the desk. Session only."
+    journal.Text = personal .. "\n" .. (court:GetAttribute("Apothecary") or "")
 end
+court:GetAttributeChangedSignal("Apothecary"):Connect(refresh)
 player:GetAttributeChangedSignal("SectJournal"):Connect(refresh)
 refresh()
 
