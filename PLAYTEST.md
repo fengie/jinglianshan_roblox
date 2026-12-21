@@ -160,6 +160,7 @@ Use the same warm camera, device and quality. Alternate plain and live windows, 
 Try a visit while seated. The preview should stay open and explain how to retry.
 Stand and retry. Check the right player moves and the panel closes. Repeat for
 To gate immediately after arrival. On a timeout check location before retrying.
+Reset during a visit. The new character should stay at spawn until a fresh request.
 
 1. Start Play at the demonstration gate. The browser should show 102 pieces. Open and close the character sheet. Tap Full view above the time of day. Swap three times at the prompt without moving. Check the roof tips and threshold stay visible and the first assembly returns. Tap Return and check the original camera and exposure. Repeat at 320 pixels wide, after rotation and with V and E. Check that each tap triggers only its own action.
 2. Open Browse, select Shrine and turn a prop. Press L, N and G. In Studio also try Shift+J, Y and U. Check the lighting, character sheet, location and probes stay unchanged. Visit exhibit. Walk around it, toggle L twice, open and close N, reopen Browse and check the selection survived. Choose To gate.

@@ -162,7 +162,9 @@ local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
 local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}
 local views = {GetAttribute=function() return true end, GetAttributeChangedSignal=signal}
 local prompts = {Enabled=true}
-local visit = {OnClientEvent=signal(),calls=0,FireServer=function(self,key,id)
+player.Character={}
+local visit = {OnClientEvent=signal(),calls=0,FireServer=function(self,key,id,origin)
+    assert(origin and origin==player.Character)
     self.key,self.id=key,id
     self.calls+=1
 end}
@@ -259,6 +261,7 @@ assert(panel.Visible)
 go.Activated.fire()
 local interrupted=visit.id
 player.CharacterRemoving.fire()
+player.Character={}
 open.Activated.fire()
 go.Activated.fire()
 visit.OnClientEvent.fire(interrupted,true)

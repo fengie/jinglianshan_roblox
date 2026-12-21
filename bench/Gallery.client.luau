@@ -352,7 +352,7 @@ local function request(key)
     local id=serial
     pending=id
     method.Text="Travelling..."
-    visit:FireServer(key,id)
+    visit:FireServer(key,id,player.Character)
     task.delay(8,function()
         if pending~=id then return end
         pending=nil

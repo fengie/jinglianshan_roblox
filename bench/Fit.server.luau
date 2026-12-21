@@ -163,12 +163,13 @@ local function travel(player, destination)
     avatar:SetAttribute("AtLake",lake)
     return true
 end
-visit.OnServerEvent:Connect(function(player,destination,id)
+visit.OnServerEvent:Connect(function(player,destination,id,origin)
     if not bindings[player] then return end
-    local result=travel(player,destination)
-    if result and type(id)=="number" and id>0 and id<2^31 and id%1==0 then
-        visit:FireClient(player,id,result)
-    end
+    if id==nil then travel(player,destination) return end
+    if type(id)~="number" or id<=0 or id>=2^31 or id%1~=0 then return end
+    local result=if not origin or origin~=player.Character then "Character changed. Retry"
+        else travel(player,destination)
+    visit:FireClient(player,id,result or "Exhibit unavailable")
 end)
 
 -- Studio sample

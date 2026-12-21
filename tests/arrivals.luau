@@ -134,15 +134,19 @@ for _,bad in {key,"Missing",{},string.rep("x",49)} do
 end
 parent[key].PrimaryPart=pivot
 assert(#replies==0)
-local function request(destination,expected)
+local function request(destination,expected,origin)
     local id=#replies+1
     local other=right.Position
-    remote.fire(visitor,destination,id)
+    remote.fire(visitor,destination,id,origin or visitor.Character)
     assert(#replies==id and right.Position==other)
     local who,seq,result=table.unpack(replies[id])
     assert(who==visitor and seq==id and result==expected)
 end
 request("Missing","Exhibit unavailable")
+local original=visitor.Character
+visitor.Character=table.clone(original)
+request(key,"Character changed. Retry",original)
+assert(left.Position==gate and not moved[visitor])
 local body={Health=100,SeatPart={}}
 function visitor.Character:FindFirstChildOfClass() return body end
 request(key,"Stand up to travel")
