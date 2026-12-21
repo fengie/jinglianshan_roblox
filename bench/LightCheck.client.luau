@@ -978,6 +978,7 @@ if routes then
         elseif state=="Search" and d.last~="Search" then notice("Searching for opponent") end
         d.last=state
     end
+    local herbStudy = require(script.Parent:WaitForChild("HerbStudy"))
     local journal=banner:Clone()
     journal.Name="SectJournal"
     journal.Position=UDim2.new(.5,0,0,48)
@@ -993,7 +994,8 @@ if routes then
                 local duty=actor.duty
                 if duty then table.insert(lines,duty.name.." ("..duty.points..")") end
             end
-            journal.Text=journal.Text.."\n"..table.concat(lines,"     ")
+            local stock=towns[1].floor:GetAttribute("Apothecary")
+            journal.Text=journal.Text.."\n"..(stock or table.concat(lines,"     "))
         end
     end
     table.insert(services,player:GetAttributeChangedSignal("SectJournal"):Connect(refreshJournal))
@@ -1151,6 +1153,10 @@ if routes then
             if part.Name:match("^Lantern") then lanterns[part] = part.CFrame end
         end
         local home = t.floor.Position+Vector3.new(0,6,0)
+        if t==towns[1] then
+            herbStudy(t.floor,home,detail,dutyLinks)
+            table.insert(dutyLinks,t.floor:GetAttributeChangedSignal("Apothecary"):Connect(refreshJournal))
+        end
         frameCourt(detail,home,t.district.Trade.Value)
         for _,side in {-1,1} do
             for j=0,2 do

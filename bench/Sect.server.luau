@@ -168,6 +168,7 @@ end
 local function announce()
     if market then
         court:SetAttribute("CloudwortReturns",market.regrow)
+        court:SetAttribute("HerbsInStock",market.stock)
         court:SetAttribute("Apothecary",string.format("East hall  ·  %d herbs left   /   %s",market.stock,market.news))
     end
 end
@@ -207,6 +208,7 @@ local function station(action,label,at,hold)
         if not a then return end
         if now<(a.ready or 0) then return end
         a.ready=now+.5
+        local delivery=market and action=="Report" and a.job=="Gather" and a.proof
         if action=="Memorial" then
             update(player,a,if #book>0 then book[#book].name else "No fallen disciples")
         elseif action=="Field" and a.job and now<a.departed+6 then
@@ -216,7 +218,7 @@ local function station(action,label,at,hold)
             if jobs[action] then a.departed=now end
             if action=="Report" or action=="Buy" or action=="Practice" then changed(player) end
             local harvested=market and action=="Field" and a.job=="Gather"
-            update(player,a,if harvested then "Carrying cloudwort" else label)
+            update(player,a,if delivery then "You supplied East hall (+5)" elseif harvested then "Carrying cloudwort" else label)
         elseif market and action=="Field" and a.job=="Gather" and not a.proof then
             update(player,a,"Regrowing / wait "..math.ceil(market.regrow-now).."s")
         elseif action=="Buy" and market and market.stock==0 then

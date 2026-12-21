@@ -120,7 +120,12 @@ def gallery():
     tree["ReplicatedStorage"]["CharacterSheet"] = node("RemoteEvent")
     for module in ("Profiles", "Ledger"):
         tree["ServerScriptService"][module] = {"$path":f"../bench/{module}.luau"}
+    tree["ServerStorage"]["SessionOnly"] = node("BoolValue", Value=True)
+    tree["StarterPlayer"]["StarterPlayerScripts"]["HerbStudy"] = {"$path":"../bench/HerbStudy.luau"}
     world = tree["Workspace"]
+    # Store one local-space recipe. Only visitors to the stop need its detail.
+    recipe = Path(__file__).with_name("bench").joinpath("loom.json").read_text(encoding="utf8")
+    tree["ReplicatedStorage"]["SunLoom"] = node("StringValue", Value=recipe)
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")
     stops = tree["ReplicatedStorage"]["Travel"] = node("Folder")
     for i,(label,pos) in enumerate(LANDINGS.items(),1):
@@ -216,6 +221,13 @@ def package_place(rojo, tree, project_name, place_name):
         # Parts cast shadows by default. Keep every explicit opt-out.
         if model.get("class") == "Part":
             props = model.find("Properties")
+            # Decorative trim uses the same implicit faces as the landscape.
+            # Preserve every contact flag, authored joint and load-bearing face.
+            if props.findtext("bool[@name='CanCollide']") == "false" and props.findtext("bool[@name='CanTouch']") == "false":
+                for face in ("TopSurface", "BottomSurface"):
+                    token = props.find(f"token[@name='{face}']")
+                    if token is not None and token.text == "0":
+                        props.remove(token)
             shadow = props.find("bool[@name='CastShadow']")
             if shadow is not None and shadow.text == "true":
                 props.remove(shadow)

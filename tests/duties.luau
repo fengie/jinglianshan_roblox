@@ -179,6 +179,7 @@ local deadline=floor.CloudwortReturns
 use(rival,"Field")
 assert(rival.SectDuty=="Gather" and not accounts[rival].proof and floor.CloudwortReturns==deadline)
 use(donor,"Report")
+assert(donor.SectJournal:find("You supplied") and floor.HerbsInStock==2)
 use(donor,"Report")
 assert(market.stock==2 and accounts[donor].points==5 and floor.Apothecary:find("delivered"))
 assert(advance(resident(2,1),nil,book).pick=="Hunt")

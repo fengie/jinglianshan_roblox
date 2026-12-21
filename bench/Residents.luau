@@ -103,8 +103,54 @@ local function bind(rig)
     return joints
 end
 
+-- Bezier panels follow the animated R6 sockets. Keep this costume local to the court.
+local function traveller(rig,actor)
+    local function panel(base, start, finish, widths, tint, bow)
+        local a,b = Instance.new("Attachment"),Instance.new("Attachment")
+        a.Position,b.Position = start,finish
+        a.Axis,b.Axis = Vector3.new(0,-1,0),Vector3.new(0,-1,0)
+        a.Parent,b.Parent = base,base
+        local cloth = Instance.new("Beam")
+        cloth.Attachment0,cloth.Attachment1 = a,b
+        cloth.Width0,cloth.Width1 = widths.X,widths.Y
+        cloth.CurveSize0,cloth.CurveSize1 = bow,bow
+        cloth.Color = ColorSequence.new(Color3.fromHex(tint))
+        cloth.Transparency = NumberSequence.new(0)
+        cloth.FaceCamera,cloth.Segments,cloth.LightInfluence = true,8,.8
+        cloth.Parent = base
+        return b,cloth
+    end
+    local gold = "efbb64"
+    actor.ties = {}
+    actor.tieHeading = nil
+    for _,side in {-1,1} do
+        local arm = rig[if side<0 then "Left Arm" else "Right Arm"]
+        -- Three tapered vanes follow the shoulder through the full swing.
+        for k=0,2 do
+            local plume,vane = panel(arm,Vector3.new(-side*.41,1.02-.17*k,.13),
+                Vector3.new(side*(.91-.09*k),.74-.23*k,.41),
+                Vector2.new(.52,.025),({"198985","135363","173351"})[k+1],0)
+            plume.Axis = Vector3.new(side,-.9,.15).Unit
+            -- Explicit attachment axes bow the feather out over the joint.
+            vane.Attachment0.Axis = Vector3.new(side,.85,0).Unit
+            vane.CurveSize0,vane.CurveSize1 = .52,.48
+        end
+        panel(arm,Vector3.new(0,.53,0),Vector3.new(.14*side,-1.28,.48),Vector2.new(.74,1.19),
+            if actor.seed==1 then "90372e" else "414973",.55)
+        panel(rig.Torso,Vector3.new(side*.52,1,-.58),Vector3.new(-side*.23,-.6,-.57),
+            Vector2.new(.19,.11),"fff0c4",.38)
+        local leg = rig[if side<0 then "Left Leg" else "Right Leg"]
+        panel(leg,Vector3.new(0,1.22,.51),Vector3.new(side*.21,-.76,.72),Vector2.new(.98,1.19),
+            if actor.seed==1 then "712b32" else "283358",.67)
+        local tail = panel(rig.Head,Vector3.new(0,.83,.38),Vector3.new(side*.34,-2.4,1.24),
+            Vector2.new(.29,.035),if side==1 then gold else "241c32",1.55)
+        table.insert(actor.ties,{tail,tail.Position,side})
+    end
+end
+
 local function create(actor)
     local rig = residents.character(actor.seed)
+    if actor.duty and actor.folder.Name=="PeakLife" then traveller(rig,actor) end
     local torso = rig.Torso
     actor.joints = bind(rig)
     actor.root = rig.HumanoidRootPart
@@ -243,6 +289,25 @@ function residents.step(list,view,clock)
             actor.last,actor.heading,actor.position = facing.Rotation,heading,pos
             actor.turning = facing.LookVector:Dot(heading)<.9999
             actor.root.CFrame = facing
+        end
+        if actor.ties and not actor.hidden then
+            local headingNow = actor.root.CFrame.LookVector
+            -- Exact damped response over this sample. Re-seed after visibility gaps.
+            if not wasVisible or gap>.2 or not actor.tieHeading then
+                actor.tip,actor.tipSpeed,actor.trail = 0,0,0
+            else
+                local turn = actor.tieHeading:Cross(headingNow).Y
+                local c = actor.tipSpeed+9*actor.tip+turn*5
+                local decay = math.exp(-9*dt)
+                actor.tipSpeed = (c*(1-9*dt)-9*actor.tip)*decay
+                actor.tip = math.clamp((actor.tip+c*dt)*decay,-.82,.82)
+                actor.trail += ((if walking then 1 else 0)-actor.trail)*(1-math.exp(-6*dt))
+            end
+            actor.tieHeading = headingNow
+            for _,tie in actor.ties do
+                local flutter = .09*math.sin(clock*2+tie[3])
+                tie[1].Position = tie[2]+Vector3.new(actor.tip+flutter,.29*actor.trail,.56*actor.trail)
+            end
         end
         actor.walking = walking
         -- Only the visible runner and its short guard recovery need the root cadence.
