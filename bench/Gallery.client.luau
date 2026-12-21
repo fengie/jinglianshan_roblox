@@ -364,7 +364,8 @@ local function choose(group, index)
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
-    method.Text = row.notes[index] or row.notes[1]
+    method.Text = if name=="SteamTower" and not vent.Visible then "Steam unavailable. Turn to see the stacked baskets."
+        else row.notes[index] or row.notes[1]
     for i,b in tabs do accent(b,i==group) end
     for i,b in chips do accent(b,i==slot) end
     resize()

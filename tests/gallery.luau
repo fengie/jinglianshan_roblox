@@ -449,6 +449,13 @@ for i,row in sections do
             assert(not tick and not next(vapour) and not vent.Visible)
             prev.Activated.fire()
             assert(model.Name==name and vent.Visible and not tick)
+            local lid=tower.Lid1
+            tower.Lid1=nil
+            choose(i,j)
+            assert(not vent.Visible and not method.Text:find("knock"))
+            tower.Lid1=lid
+            choose(i,j)
+            assert(vent.Visible and method.Text:find("knock"))
         end
         local originalModel,originalAngle=model,angle
         compareLight()
