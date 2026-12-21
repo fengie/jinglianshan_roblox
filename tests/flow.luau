@@ -28,6 +28,45 @@ print("Release, timing, direction change, braking and distance at five rates pas
 
 assert(weight(4.99)==0 and weight(5)>0 and weight(8)<weight(32) and weight(500)==1)
 assert(form(0)==0 and form(.18)<-.49 and form(.31)==1 and form(.67)==0)
+for _,hz in {20,30,60,144,240} do
+    for phase=0,99 do
+        local swing,count={0,false},0
+        for i=0,hz do
+            local t=(i+phase/100)/hz
+            local pose,hit,trail
+            pose,hit,trail,swing=palmFrame(swing,t,false)
+            if hit then
+                count+=1
+                assert(pose==1 and trail and t>=.31 and t<=.36)
+            end
+            if not swing then
+                assert(t>=.67 and pose==0 and not trail)
+                break
+            end
+        end
+        assert(count==1 and not swing)
+    end
+end
+for _,t in {.16,.31,.40,.41,.67,.81} do
+    for _,cancel in {true,false} do
+        local pose,hit,trail,remaining=palmFrame({0,false},t,cancel)
+        if cancel or t>=.41 then
+            assert(pose==0 and not hit and not trail and not remaining)
+        else
+            assert(hit==(t>=.31) and trail and remaining)
+        end
+    end
+end
+local recovery,again,trace,active=palmFrame({0,true},.48,false)
+assert(recovery>0 and recovery<1 and not again and not trace and active)
+local actor,body={Parent=true},{Health=100,Sit=false}
+local function free() return false end
+assert(not palmBlocked(actor,body,free))
+assert(palmBlocked(actor,body,function() return true end))
+assert(palmBlocked({},body,free))
+assert(palmBlocked(actor,{Health=0},free))
+assert(palmBlocked(actor,{Health=100,Sit=true},free))
+print("Palm contact, interruption and recovery passed at 500 frame offsets")
 local b={time=0,left=3}
 assert(not spend(b,0,151))
 for i=1,128 do assert(spend(b,0,100)==(i<=3)) end

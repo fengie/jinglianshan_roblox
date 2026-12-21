@@ -112,6 +112,15 @@ Compare a single press, mixed directions, a held second press, menu input and a 
 
 ## Motion and impact effects
 
+Watch the hand, trail and sound together through a Palm strike. Compare the
+gather, extension and return with the previous build at the same frame rate.
+The arm holds full extension from 310 to 360 ms and rests by 670 ms. Check
+that a seated avatar, death or opening Browse during the gather cancels
+the pending strike. Close Browse and try a new strike. Expect one accent.
+If the first contact frame misses the trail window (410 ms), discard it.
+Check a jump landing separately. The offline Flow replay samples 100 input
+phases at each of five rates. It cannot establish device audio sync or feel.
+
 Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and twelve moving sources at the gate, court and lake. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.
 
 In a separate pass, check a distant warning during a burst. Listen for a heavier landing after a longer fall. Travel should never count as a landing. Reset during recovery and check one hand trail and one body wake on the new avatar. With reduced motion enabled check that the trail and contour drift stop. In the gallery keep Flow and LightCheck together when restoring the previous release. The separate combat client retains its fallback when Flow is absent.

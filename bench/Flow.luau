@@ -12,11 +12,24 @@ local function spend(b,now,distance)
     b.left-=1
     return true
 end
+local contactAt,trailEnd,recovered=.31,.41,.67
 local function form(t)
-    -- Gather, snap through contact, recover.
+    -- Gather, strike, hold for one 20 Hz frame, recover on the original beat.
     if t<.18 then return -math.sin(t/.18*1.57)*.5 end
-    if t<.31 then return -.5+1.5*(t-.18)/.13 end
-    return math.max(0,1-(t-.31)/.36)^2
+    if t<contactAt then return -.5+1.5*(t-.18)/(contactAt-.18) end
+    if t<=.36 then return 1 end
+    return (math.max(0,recovered-t)/(recovered-.36))^2
+end
+local function palmBlocked(root,human,blocked)
+    return not root.Parent or human.Health<=0 or human.Sit or blocked()
+end
+local function palmFrame(swing,t,interrupted)
+    if interrupted or t>=recovered or (not swing[2] and t>=trailEnd) then
+        return 0,false,false,nil
+    end
+    local strike=not swing[2] and t>=contactAt
+    if strike then swing[2]=true end
+    return form(t),strike,t>=.15 and t<trailEnd,swing
 end
 -- The second press commits immediately. Releasing the first is mandatory.
 local function press(taps,key,now)
@@ -462,7 +475,7 @@ function Flow.start(blocked,dashSkin)
         end)
     end
     function Flow.practice()
-        if not root or not trail or swing or dash or human.Health<=0 or human.Sit then return end
+        if not root or not trail or swing or dash or palmBlocked(root,human,blocked) then return end
         swing={os.clock(),false}
     end
     bend=function(joint,x,y,z)
@@ -512,15 +525,13 @@ function Flow.start(blocked,dashSkin)
         end
         local a=0
         if swing then
-            local t=now-swing[1]
-            a=form(t)
-            trail.Enabled=t>=.15 and t<.41 and not gui.ReducedMotionEnabled
-            if t>=.31 and not swing[2] then
-                swing[2]=true
+            local strike,showTrail
+            a,strike,showTrail,swing=palmFrame(swing,now-swing[1],palmBlocked(root,human,blocked))
+            trail.Enabled=showTrail and not gui.ReducedMotionEnabled
+            if strike then
                 Flow.contact(root.Position+root.CFrame.LookVector*3,Color3.fromHex("6ffae1"),1,true)
                 if Flow.onPalm then Flow.onPalm(root) end
             end
-            if t>=.67 then swing=nil end
         end
         bend(waist,dip*.48+a*.17,0,a*.52)
         bend(shoulder,0,0,a*1.7+dip*.4)
