@@ -174,6 +174,8 @@ local motion = {name="Motion",names={"OpenPalm","FrontKick"},method="Prev / Next
 local vent = text(preview,"Vent steam",14,6,6,100,34,true)
 vent.Visible = false
 local lidParts = {"Lid0","Lid1","Handle0","Handle1"}
+local plumeHeight = 2.65
+local ventHeight
 local stopVent
 vent.Activated:Connect(function()
     if stopVent then stopVent() return end
@@ -209,10 +211,10 @@ vent.Activated:Connect(function()
             local u = math.clamp((t-.05-.096*(i-1))/1.4,0,1)
             local a = i*2.4+.68*u
             local r = 1.58+1.4*u-.88*u*u
-            local d = .24+1.12*u
-            wisp.Size = Vector3.new(d,d*(.42+u),d)
-            wisp.Position = center+Vector3.new(r*math.cos(a)+u*u,3*u*u+u*.82,r*math.sin(a))
-            wisp.Transparency = 1-.8*math.sin(math.pi*u)^.65
+            local d = .18+.75*u
+            wisp.Size = Vector3.new(d,d*(.48+1.45*u),d)
+            wisp.Position = center+Vector3.new(r*math.cos(a)+u*u,plumeHeight*u*(.72*u+.28),r*math.sin(a))
+            wisp.Transparency = 1-.58*math.sin(math.pi*u)^.65
         end
     end
     if game:GetService("GuiService").ReducedMotionEnabled then
@@ -272,6 +274,14 @@ local function frame()
     end
     local cf, size = model:GetBoundingBox()
     local center = cf.Position
+    if vent.Visible then
+        -- Frame the entire motion envelope even before the first lift.
+        -- The fixed floor and resting lid keep mid-vent turns from bobbing.
+        local target = Vector3.new(0,ventHeight/2,0)
+        local eye = Vector3.new(math.sin(angle),.27,math.cos(angle)).Unit
+        camera.CFrame = CFrame.lookAt(target+eye*(ventHeight*1.86),target)
+        return
+    end
     local eye = Vector3.new(math.sin(angle),.58,math.cos(angle)).Unit
     camera.CFrame = CFrame.lookAt(center+eye*size.Magnitude*1.42,center)
 end
@@ -304,6 +314,7 @@ local function choose(group, index)
         for _,key in lidParts do
             if not copy:FindFirstChild(key) then vent.Visible=false break end
         end
+        if vent.Visible then ventHeight=copy.Lid0.Position.Y+plumeHeight+1 end
     end
     go.Text = "Visit exhibit"
     if pose then
@@ -353,7 +364,7 @@ local function choose(group, index)
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
-    method.Text = row.method
+    method.Text = if vent.Visible then "Four baskets, one fire. Watch the lid knock twice as the steam escapes." else row.method
     for i,b in tabs do accent(b,i==group) end
     for i,b in chips do accent(b,i==slot) end
     resize()

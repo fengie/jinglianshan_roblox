@@ -216,7 +216,7 @@ local function addItem(name,kind)
             GetBoundingBox=function() return point,point end,
             Destroy=function(self) assert(not self.dead) self.dead=true live -= 1 end}
         if name=="SteamTower" then
-            for key,y in tower do copy[key]={CFrame=towerFrame(y),Position=point} end
+            for key,y in tower do copy[key]={CFrame=towerFrame(y),Position=Vector3.new(0,y,0)} end
         end
         return copy
     end
@@ -426,7 +426,9 @@ for i,row in sections do
                 clouds+=1
             end
             assert(clouds==6)
+            local high = ventHeight
             turn.Activated.fire()
+            assert(ventHeight==high and high>tower.Lid0+plumeHeight)
             compareLight()
             tick(1.31)
             assert(not tick and not next(vapour) and model.Lid0.CFrame==closed and model.Handle0.CFrame==grip)
