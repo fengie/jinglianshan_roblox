@@ -2,6 +2,8 @@
 
 Build **Jinglianshan.rbxlx** from this branch using the instructions below. Use **G** for the High Court study during gallery Play.
 
+Look for the two workers on the west side. Watch the shoulder feathers, curved sleeves and trailing ties at a turn. Compare the hem against the legs from both sides, then leave and return to check for duplicate ornaments. The Sun Loom stands above the north end of the court.
+
 Walk to the western hall and hold **Q** at a desk. Take a hunt, resolve the field trial on the west bridge and return to the report desk. Trade seven points for an herb at the eastern hall, then cultivate in the southwest lodge. Look for the other workers on their own errands. Walk the bridges to neighbouring peaks. Progress is session-only and the field trial is a placeholder for combat. No data store or Roblox upload is needed.
 
 ## Kunlun component gallery

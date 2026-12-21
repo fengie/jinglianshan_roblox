@@ -121,6 +121,7 @@ local function traveller(rig,actor)
         return b,cloth
     end
     local gold = "efbb64"
+    local cinnabar = actor.seedBase%20 == 1
     actor.ties = {}
     actor.tieHeading = nil
     for _,side in {-1,1} do
@@ -136,12 +137,12 @@ local function traveller(rig,actor)
             vane.CurveSize0,vane.CurveSize1 = .52,.48
         end
         panel(arm,Vector3.new(0,.53,0),Vector3.new(.14*side,-1.28,.48),Vector2.new(.74,1.19),
-            if actor.seed==1 then "90372e" else "414973",.55)
+            if cinnabar then "90372e" else "414973",.55)
         panel(rig.Torso,Vector3.new(side*.52,1,-.58),Vector3.new(-side*.23,-.6,-.57),
             Vector2.new(.19,.11),"fff0c4",.38)
         local leg = rig[if side<0 then "Left Leg" else "Right Leg"]
         panel(leg,Vector3.new(0,1.22,.51),Vector3.new(side*.21,-.76,.72),Vector2.new(.98,1.19),
-            if actor.seed==1 then "712b32" else "283358",.67)
+            if cinnabar then "712b32" else "283358",.67)
         local tail = panel(rig.Head,Vector3.new(0,.83,.38),Vector3.new(side*.34,-2.4,1.24),
             Vector2.new(.29,.035),if side==1 then gold else "241c32",1.55)
         table.insert(actor.ties,{tail,tail.Position,side})
