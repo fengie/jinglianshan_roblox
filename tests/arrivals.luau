@@ -112,14 +112,17 @@ local function rack()
     return {FindFirstChild=function(self,key) return self[key] end}
 end
 exhibits, kit = rack(), rack()
+workspace.FindFirstChild = rack().FindFirstChild
 local catalogue = {
     -- DESTINATIONS
 }
 for _,entry in catalogue do
-    local name,parent,pos = table.unpack(entry)
+    local name,parent,pos,stand = table.unpack(entry)
+    if stand then workspace[name.."Stand"]=true end
     parent[name] = {Parent=parent,PrimaryPart={Position=pos},
         IsA=function(_,class) return class=="Model" end}
 end
+assert(workspace.LotusBasinStand and workspace.IncenseTableStand and not workspace.SwallowGateStand)
 local visitor,left,readyLeft=arrive()
 local peer,right,readyRight=arrive()
 readyLeft()
@@ -163,7 +166,7 @@ now+=.75
 request("Home",true)
 assert(left.Position.Z==96)
 for _,entry in catalogue do
-    local name,folder,pos=table.unpack(entry)
+    local name,folder,pos,stand=table.unpack(entry)
     now+=1
     request(name,true)
     local firstVisit=left.Position
@@ -173,6 +176,7 @@ for _,entry in catalogue do
     for _,body in {left,right} do
         local point=body.Position
         assert(point.Y==4 and math.abs(point.X-pos.X)<=9,name)
+        assert(math.abs(point.X-pos.X)==(if stand then 5.5 else 3),name)
         assert(point.Z==pos.Z+(if folder==kit then 21 else 10),name)
         assert(math.abs(point.X)<192 and point.Z>-392 and point.Z<200,name)
     end

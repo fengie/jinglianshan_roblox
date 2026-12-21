@@ -70,7 +70,7 @@ water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.W
 -- Workshop arrivals. Use floor distance so a player on another's head counts as occupied.
 local players = game:GetService("Players")
 local start = CFrame.new(0,4,96)
-local function land(player, avatar, center, aisle)
+local function land(player, avatar, center, aisle, stand)
     local occupied = {}
     for _, other in players:GetPlayers() do
         local c = other ~= player and other.Character
@@ -78,8 +78,10 @@ local function land(player, avatar, center, aisle)
         if root then table.insert(occupied,root.Position) end
     end
     local best, clearance = center, -1
+    -- Clear the avatar's shoulder without crossing the next stand (12 studs apart).
+    local offsets = if stand then {-5.5,5.5,-9,9,-3,3} else {-3,3,-9,9}
     for _, z in if aisle then {0,4} else {0,6,-6} do
-        for _, x in {-3,3,-9,9} do
+        for _, x in offsets do
             local target = center * CFrame.new(x,0,z)
             local nearest = math.huge
             for _, pos in occupied do
@@ -127,7 +129,7 @@ players.PlayerRemoving:Connect(function(player)
     bindings[player], moved[player] = nil, nil
 end)
 local function travel(player, destination)
-    local target,stop
+    local target,stop,stand
     if destination ~= nil and destination ~= "Lake" then
         if not exhibits or type(destination) ~= "string" or #destination > 48 then return end
         if destination:sub(1,1) == "@" then
@@ -140,6 +142,7 @@ local function travel(player, destination)
             local item = exhibits:FindFirstChild(destination) or kit:FindFirstChild(destination)
             if not item or not item:IsA("Model") or not item.PrimaryPart then return "Exhibit unavailable" end
             local pos = item.PrimaryPart.Position
+            stand = workspace:FindFirstChild(destination.."Stand")
             target = CFrame.new(pos.X,4,pos.Z + (if item.Parent == kit then 21 else 10))
         end
     end
@@ -158,7 +161,7 @@ local function travel(player, destination)
         visiting = math.abs(stop.Value.X+640) < 180
     end
     avatar:SetAttribute("Travelled",true)
-    land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
+    land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil,stand)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
     return true

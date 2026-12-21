@@ -53,7 +53,8 @@ def destinations():
             rack, = [r for r in ("Kit", "Exhibits") if name in tree["Workspace"][r]]
             model = tree["Workspace"][rack][name]
             x, y, z = model["Origin"]["$properties"]["CFrame"][:3]
-            yield f'{{{json.dumps(name)}, {rack.lower()}, vector.create({x},{y},{z})}},'
+            stand = name + "Stand" in tree["Workspace"]
+            yield f'{{{json.dumps(name)}, {rack.lower()}, vector.create({x},{y},{z}), {json.dumps(stand)}}},'
     assert seen
 
 
