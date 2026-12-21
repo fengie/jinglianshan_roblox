@@ -63,6 +63,7 @@ For a local packaging replay, follow the reviewed parent's `--focus place` check
 | Foundations | Inspect bridge segments, trees, gate and lantern states. |
 | Paving, Bays and Roofs | Compare the grid and stack dimensions. Use the gate prompt to cycle three shared assemblies. |
 | Tea, Highland and Orchard | Compare three seeded patches together. Turn the set and change the centre selection. |
+| Facade | At the entrance, press V for a fixed, half-stop brighter view of all three bays. Stay by the swap prompt and press E to compare heights. T changes the light. V returns to your previous camera and exposure. |
 | Large studies | Walk the river palace, lake galleries, high court and summit. Use Vista for a separate camera view. |
 
 See the [playtest](PLAYTEST.md), [model exports and isolated checks](bench/README.md) and [assembly and variation rules](bench/CONSTRUCTION.md). The main build draws both racks and the browser from the same libraries. Change the source model once, rebuild and check the full-size result.

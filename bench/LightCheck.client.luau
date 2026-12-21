@@ -50,6 +50,10 @@ local function restore()
     assembly.Parent = court
     elevated = false
     sea.Parent = if clouds.Enabled then court else storage
+    if saved.resize then
+        saved.resize:Disconnect()
+        lighting.ExposureCompensation = saved.ev
+    end
     view = nil
     local camera = workspace.CurrentCamera
     camera.CFrame, camera.Focus = saved.frame, saved.focus
@@ -605,9 +609,17 @@ local function selectView(code)
             sectCamera(camera)
             return
         end
+        prompts.Enabled = saved.prompts
+        saved.ev = lighting.ExposureCompensation
+        lighting.ExposureCompensation = saved.ev+.5
         camera.FieldOfView = 55
-        camera.Focus = CFrame.new(0,30,30)
-        camera.CFrame = CFrame.lookAt(Vector3.new(0,17,118),camera.Focus.Position)
+        camera.Focus = CFrame.new(0,24,32)
+        local function frame()
+            local s = camera.ViewportSize
+            camera.CFrame = CFrame.new(0,24,48+math.max(102,106*s.Y/math.max(1,s.X)))
+        end
+        frame()
+        saved.resize = camera:GetPropertyChangedSignal("ViewportSize"):Connect(frame)
     end
 
 end
@@ -648,9 +660,13 @@ local ward = button("F  Array",96,Enum.KeyCode.F)
 local walk = button("M  Court",0,Enum.KeyCode.M)
 local weather = button("C  Clouds",0,Enum.KeyCode.C)
 local high = button("H  Vista",96,Enum.KeyCode.H)
+local front = button("V  Facade",-96,Enum.KeyCode.V)
+front.Position = UDim2.new(.5,-96,1,-78)
 refresh = function()
+    front.Text = if view==Enum.KeyCode.V then "V  Return" else "V  Facade"
     tour.Position = UDim2.new(.5,-96,1,-6)
     gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
+    front.Visible = gate.Visible or view==Enum.KeyCode.V
     ui:SetAttribute("AtGallery",gate.Visible)
     sun.Visible = routes ~= nil or inLake() == true
     if routes then sun.Position = UDim2.new(.5,96,1,-78) end

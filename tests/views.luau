@@ -58,3 +58,35 @@ for i=1,100 do
     assert(game.ProximityPromptService.Enabled and not tour.Visible)
 end
 print("100 sect view cycles restored camera, prompts and layers with service doubles")
+
+
+local resize
+function cam:GetPropertyChangedSignal(name)
+    assert(name=="ViewportSize" and not resize)
+    return {Connect=function(_,fn)
+        resize=fn
+        return {Disconnect=function() resize=nil end}
+    end}
+end
+for _,enabled in {true,false} do
+    game.Lighting.ExposureCompensation=-.25
+    game.ProximityPromptService.Enabled=enabled
+    cam.ViewportSize={X=1280,Y=720}
+    assert(front.Visible)
+    front.Activated[1]()
+    assert(front.Visible and front.Text=="V  Return" and resize)
+    assert(game.ProximityPromptService.Enabled==enabled and game.Lighting.ExposureCompensation==.25)
+    for _,size in {{1280,720},{600,800},{320,640},{800,800},{1280,720}} do
+        cam.ViewportSize={X=size[1],Y=size[2]}
+        resize()
+        local x,y,z=unpack(cam.CFrame.Position)
+        local half=(z-48)*math.tan(math.rad(cam.FieldOfView/2))
+        -- Three 32-stud bays and a spire atop three 16-stud floors.
+        assert(math.abs(x)+48<half*size[1]/size[2]*.9)
+        assert(63-y<half*.8 and y+2<half*.55)
+    end
+    if enabled then key("V") else user.CharacterRemoving[1]() end
+    assert(not resize and cam.CFrame=="start" and cam.Focus=="target" and cam.FieldOfView==73)
+    assert(game.Lighting.ExposureCompensation==-.25 and game.ProximityPromptService.Enabled==enabled)
+end
+print("Facade margins, resize, swap access and restoration passed")
