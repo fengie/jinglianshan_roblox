@@ -1,3 +1,5 @@
+The only playable build is the Jinglianshan asset gallery until the owner starts new maps or game development. Add reusable behavior to its existing racks and controls. Never build a second place for tests, previews, exports or CI. Keep retired scenery out.
+
 This public repo owns an original Roblox Studio prototype. Keep source material, unpublished story details, personal records, private repository identifiers, secrets and player information out of this repo. Use only original or licensed assets. No publication to Roblox or persistent player data without authorization.
 
 At the start of each user request, briefly repeat back in your own words the outcome, key constraints and how you will know it worked. On a correction, restate what changed and what still stands. Make assumptions clear. Continue without waiting unless a decision is needed. Respect exact output formats.

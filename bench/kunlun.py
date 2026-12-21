@@ -1,16 +1,7 @@
 """Kunlun construction studies. No settlement or story data."""
 from copy import deepcopy
-import hashlib
-import json
 import math
-from pathlib import Path
-import subprocess
-import sys
-import xml.etree.ElementTree as ET
-from zipfile import ZipFile, ZipInfo
-
-from place_origin import add_origin
-from clouds import landscape, festival, mountain_pass
+from clouds import festival, mountain_pass
 from sect import precinct
 from river import study
 from lake import lake
@@ -159,7 +150,7 @@ def patch(assets, seed, biome, district, cluster, slot, revision=0):
 
 
 def catalogue(seed):
-    assets,_ = assemble()
+    assets = assemble()
     models = {"Court":tile("Clear"),"CourtDark":tile("Clear",SLATE)}
     for exits in ("N","NS","NE","NES","NESW"):
         models["Road"+exits] = road(exits)
@@ -173,7 +164,8 @@ def catalogue(seed):
     return models
 
 
-def workshop(seed, walkable=False):
+def workshop(seed):
+    walkable = True
     models = catalogue(seed)
     w = node("Workspace",StreamingEnabled=False)
     w["MirrorLake"] = lake(seed,walkable)
@@ -196,47 +188,11 @@ def workshop(seed, walkable=False):
             "Lighting":morning(walkable),
             "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{
                 "$className":"StarterPlayerScripts","Schedule":{"$path":"../bench/Schedule.luau"},"Residents":{"$path":"../bench/Residents.luau"},"LightCheck":{"$path":"../bench/LightCheck.client.luau"}}},
-            "ReplicatedStorage":{"$className":"ReplicatedStorage","PeakCourt":precinct(seed,walkable),
+            "ReplicatedStorage":{"$className":"ReplicatedStorage",
                                  "VisitCourt":node("RemoteEvent")},
-            "ServerStorage":{"$className":"ServerStorage","CloudPass":landscape(),"Festival":festival(),
+            "ServerStorage":{"$className":"ServerStorage","Festival":festival(),
                              "Snap":{"$path":"../bench/Snap.luau"}},
             "ServerScriptService":{"$className":"ServerScriptService","Fit":{"$path":"../bench/Fit.server.luau"}}}
-    if walkable:
-        w["PeakCourt"] = tree["ReplicatedStorage"].pop("PeakCourt")
-        w["CloudPass"] = mountain_pass(seed)
-        del tree["ServerStorage"]["CloudPass"]
+    w["PeakCourt"] = precinct(seed,walkable)
+    w["CloudPass"] = mountain_pass(seed)
     return tree
-
-
-def build(rojo, seed):
-    out = Path("dist")
-    out.mkdir(exist_ok=True)
-    tree = workshop(seed)
-    add_origin(tree, "KunlunKit")
-    project = out/"kunlun.project.json"
-    from finish import finish, check_playable
-    finish(tree)
-    check_playable(tree["Workspace"]["Kit"])
-    validate_collision(tree)
-    project.write_text(json.dumps({"name":"KunlunKit","tree":tree}),encoding="utf8")
-    path = out/"KunlunKit.rbxlx"
-    subprocess.run([rojo,"build",str(project),"-o",str(path)],check=True)
-    doc = ET.parse(path)
-    def label(item):
-        return item.findtext("Properties/string[@name='Name']")
-    with ZipFile(out/"KunlunPieces.zip","w") as archive:
-        for item in doc.iter("Item"):
-            if item.get("class")!="Model":
-                continue
-            origin, = [p for p in item.findall("Item") if label(p)=="Origin"]
-            ET.SubElement(item.find("Properties"),"Ref",name="PrimaryPart").text=origin.get("referent")
-            root = standalone_tree(item,origin).getroot()
-            archive.writestr(ZipInfo(label(item)+".rbxmx"),ET.tostring(root,encoding="utf-8"))
-    doc.write(path,encoding="utf-8")
-    files = (path,out/"KunlunPieces.zip")
-    sums = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in files)
-    (out/"Kunlun.sha256").write_bytes(sums.encode())
-
-
-if __name__=="__main__":
-    build(sys.argv[1] if len(sys.argv)>1 else "rojo",int(sys.argv[2]) if len(sys.argv)>2 else 7319)

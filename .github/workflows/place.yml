@@ -30,22 +30,19 @@ jobs:
           Get-ChildItem src/*.luau,bench/*.luau | ForEach-Object { & "$env:RUNNER_TEMP/luau/luau-compile.exe" --null $_.FullName }
           & "$env:RUNNER_TEMP/luau/luau.exe" tests/trial.luau
           & "$env:RUNNER_TEMP/luau/luau.exe" tests/dao.luau
+          node --test tests/preview.test.mjs
           python -B build.py "$env:RUNNER_TEMP/rojo/rojo.exe"
           python -B verify.py
           python -B tests/server.py "$env:RUNNER_TEMP/luau/luau.exe" --place dist/Jinglianshan.rbxlx
-          python -B bench/kit.py "$env:RUNNER_TEMP/rojo/rojo.exe"
+          python -B tests/court_study.py
           python -B bench/package.py
           python -B tests/package.py
-          python -B bench/kunlun.py "$env:RUNNER_TEMP/rojo/rojo.exe"
           python -B tests/kunlun.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: place
           path: |
-            dist/*.rbxlx
-            dist/Models.zip
-            dist/KunlunPieces.zip
-            dist/Kunlun.sha256
+            dist/Jinglianshan.rbxlx
             dist/SHA256SUMS.txt
           if-no-files-found: error
   release:
@@ -63,6 +60,5 @@ jobs:
           set -eu
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n place
           sha256sum -c SHA256SUMS.txt
-          sha256sum -c Kunlun.sha256
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh release create "studio-$GITHUB_SHA" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Jinglianshan · Studio prototype ${GITHUB_SHA:0:8}" --notes "Open Jinglianshan in Studio and press Play to browse 100 components, compare seeded patches and visit large studies. Open KunlunKit for the modular construction bench. Open CheckBench in Studio and press Play for component checks. AssetBench is script-free. Models.zip contains editable models and an optional module. CI checks the files. Verify gameplay in Studio." Jinglianshan.rbxlx AssetBench.rbxlx CheckBench.rbxlx Models.zip SHA256SUMS.txt KunlunKit.rbxlx KunlunPieces.zip Kunlun.sha256
+          gh release create "studio-$GITHUB_SHA" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Jinglianshan · Studio prototype ${GITHUB_SHA:0:8}" --notes "Open Jinglianshan in Studio. Browse kit includes props, construction pieces and Bridge checks. Press G for High Court or K for the lake. CI checks the place. Verify Play in Studio." Jinglianshan.rbxlx SHA256SUMS.txt

@@ -316,7 +316,7 @@ local function choose(group, index)
         end
         if vent.Visible then ventHeight=copy.Lid0.Position.Y+plumeHeight+1 end
     end
-    go.Text = "Visit exhibit"
+    go.Text = if name=="BridgeSpan" or name=="BridgeEnd" then "Bridge checks" else "Visit exhibit"
     if pose then
         sound = Instance.new("Sound")
         sound.SoundId = "rbxasset://sounds/action_jump_land.mp3"
@@ -491,7 +491,8 @@ go.Activated:Connect(function()
         if loop then pause() else play() end
         return
     end
-    request(sections[selected].names[slot])
+    local key = sections[selected].names[slot]
+    request(if key=="BridgeSpan" or key=="BridgeEnd" then "BridgeLab" else key)
 end)
 available()
 

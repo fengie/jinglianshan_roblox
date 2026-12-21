@@ -109,7 +109,7 @@ LANDINGS = {
 
 
 def gallery():
-    tree = workshop(SEED,walkable=True)
+    tree = workshop(SEED)
     add_origin(tree, "Jinglianshan")
     tree["StarterPlayer"]["StarterPlayerScripts"]["Gallery"] = {"$path": "../bench/Gallery.client.luau"}
     tree["ReplicatedStorage"]["Flow"] = {"$path":"../bench/Flow.luau"}
@@ -125,6 +125,8 @@ def gallery():
     world = tree["Workspace"]
     # Store one local-space recipe. Only visitors to the stop need its detail.
     recipe = Path(__file__).with_name("bench").joinpath("loom.json").read_text(encoding="utf8")
+    portrait = Path(__file__).with_name("bench").joinpath("portrait.json").read_text(encoding="utf8")
+    tree["ReplicatedStorage"]["Portrait"] = node("StringValue", Value=portrait)
     tree["ReplicatedStorage"]["SunLoom"] = node("StringValue", Value=recipe)
     index = tree["ReplicatedStorage"]["Catalogue"] = node("Folder")
     stops = tree["ReplicatedStorage"]["Travel"] = node("Folder")
@@ -132,7 +134,14 @@ def gallery():
         stops[f"{i:02} {label}"] = node("Vector3Value",Value=list(pos))
     props = world["Exhibits"] = node("Folder")
     kit = world["Kit"]
-    assets, _ = assemble()
+    assets = assemble()
+    tree["ReplicatedStorage"]["Lantern"] = {"$path":"../bench/Lantern.luau"}
+    tree["StarterPlayer"]["StarterPlayerScripts"]["Check"] = {"$path":"../bench/Check.client.luau"}
+    bridge = world["BridgeLab"] = node("Folder")
+    # Start on NorthWalk and finish between the racks. Reuse the real exhibits.
+    part(bridge,"Court1",(-162,-.6,-52),(28,1.2,24),"807675","Slate",solid=True)
+    part(bridge,"River",(-162,-3,-28),(28,.5,24),"215659","Glass",solid=False,Transparency=.22)
+    tree["ServerScriptService"]["Peers"] = {"$path":"../bench/Peers.server.luau"}
     groups = []
 
     def section(label, names, method):
@@ -172,7 +181,10 @@ def gallery():
     section("Foundations", core, "Compare the two lantern states, bridge ends and repeated spans.")
     for j, key in enumerate(core):
         props[key] = assets[key]
-        move(props[key], (j-3)*32, -8)
+        if key in ("BridgeSpan","BridgeEnd"):
+            move(props[key], -162, -22 if key == "BridgeSpan" else -34)
+        else:
+            move(props[key], (j-3)*32, -8)
 
     pieces = [key for key in kit if not key.startswith("$")]
     for i, key in enumerate(pieces):
@@ -203,15 +215,15 @@ def gallery():
 
 
 def build(rojo):
-    package_place(rojo, gallery(), "gallery", "Jinglianshan")
-
-
-def package_place(rojo, tree, project_name, place_name):
+    from package import single_target, source_policy
     out = Path("dist")
+    single_target(out)
+    source_policy(Path(__file__).resolve().parent)
+    tree = gallery()
     out.mkdir(exist_ok=True)
-    project = out / f"{project_name}.project.json"
-    project.write_text(json.dumps({"name": "Gallery" if project_name == "gallery" else place_name, "tree": tree}), encoding="utf8")
-    path = out / f"{place_name}.rbxlx"
+    project = out / "gallery.project.json"
+    project.write_text(json.dumps({"name":"Gallery","tree":tree}), encoding="utf8")
+    path = out / "Jinglianshan.rbxlx"
     subprocess.run([rojo, "build", str(project), "-o", str(path)], check=True)
     doc = ET.parse(path)
     for model in doc.iter("Item"):

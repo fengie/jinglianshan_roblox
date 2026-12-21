@@ -127,11 +127,11 @@ def export_model(key,piece,target,rojo,courtyard_cell=True):
         raise ValueError("Choose a new .rbxmx path")
     with TemporaryDirectory() as tmp:
         project = Path(tmp)/"preview.project.json"
-        result = Path(tmp)/"preview.rbxlx"
-        tree = {"$className":"DataModel","Workspace":{"$className":"Workspace",key:piece}}
-        project.write_text(json.dumps({"name":"Preview","tree":tree}),encoding="utf8")
+        result = Path(tmp)/"model.rbxmx"
+        tree = piece
+        project.write_text(json.dumps({"name":key,"tree":tree}),encoding="utf8")
         subprocess.run([rojo,"build",str(project),"-o",str(result)],check=True,stdout=sys.stderr)
-        item = ET.parse(result).find("Item[@class='Workspace']/Item[@class='Model']")
+        item = ET.parse(result).find("Item[@class='Model']")
         origin, = [p for p in item.findall("Item") if p.findtext("Properties/string[@name='Name']")=="Origin"]
         ET.SubElement(item.find("Properties"),"Ref",name="PrimaryPart").text=origin.get("referent")
         if courtyard_cell:

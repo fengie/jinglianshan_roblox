@@ -185,7 +185,7 @@ a still pose until cleared. Visit the tower and return to the gate.
 5. Open J or tap Travel. Try every landing including both lake shrines. Walk the side approaches across the water and enter the river palace. Jump to Gate from the fixed vista, fall from a peak and check the gate, browser and camera recover.
 6. In Server & Clients leave one player browsing while a second changes the assembly. Check the preview stays independent. Swap roles, fall off the floor and check respawn. Record the release, device, player count, failures, frame time and retained memory on repeat visits.
 
-For isolated tests use [CheckBench](bench/README.md) and [KunlunKit](bench/CONSTRUCTION.md). Verify the release against SHA256SUMS.txt. Keep a copy of the current shared edit and compare it before any replacement. Test the previous verified build locally if recovery is needed. Preserve unrelated places and edits. Verify Team Create and a non-editor member joining separately.
+Use [Bridge checks](bench/README.md) and the [construction rack](bench/CONSTRUCTION.md) in the same gallery. Verify the release against SHA256SUMS.txt. Keep a copy of the current shared edit and compare it before any replacement. Test the previous verified build locally if recovery is needed. Preserve unrelated places and edits. Verify Team Create and a non-editor member joining separately.
 
 ## Movement, surfaces and service standard
 

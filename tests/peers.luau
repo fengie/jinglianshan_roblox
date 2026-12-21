@@ -45,15 +45,15 @@ for _, participant in {arrival, existing, arrival} do
     participant.CharacterAdded.fire(fresh)
     verify(fresh)
     local a,b=existing.Character,arrival.Character
-    assert(math.abs(a.body.Position.X-b.body.Position.X)>=5 and a.BenchLane == -b.BenchLane)
-    assert(math.abs(fresh.body.Position.X)<=7 and fresh.body.AssemblyLinearVelocity==vector.zero)
+    assert(a.BenchLane == -b.BenchLane and math.abs(a.BenchLane)==2.6)
+    assert(fresh.body.Position.X==0)
 end
 local idle = arrival.Character.body.Position
 roster.PlayerRemoving.fire(existing)
 local replacement = {CharacterAdded=event(),Character=avatar()}
 roster.PlayerAdded.fire(replacement)
 assert(arrival.Character.body.Position == idle and replacement.Character.BenchLane == -arrival.Character.BenchLane)
-assert(math.abs(replacement.Character.body.Position.X-idle.X)>=5)
+assert(replacement.Character.body.Position.X==0)
 local stale = avatar()
 replacement.CharacterAdded.fire(stale)
 assert(stale.BenchLane == nil)

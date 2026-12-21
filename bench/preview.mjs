@@ -3,7 +3,7 @@ import {execFileSync, spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {createHash} from 'node:crypto'
 import {readFileSync, realpathSync, writeFileSync, existsSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {basename,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
@@ -16,6 +16,12 @@ export function select(rows, file) {
   return 'launch'
 }
 
+export function galleryOnly(source,bytes) {
+  assert.equal(basename(source),'Jinglianshan.rbxlx')
+  for(const marker of ['Build Jinglianshan ', 'BridgeLab','Exhibits','Catalogue','PeakCourt'])
+    assert(bytes.includes(marker),'Expected the verified gallery')
+}
+
 async function preview(reader, exe, source, digest) {
   const git = (...args) => execFileSync('git',['-C',reader,...args],{encoding:'utf8'}).trim()
   const pin = JSON.parse(readFileSync(new URL('../.heaven/toolbox-subscriptions.json',import.meta.url)))
@@ -26,7 +32,7 @@ async function preview(reader, exe, source, digest) {
   const {withTaskSurfaces} = await import(pathToFileURL(resolve(reader,module)))
   const bytes = readFileSync(source)
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest.toLowerCase())
-  assert.match(source,/\.rbxlx$/i)
+  galleryOnly(realpathSync(source),bytes)
   const file = realpathSync(source).slice(0,-6)+'-preview.rbxlx'
   const query = script => execFileSync('pwsh.exe',['-NoProfile','-NonInteractive','-Command',
     "$ErrorActionPreference='Stop';"+script],{windowsHide:true,encoding:'utf8',

@@ -1,7 +1,8 @@
--- Local fixture only. This is never included in the standalone models.
+local rack = workspace:WaitForChild("Exhibits")
+local bridge = workspace:WaitForChild("BridgeLab")
 local Lantern = require(game.ReplicatedStorage:WaitForChild("Lantern"))
-local left = workspace:WaitForChild("LanternLit")
-local right = workspace:WaitForChild("LanternUnlit")
+local left = rack:WaitForChild("LanternLit")
+local right = rack:WaitForChild("LanternUnlit")
 local function check(model, on)
     local part = model.Paper
     assert(part.Glow.Enabled == on)
@@ -13,7 +14,7 @@ local groups = {"Market","Garden","Craft","River","Road","Shrine","Village","Far
 local function run()
     assert(#names == #groups*8, "Gallery groups")
     for _,key in names do
-        local prop = assert(workspace:WaitForChild(key,5),key)
+        local prop = assert(rack:WaitForChild(key,5),key)
         assert(prop.PrimaryPart == prop.Origin and prop.Core.CanCollide,key)
         for _,detail in prop:GetChildren() do
             assert(detail.Anchored and detail.CanCollide == detail.CanQuery and not detail.CanTouch and (detail~=prop.Origin or not detail.CanCollide),key.." / "..detail.Name)
@@ -25,6 +26,8 @@ local function run()
         copy:Destroy()
         assert(ok,key.." pivot")
     end
+    -- Toggle detached copies so a failed check cannot change the exhibit.
+    local left,right = left:Clone(),right:Clone()
     check(left,true)
     check(right,false)
     Lantern.setLit(left,false)
@@ -43,19 +46,39 @@ local function run()
     assert(not pcall(Lantern.setLit,damaged,true))
     assert(damaged.Paper.Material == Enum.Material.Fabric)
     damaged:Destroy()
-    local a,b = workspace:WaitForChild("BridgeSpan"),workspace:WaitForChild("BridgeEnd")
+    local a,b = rack:WaitForChild("BridgeSpan"),rack:WaitForChild("BridgeEnd")
     assert((a:GetPivot() * CFrame.new(0,0,-12)):FuzzyEq(b:GetPivot()))
-    for _,m in {left,right,a,b,workspace.MountainGate,workspace.Pine,workspace.Maple} do
+    for _,m in {left,right,a,b,rack.MountainGate,rack.Pine,rack.Maple} do
         assert(m.PrimaryPart == m.Origin)
     end
+    left:Destroy()
+    right:Destroy()
 end
 local pass,reason = pcall(run)
 local gui = Instance.new("ScreenGui")
 gui.ResetOnSpawn = false
+do
+    gui.Enabled = false
+    gui.DisplayOrder = 8
+    local visitor = game.Players.LocalPlayer
+    local connection, browsing
+    local function observe(character)
+        if connection then connection:Disconnect() browsing:Disconnect() end
+        local function update()
+            gui.Enabled = character:GetAttribute("BridgeChecks")==true and not visitor:GetAttribute("BrowsingGallery")
+        end
+        browsing = visitor:GetAttributeChangedSignal("BrowsingGallery"):Connect(update)
+        connection = character:GetAttributeChangedSignal("BridgeChecks"):Connect(update)
+        update()
+    end
+    visitor.CharacterAdded:Connect(observe)
+    visitor.CharacterRemoving:Connect(function() gui.Enabled=false end)
+    if visitor.Character then observe(visitor.Character) end
+end
 gui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(.5,1)
-label.Position = UDim2.new(.5,0,1,-24)
+label.Position = UDim2.new(.5,0,1,-88)
 label.Size = UDim2.new(.85,0,0,58)
 label.BackgroundColor3 = Color3.fromHex(if pass then "164c48" else "882c29")
 label.TextColor3 = Color3.fromHex("fff0cf")
@@ -71,7 +94,7 @@ local player = game.Players.LocalPlayer
 local heartbeat = game:GetService("RunService").Heartbeat
 local button = Instance.new("TextButton")
 button.AnchorPoint = Vector2.new(.5,1)
-button.Position = UDim2.new(.5,0,1,-90)
+button.Position = UDim2.new(.5,0,1,-154)
 button.Size = UDim2.fromOffset(224,44)
 button.BackgroundColor3 = Color3.fromHex("ffce73")
 button.TextColor3 = Color3.fromHex("32251b")
@@ -82,8 +105,8 @@ Instance.new("UICorner",button)
 button.Parent = gui
 
 local function cross(character, humanoid, root)
-    local near,far = workspace.Court0,workspace.Court1
-    local first,last = workspace.BridgeSpan.Deck,workspace.BridgeEnd.Deck
+    local near,far = workspace.NorthWalk,bridge.Court1
+    local first,last = rack.BridgeSpan.Deck,rack.BridgeEnd.Deck
     local params = RaycastParams.new()
     params.FilterDescendantsInstances = {character}
     params.CollisionGroup = root.CollisionGroup
@@ -92,10 +115,10 @@ local function cross(character, humanoid, root)
         local hit = workspace:Raycast(root.Position,Vector3.new(0,-10,0),params)
         return hit and hit.Instance
     end
-    local spawnPoint = workspace.Start.Position
+    local spawnPoint = Vector3.new(-162,.2,-5)
     local delta = root.Position-spawnPoint
     if Vector2.new(delta.X,delta.Z).Magnitude > 7 or math.abs(delta.Y) > 12 then
-        return false,"Stand near spawn and retry"
+        return false,"Return to Bridge checks and retry"
     end
     -- Use the server reservation even if a peer reset or rejoined.
     -- Capture the lane once so a disconnect cannot change the return path.
@@ -115,6 +138,7 @@ local function cross(character, humanoid, root)
         local elapsed = 0
         while elapsed < 4 do
             elapsed += heartbeat:Wait()
+            if not gui.Enabled then return false,"Visit bridge checks again" end
             if character ~= player.Character or humanoid.Health <= 0 then
                 return false,"Respawn and retry"
             end
@@ -124,7 +148,7 @@ local function cross(character, humanoid, root)
                 and math.abs(root.AssemblyLinearVelocity.Y) < 1
                 and root.Position.Y < near.Position.Y + near.Size.Y/2 + 5 then break end
         end
-        if elapsed >= 4 then return false,"Clear the spawn area and retry" end
+        if elapsed >= 4 then return false,"Clear the bridge entrance and retry" end
     end
     if floor() ~= near then return false,"Stand on the starting court and retry" end
     local function leg(title, surfaces, target)
@@ -133,6 +157,7 @@ local function cross(character, humanoid, root)
         humanoid:MoveTo(target)
         while elapsed < 7 do
             elapsed += heartbeat:Wait()
+            if not gui.Enabled then return false,"Visit bridge checks again" end
             if character ~= player.Character or humanoid.Health <= 0 then
                 return false,"Respawn and retry"
             end
@@ -163,7 +188,7 @@ local busy = false
 local browse = button:Clone()
 browse.Text = "Inspect "..#names.." props"
 browse.BackgroundColor3 = Color3.fromHex("b1e2cf")
-browse.Position = UDim2.new(.5,0,1,-142)
+browse.Position = UDim2.new(.5,0,1,-206)
 browse.Parent = gui
 
 local panel = Instance.new("Frame")
@@ -210,7 +235,7 @@ browse.TextWrapped = true
 local choices, tabs = {}, {}
 local function show(step)
     local target = (index-1+step)%#names+1
-    local source = workspace:FindFirstChild(names[target])
+    local source = rack:FindFirstChild(names[target])
     if not source or not source:IsA("Model") or not source.Archivable then
         local message = names[target].." unavailable. Restore it and retry."
         if panel.Visible then title.Text = message else browse.Text = message end
@@ -359,7 +384,7 @@ button.Activated:Connect(function()
     label.BackgroundColor3 = Color3.fromHex(if success then "164c48" else "882c29")
     label.Text = if success then "PASS   /   Walked both decks out and back"
         else "FAIL   /   "..tostring(if ok then message else complete)
-    button.Text = if success then "Walk again" else "Retry from spawn"
+    button.Text = if success then "Walk again" else "Retry from bridge"
     button.Visible = true
     busy = false
     browse.Visible = true

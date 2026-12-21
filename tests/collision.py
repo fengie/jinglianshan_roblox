@@ -83,7 +83,7 @@ def check():
     for name, layers in samples().items():
         assert all(layer.solid == (name != "Pendant") for layer in layers), name
 
-    assets, _ = assemble()
+    assets = assemble()
     for model_name, solid_name, detail_name in (
         ("TeaCounter", "Counter", "Fold0"),
         ("BellFrame", "Post1", "Origin"),

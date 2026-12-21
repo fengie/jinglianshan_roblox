@@ -33,7 +33,7 @@ repair and retest to the parent before promoting a rule.
 
 ## Try it in Studio
 
-Open **KunlunKit**. In Edit, expand Workspace â†’ Kit. Duplicate entire Models.
+Open **Jinglianshan**. In Edit, expand Workspace â†’ Kit. Duplicate entire Models.
 Set Move to 16 studs and Rotate to 90 degrees. Move **two** increments to the
 next cell, **one** increment up per floor. Pivots sit at the walking surface.
 The separate ZIP contains 29 script-free models at the origin.
@@ -182,7 +182,7 @@ Check the actual walk camera as well. For rollback reopen the
 
 ## Five peaks and the protective formation
 
-In KunlunKit, press Play and select **G Sect**. Use **F** to remove the
+In Jinglianshan, press Play and select **G High Court**. Use **F** to remove the
 formation, **C** to clear the mist, then restore both. Use **Tab** if the
 player list covers a seal. Select **G Return**, try **E** at the gate and
 compare **V** for the mortal approach. Stop restores the rack.

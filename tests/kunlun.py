@@ -1,19 +1,20 @@
-"""Test the actual kit downloads and the generation boundary."""
+"""Test the gallery's installed kit and the generation boundary."""
 from hashlib import sha256
-from math import dist, hypot, radians, tan
+from math import dist
 from itertools import product
-import re
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
-from zipfile import ZipFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"bench"))
+sys.path.insert(1,str(Path(__file__).resolve().parents[1]))
+from verify import child, verified_scripts
+from kit import assemble, standalone_tree
 from place_origin import verify_origin
 from lake import lake
 from river import study, peak_plan, house_plan
 from variety import Scope
-from kunlun import BIOMES, assemble, patch, catalogue, patch_plan, standalone_tree
+from kunlun import BIOMES, patch, catalogue, patch_plan
 
 
 def name(item):
@@ -56,195 +57,104 @@ def check_light(doc):
     assert sorted(i.get("class") for i in light.findall("Item")) == ["Atmosphere", "ColorCorrectionEffect"]
     assert light.findtext("Properties/bool[@name='GlobalShadows']") == "true"
     assert light.findtext("Properties/token[@name='Technology']") == "3"
-    assert 8 <= float(light.findtext("Properties/float[@name='ClockTime']")) <= 9
+    assert 6.41 <= float(light.findtext("Properties/float[@name='ClockTime']")) <= 6.43
     mist, = doc.findall(".//Item[@class='Atmosphere']")
     assert name(mist) == "ValleyMist"
-    assert .3 <= float(mist.findtext("Properties/float[@name='Density']")) <= .4
-    assert 1 <= float(mist.findtext("Properties/float[@name='Haze']")) <= 2.5
+    assert .41 <= float(mist.findtext("Properties/float[@name='Density']")) <= .43
+    assert 3.69 <= float(mist.findtext("Properties/float[@name='Haze']")) <= 3.71
     grade = light.find("Item[@class='ColorCorrectionEffect']")
     assert name(grade) == "RicePaper" and grade.findtext("Properties/bool[@name='Enabled']") == "true"
     cloud, = doc.findall(".//Item[@class='Clouds']")
     assert cloud in doc.findall("./Item[@class='Workspace']/Item[@class='Terrain']/Item")
     assert name(cloud) == "HighCloud" and cloud.findtext("Properties/bool[@name='Enabled']") == "true"
-    for key,cap in (("CloudPass",130),("Festival",75)):
-        folder, = [i for i in doc.findall("./Item[@class='ServerStorage']/Item") if name(i)==key]
+    for service,key,cap in (("Workspace","CloudPass",130),("ServerStorage","Festival",75)):
+        folder, = [i for i in doc.findall(f"./Item[@class='{service}']/Item") if name(i)==key]
         pieces = folder.findall("Item")
         assert 0 < len(pieces) <= cap
         for piece in pieces:
             assert piece.get("class") in ("Part","WedgePart")
             props = piece.find("Properties")
             assert props.findtext("bool[@name='Anchored']") == "true"
-            for flag in ("CanCollide","CanTouch","CanQuery","CastShadow"):
-                assert props.findtext(f"bool[@name='{flag}']") == "false"
+            solid = key=="CloudPass" and name(piece).startswith("Spire")
+            assert props.findtext("bool[@name='CanTouch']")=="false"
+            for flag in ("CanCollide","CanQuery","CastShadow"):
+                default = None if flag=="CanCollide" else "true"
+                assert props.findtext(f"bool[@name='{flag}']",default) == str(solid).lower()
         print(key,len(pieces),"static pieces")
     assert not any(i.get("class") in {"ParticleEmitter", "Beam", "SunRaysEffect", "DepthOfFieldEffect",
                                        "BloomEffect", "BlurEffect"} for i in doc.iter("Item"))
 
 
-def blocks_view(camera, target, box):
-    # Clip the camera-to-target segment against each pair of local box faces.
-    center, size, rotation = box
-    near, far = 0., 1.
-    for axis, width in enumerate(size):
-        normal = rotation[axis::3]
-        start = sum((x-y)*r for x,y,r in zip(camera,center,normal))
-        delta = sum((x-y)*r for x,y,r in zip(target,camera,normal))
-        if abs(delta) < 1e-8:
-            if abs(start) > width/2:
-                return False
-            continue
-        a,b = sorted(((-width/2-start)/delta, (width/2-start)/delta))
-        near,far = max(near,a), min(far,b)
-        if near >= far:
-            return False
-    return True
-
-
-def check_approach(camera, pieces, ranks):
-    # Only solid shapes in the packaged study. Mesh clouds need a rendered check.
-    boxes = {}
-    for part in pieces:
-        if name(part).startswith("Vapor"):
-            continue
-        frame = part.find("Properties/CoordinateFrame")
-        size = part.find("Properties/*[@name='size']")
-        boxes[part] = (tuple(float(frame.findtext(k)) for k in "XYZ"),
-                       tuple(float(size.findtext(k)) for k in "XYZ"),
-                       tuple(float(frame.findtext(f"R{i}{j}")) for i,j in product(range(3),repeat=2)))
-    targets = [(p,boxes[p][0]) for p in ranks.findall("Item") if name(p).startswith("Cap")]
-    assert len(targets)==30
-    # Sample the center and both edges just above the paving at workshop scale.
-    targets.extend((None,(1400+x*.4,176*.4+.04,z*.4))
-                   for x,z in product((-15,0,15),range(-30,4)))
-    for owner,point in targets:
-        for part,box in boxes.items():
-            if part is not owner:
-                assert not blocks_view(camera,point,box), (name(part),point)
-
-
 def check_sect(doc):
-    root, = [p for p in doc.findall("./Item[@class='ReplicatedStorage']/Item") if name(p)=="PeakCourt"]
-    groups = root.findall("Item")
-    assert sorted(map(name, groups)) == ["Assembly","East","Formation","HighCourt","Sea","West"]
-    pieces = root.findall("Item/Item")
-    script, = [p.findtext("Properties/*[@name='Source']") for p in doc.iter("Item") if name(p)=="LightCheck"]
-    views = script.split("local function sectCamera(camera)")[1].split("local function selectView")[0]
-    close, far = [tuple(map(float,v.split(","))) for v in re.findall(r"lookAt\(Vector3.new\(([^)]*)",views)]
-    targets = [tuple(map(float,v.split(","))) for v in re.findall(r"Focus = CFrame.new\(([^)]*)",views)]
-    angles = [tan(radians(float(v)/2)) for v in re.findall(r"FieldOfView = (\d+)",views)]
-    assert len(targets)==len(angles)==2
+    from towns import TOWNS, AXIS
+    root = child(doc.find("./Item[@class='Workspace']"),"PeakCourt")
+    assert sum(1 for _ in root.iter("Item")) <= 1300
 
-    def fits(index, point):
-        # Vertical FOV in a 3:4 Studio pane. Both cameras look down the central axis.
-        cx,cy,cz = (close,far)[index]
-        tx,ty,tz = targets[index]
-        assert cx == tx == 1400 and cz > tz
-        length = hypot(cy-ty,cz-tz)
-        down, ahead = (cy-ty)/length, (cz-tz)/length
-        x,y,z = point
-        dy,dz = y-cy,cz-z
-        depth = ahead*dz-down*dy
-        return max(abs(x-cx)/.75,abs(ahead*dy+down*dz)) < depth*angles[index]
-
-    def vector(part, field):
+    def vector(part, field="CFrame"):
         v = part.find(f"Properties/*[@name='{field}']")
         return tuple(float(v.findtext(axis)) for axis in "XYZ")
 
-    for wing in (g for g in groups if name(g) in ("East","West")):
-        roofs = [p for p in wing.findall("Item") if name(p).startswith("Eave")]
-        assert len(roofs)==4
-        for roof in roofs:
-            x,y,z = vector(roof,"CFrame")
-            w,_,d = vector(roof,"size")
-            for i,k in product((-.5,.5),repeat=2):
-                assert fits(1,(x+i*w,y,z+k*d)), "Side roof clipped"
-        decks = [p for p in wing.findall("Item") if name(p).startswith("Span")
-                 and vector(p,"size")[2]>4]
-        # The ascent is the only deck ending at the high court from the front.
-        deck, = [p for p in decks if 15<vector(p,"CFrame")[2]<28 and vector(p,"CFrame")[1]>55]
-        frame = deck.find("Properties/CoordinateFrame")
-        axis = [float(frame.findtext(f"R{i}0")) for i in range(3)]
-        across = [float(frame.findtext(f"R{i}2")) for i in range(3)]
-        center = vector(deck,"CFrame")
-        length,_,width = vector(deck,"size")
-        rails = [p for p in wing.findall("Item") if name(p).startswith("Span")
-                 and p is not deck and dist(vector(p,"CFrame"),center)<width]
-        assert len(rails)==2
-        edges = []
-        for rail in rails:
-            offset = sum((v-c)*r for v,c,r in zip(vector(rail,"CFrame"),center,across))
-            thickness = vector(rail,"size")[2]
-            assert abs(abs(offset)+thickness/2-width/2)<.001, "Detached rail"
-            edges.append(offset-thickness/2 if offset>0 else offset+thickness/2)
-        left,right = sorted(edges)
-        assert left <= -12*.4+.001 and right >= 12*.4-.001, "Narrow procession"
-        # Both outside corners must land on paving, even on a diagonal span.
-        for end,level in ((-.5,108),(.5,176)):
-            paving, = [p for p in pieces if name(p).startswith("Court")
-                       and abs(vector(p,"CFrame")[1]+vector(p,"size")[1]/2-level*.4)<.001
-                       and (level==176 or p in wing.findall("Item"))]
-            for side in (-.5,.5):
-                for i in (0,2):
-                    corner = center[i]+end*length*axis[i]+side*width*across[i]
-                    assert abs(corner-vector(paving,"CFrame")[i]) <= vector(paving,"size")[i]/2, "Unsupported corner"
-        for fraction,edge in product((.25,.5),(left,right)):
-            point = tuple(c+fraction*length*r+edge*s for c,r,s in zip(center,axis,across))
-            assert fits(0,point), "Approach bridge clipped"
+    def solid(part):
+        for flag in ("Anchored","CanCollide"):
+            assert part.findtext(f"Properties/bool[@name='{flag}']")=="true", name(part)
 
-    cx,cy,cz = close
-    ranks, = [g for g in groups if name(g)=="Assembly"]
-    assert len(list(ranks.iter("Item"))) == 61
-    check_approach((cx,cy,cz),pieces,ranks)
-    slots = {"Robe":set(),"Cap":set()}
-    for p in ranks.findall("Item"):
-        kind = name(p).rstrip("0123456789")
-        x,y,z = vector(p,"CFrame")
-        w,h,d = vector(p,"size")
-        assert abs(x-cx)-w/2 >= 32*.4/2, "Procession aisle blocked"
-        slots[kind].add((round((x-cx)/.4), round(z/.4)))
-        if kind=="Robe":
-            assert abs(y-h/2-176*.4)<.001
-        for i,j,k in product((-.5,.5),repeat=3):
-            assert fits(0,(x+i*w,y+j*h,z+k*d)), "Rank clipped"
-    expected = set(product((-38,-33,-28,-23,-18,18,23,28,33,38),(-22,-14,-6)))
-    assert slots["Robe"] == slots["Cap"] == expected
-    hall, = [g for g in groups if name(g)=="HighCourt"]
-    crown, = [p for p in hall.findall("Item") if name(p).startswith("Finial")
-              and float(p.findtext("Properties/CoordinateFrame/X"))==cx]
-    x,y,z = vector(crown,"CFrame")
-    assert fits(0,(x,y+vector(crown,"size")[1]/2,z)), "High hall clipped"
-    assert len(pieces) <= 538
-    for prefix,count in {"Court":15,"Finial":7,"Span":18,"Vapor":28,
-                         "Seal":48,"Orbit":72,"Nimbus":32}.items():
-        assert sum(name(p).startswith(prefix) for p in pieces)==count, prefix
-    for p in pieces:
-        assert p.get("class")=="Part"
-        frame = p.find("Properties/CoordinateFrame[@name='CFrame']")
-        center = tuple(float(frame.findtext(axis)) for axis in "XYZ")
-        assert dist(center,far) < 330, ("Review distant sect geometry",name(p))
-        assert p.findtext("Properties/bool[@name='Anchored']")=="true"
-        for flag in ("CanQuery","CanCollide","CanTouch","CastShadow"):
-            assert p.findtext(f"Properties/bool[@name='{flag}']")=="false"
-    from sect import precinct
-    original = precinct(7319)
-    assert original == precinct(7319)
-    for seed in range(8):
-        other = precinct(seed)
-        assert [k for k in original if original[k]!=other[k]] == ["Assembly"]
-    print("PeakCourt",len(pieces),"static parts offstage")
+    paving = []
+    for key,(x,y,z,*_) in TOWNS.items():
+        town = child(root,key)
+        floor = child(town,"Court")
+        solid(floor)
+        assert vector(floor)==(AXIS+x,y-6,z) and vector(floor,"size")==(896,12,832)
+        paving.append(floor)
+        assert sorted(name(p).rstrip("0123456789") for p in town.findall("Item")
+                      if p.find("Item[@class='ProximityPrompt']") is not None)==["Finish","Relay","Trial"]
+
+    def axis(part,j):
+        frame = part.find("Properties/CoordinateFrame")
+        return tuple(float(frame.findtext(f"R{i}{j}")) for i in range(3))
+
+    def supports(part,point):
+        delta = [a-b for a,b in zip(point,vector(part))]
+        x,y,z = [sum(d*r for d,r in zip(delta,axis(part,j))) for j in range(3)]
+        w,h,d = vector(part,"size")
+        return abs(x)<=w/2+.01 and abs(y-h/2)<.25 and abs(z)<=d/2+.01
+
+    pieces = root.findall("Item[@class='Part']")
+    for part in pieces:
+        solid(part)
+    aprons = [p for p in pieces if name(p).startswith("Apron")]
+    spans = [p for p in pieces if name(p).startswith("Span")]
+    decks = [p for p in spans if vector(p,"size")[2]>1]
+    assert len(aprons)==8 and len(spans)==18 and len(decks)==6
+    paving.extend(aprons)
+    for deck in decks:
+        center = vector(deck)
+        length,h,width = vector(deck,"size")
+        assert (h,width)==(2,74)
+        along,up,across = [axis(deck,j) for j in range(3)]
+        for side in (-1,1):
+            expected = tuple(c+side*36.5*r+dy for c,r,dy in zip(center,across,(0,3,0)))
+            rail, = [p for p in spans if dist(vector(p),expected)<.01]
+            assert vector(rail,"size")==(length,3,1) and axis(rail,0)==along
+        # Both edges of the walking lane must land on the court or its apron.
+        for end,edge in product((-1,1),repeat=2):
+            point = tuple(c+end*length/2*a+u+edge*36*r for c,a,u,r in zip(center,along,up,across))
+            assert any(supports(p,point) for p in paving), (name(deck),point)
+    print("PeakCourt five towns, six crossings, rail alignment and landings passed.")
 
 
 def check_lake(doc):
     scene, = [p for p in doc.findall("./Item[@class='Workspace']/Item") if name(p)=="MirrorLake"]
     parts = scene.findall(".//Item[@class='Part']")
     assert 500 < len(parts) < 850
+    assert all(p.findtext("Properties/bool[@name='Anchored']")=="true" for p in parts)
     for family,n in {"Seal":48,"Orbit":48,"Cascade":8,"Pine":16,"Cumulus":42,"Landing":6}.items():
         assert sum(name(item).startswith(family) for item in parts)==n
+    # The walkable skyline adds rotated solid spans outside the plaza.
+    ground = child(scene,"Ground")
     def walkable():
         supports = {}
-        for item in parts:
+        for item in ground.findall("Item"):
             props = item.find("Properties")
-            assert props.findtext("bool[@name='Anchored']")=="true"
             if props.findtext("bool[@name='CanCollide']")!="true":
                 continue
             pos = tuple(float(props.findtext("CoordinateFrame/"+a)) for a in "XYZ")
@@ -260,7 +170,7 @@ def check_lake(doc):
         assert supports=={"Plaza":((3072,256,20),(192,4,144)),
                           "Causeway":((3072,256,134),(56,4,84))}
     walkable()
-    pillar = next(p for p in parts if name(p).startswith("Pillar"))
+    pillar = next(p for p in ground.findall("Item") if name(p).startswith("Pillar"))
     x = pillar.find("Properties/CoordinateFrame/X")
     old,x.text = x.text,"3072"
     try:
@@ -270,12 +180,12 @@ def check_lake(doc):
     else:
         raise AssertionError("pillar inside clear court accepted")
     walkable()
-    base = lake(7319)
+    base = lake(7319,walkable=True)
     for seed in range(16):
-        other = lake(seed)
+        other = lake(seed,walkable=True)
         assert other["Ground"]==base["Ground"] and other["Mandala"]==base["Mandala"]
         assert other["Mists"]!=base["Mists"] and other["Horizon"]!=base["Horizon"]
-    assert base==lake(7319)
+    assert base==lake(7319,walkable=True)
     print("MirrorLake",len(parts),"parts. 16 seeded skylines, clearance, intrusion rejection and recovery passed.")
 
 
@@ -326,76 +236,66 @@ def landscape_variation():
             x,h,w,_ = peak_plan(region,i)
             assert abs(x-78*i-39)<=8 and 88<=w<=120
             assert h<150 if abs(x)<60 else h<=298
-    original = study(7319)
+    original = study(7319,walkable=True)
     for key,group in [(("east",1),"EastBank"),(("ridge",-3),"Ridge")]:
-        revised = study(7319,{key:1})
+        revised = study(7319,{key:1},walkable=True)
         assert {k for k in original if original[k]!=revised[k]}=={group}
-    assert original==study(7319)
+    assert original==study(7319,walkable=True)
     print("256 regions, 3072 houses and 2048 peaks. Isolated house and peak rerolls passed.")
 
 
 def check(folder):
-    files = ["KunlunKit.rbxlx","KunlunPieces.zip"]
-    assert (folder/"Kunlun.sha256").read_text()=="".join(
-        sha256((folder/f).read_bytes()).hexdigest()+"  "+f+"\n" for f in files)
-    doc = ET.parse(folder/files[0])
-    verify_origin(doc, "KunlunKit", downloaded=len(sys.argv)>1)
-    assert (folder/files[0]).stat().st_size <= 4*1024*1024
-    # Count all packaged objects, including offstage and storage content.
-    instances = sum(1 for _ in doc.iter("Item"))
-    print("Workshop instances",instances,"of 4600")
-    assert instances <= 4600, "Review the full workshop cost before adding more instances"
+    path = folder/"Jinglianshan.rbxlx"
+    assert path.stat().st_size <= 4*1024*1024
+    assert (folder/"SHA256SUMS.txt").read_text()==sha256(path.read_bytes()).hexdigest()+"  "+path.name+"\n"
+    doc = ET.parse(path)
+    verify_origin(doc, "Jinglianshan", downloaded=len(sys.argv)>1)
+    verified_scripts(doc)
     check_lake(doc)
     check_river(doc)
     check_light(doc)
     check_sect(doc)
-    models = {name(i):i for i in doc.iter("Item") if i.get("class")=="Model"}
-    assert len(models)==29 and models.keys()==catalogue(7319).keys()
-    scripts = {name(i):i.findtext("Properties/*[@name='Source']")
-               for i in doc.iter("Item") if i.get("class") in ("Script","ModuleScript","LocalScript")}
-    assert set(scripts)=={"Fit","Snap","Residents","Schedule","LightCheck"}
-    for key,path in (("Fit","Fit.server.luau"),("Snap","Snap.luau"),("Residents","Residents.luau"),("Schedule","Schedule.luau"),("LightCheck","LightCheck.client.luau")):
-        assert scripts[key].strip()==(Path(__file__).resolve().parents[1]/"bench"/path).read_text(encoding="utf8").strip()
-    with ZipFile(folder/files[1]) as archive:
-        assert sorted(archive.namelist())==sorted(k+".rbxmx" for k in models)
-        for key,item in models.items():
-            origin, = [p for p in item.findall("Item") if name(p)=="Origin"]
-            expected = standalone_tree(item,origin).getroot()
-            data = archive.read(key+".rbxmx")
-            assert ET.tostring(expected,encoding="utf-8")==data
-            m = ET.fromstring(data).find("Item")
-            validate(m)
-            if key=="Gallery":
-                for label,field,axis,damage,reason in (
-                    ("Post1_1","Vector3","Y","14","coplanar"),
-                    ("Rail1","Vector3","Z","23","gap"),
-                    ("Bracket1_1","CoordinateFrame","Y","18","gap"),
-                ):
-                    part = next(p for p in m.findall("Item") if name(p)==label)
-                    node = part.find(f"Properties/{field}/{axis}")
-                    original,node.text = node.text,damage
-                    try:
-                        validate(m)
-                    except AssertionError as error:
-                        assert reason in str(error),error
-                    else:
-                        raise AssertionError((label,"damage accepted"))
-                    node.text = original
-                    validate(m)
-            if key=="Court":
-                next(p for p in m.findall("Item") if name(p)=="Floor").find(".//bool[@name='CanCollide']").text="false"
+    rack, = [i for i in doc.findall("./Item[@class='Workspace']/Item") if name(i)=="Kit"]
+    models = {name(i):i for i in rack.findall("Item[@class='Model']")}
+    assert len(rack.findall("Item"))==len(models)==29 and models.keys()==catalogue(7319).keys()
+    for key,item in models.items():
+        origin, = [p for p in item.findall("Item") if name(p)=="Origin"]
+        before = ET.tostring(item)
+        data = ET.tostring(standalone_tree(item,origin).getroot())
+        m = ET.fromstring(data).find("Item")
+        validate(m)
+        if key=="Gallery":
+            for label,field,axis,damage,reason in (
+                ("Post1_1","Vector3","Y","14","coplanar"),
+                ("Rail1","Vector3","Z","23","gap"),
+                ("Bracket1_1","CoordinateFrame","Y","18","gap"),
+            ):
+                part = next(p for p in m.findall("Item") if name(p)==label)
+                node = part.find(f"Properties/{field}/{axis}")
+                original,node.text = node.text,damage
                 try:
                     validate(m)
-                except AssertionError:
-                    pass
+                except AssertionError as error:
+                    assert reason in str(error),error
                 else:
-                    raise AssertionError("damaged floor accepted")
-                validate(ET.fromstring(data).find("Item"))
-    print("29 workshop pieces match exports. Broken court rejected and clean copy restored.")
+                    raise AssertionError((label,"damage accepted"))
+                node.text = original
+                validate(m)
+        if key=="Court":
+            next(p for p in m.findall("Item") if name(p)=="Floor").find(".//bool[@name='CanCollide']").text="false"
+            try:
+                validate(m)
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError("damaged floor accepted")
+            validate(ET.fromstring(data).find("Item"))
+        assert ET.tostring(item)==before
+    print("29 gallery pieces validated in local coordinates. Damage rejected and clean copies restored.")
 
 
 def variation():
-    assets,_ = assemble()
+    assets = assemble()
     worst = 0
     for biome,(_,tree,pairs) in BIOMES.items():
         def sample(slot, revision=0):

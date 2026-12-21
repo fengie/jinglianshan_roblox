@@ -165,6 +165,14 @@ assert(left.Position==landed)
 now+=.75
 request("Home",true)
 assert(left.Position.Z==96)
+workspace.BridgeLab={}
+visitor.Character.BenchLane=2.6
+now+=1
+request("BridgeLab",true)
+assert(visitor.Character.BridgeChecks and math.abs(left.Position.X+162-2.6)<.001 and left.Position.Z==-5)
+now+=1
+request("Home",true)
+assert(not visitor.Character.BridgeChecks and left.Position.Z==96)
 for _,entry in catalogue do
     local name,folder,pos,stand=table.unpack(entry)
     now+=1

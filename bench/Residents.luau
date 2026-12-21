@@ -149,6 +149,69 @@ local function traveller(rig,actor)
     end
 end
 
+-- One client mesh shared by the two duty rigs. Leave the original visible on failure.
+local portrait, editable, pending = nil, nil, {}
+local attempted = false
+local function makePortrait()
+    local assets = game:GetService("AssetService")
+    local data = game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.Portrait.Value)
+    local mesh = assert(assets:CreateEditableMesh(), "mesh budget exhausted")
+    editable = mesh
+    local vertices, colors = {}, {}
+    for i, p in data[1] do
+        vertices[i] = mesh:AddVertex(Vector3.new(-p[1],p[2],-p[3])*.00034)
+    end
+    for _, tri in data[2] do
+        local c = tri[4]
+        if not colors[c] then
+            colors[c] = mesh:AddColor(Color3.fromRGB(bit32.rshift(c,16),bit32.rshift(c,8)%256,c%256),1)
+        end
+        local id = colors[c]
+        local a,b,d = vertices[tri[1]],vertices[tri[2]],vertices[tri[3]]
+        -- Thin hair and eyelid ribbons are visible from either side.
+        mesh:SetFaceColors(mesh:AddTriangle(a,b,d),{id,id,id})
+        mesh:SetFaceColors(mesh:AddTriangle(d,b,a),{id,id,id})
+    end
+    local part = assets:CreateMeshPartAsync(Content.fromObject(mesh))
+    part.Name,part.Color,part.Massless = "Portrait",Color3.new(1,1,1),true
+    part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
+    return part
+end
+
+local function dress(rig)
+    if not rig.Parent or not rig:FindFirstChild("Head") then return end
+    local face = portrait:Clone()
+    face.CFrame = rig.Head.CFrame*CFrame.new(0,.1,0)
+    local weld = Instance.new("WeldConstraint")
+    weld.Part0,weld.Part1,weld.Parent = rig.Head,face,face
+    face.Parent = rig
+    for _,item in rig.Head:GetChildren() do
+        if item:IsA("Decal") then item.Transparency=1 end
+    end
+    rig.Head.Transparency,rig.Hair.Transparency,rig.Knot.Transparency = 1,1,1
+end
+
+local function fitPortrait(rig)
+    if portrait then dress(rig) return end
+    if attempted then
+        if pending then table.insert(pending,rig) end
+        return
+    end
+    attempted = true
+    table.insert(pending,rig)
+    task.spawn(function()
+        local ok,result = pcall(makePortrait)
+        if ok and not closed then
+            portrait = result
+            for _,target in pending do dress(target) end
+        else
+            if ok then result:Destroy() else warn("Gallery portrait unavailable",result) end
+            if editable then editable:Destroy() editable=nil end
+        end
+        pending = nil
+    end)
+end
+
 local function create(actor)
     local rig = residents.character(actor.seed)
     if actor.duty and actor.folder.Name=="PeakLife" then traveller(rig,actor) end
@@ -184,6 +247,7 @@ local function create(actor)
         end)
     end
     rig.Parent = actor.folder
+    if actor.duty and actor.folder.Name=="PeakLife" then fitPortrait(rig) end
     -- R6 can restore torso collision on insertion even with its state machine off.
     for _,part in rig:GetChildren() do
         if part:IsA("BasePart") then
@@ -362,6 +426,8 @@ end
 
 function residents.close()
     closed = true
+    if portrait then portrait:Destroy() portrait=nil end
+    if editable and not pending then editable:Destroy() editable=nil end
     if prototype then prototype:Destroy() prototype=nil end
 end
 return residents

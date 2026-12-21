@@ -2,6 +2,7 @@
 -- INVENTORY
 local live, turns = 0, 0
 local workspace = {}
+local rack = workspace
 function workspace:FindFirstChild(name) return self[name] end
 for _,name in names do
     workspace[name] = {Archivable = true, IsA = function(_,kind) return kind=="Model" end, Clone = function()

@@ -68,7 +68,7 @@ def verified_scripts(doc):
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
     expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
-                for kind,file in (("ModuleScript","HerbStudy.luau"),("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
+                for kind,file in (("Script","Peers.server.luau"),("ModuleScript","Lantern.luau"),("LocalScript","Check.client.luau"),("ModuleScript","HerbStudy.luau"),("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
                                   ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
                                   ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
@@ -101,9 +101,19 @@ def check(doc):
     loom = [it.findtext("Properties/string[@name='Value']") for it in storage.findall("Item[@class='StringValue']")
             if named(it) == "SunLoom"]
     assert loom == [Path("bench/loom.json").read_text(encoding="utf8")]
+    portrait = child(storage,"Portrait").findtext("Properties/string[@name='Value']")
+    assert portrait == Path("bench/portrait.json").read_text(encoding="utf8")
+    points, faces = json.loads(portrait)
+    assert len(points)==1445 and len(faces)==1798
+    assert all(1<=min(a,b,c) and max(a,b,c)<=len(points) and len({a,b,c})==3 and 0<=color<=0xffffff
+               for a,b,c,color in faces)
     flags = [it.findtext("Properties/bool[@name='Value']") for it in
              doc.findall("Item[@class='ServerStorage']/Item[@class='BoolValue']") if named(it) == "SessionOnly"]
     assert flags == ["true"]
+    bridge = child(scene,"BridgeLab")
+    for name, z in (("BridgeSpan",-22),("BridgeEnd",-34)):
+        deck = child(child(child(scene,"Exhibits"),name),"Deck").find("Properties/CoordinateFrame")
+        assert (float(deck.findtext("X")),float(deck.findtext("Z"))) == (-162,z)
     check_travel(scene,storage)
     sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
     import standards, rain_court
@@ -135,7 +145,7 @@ def check(doc):
     assert len(set(names))==len(names)
     positions = []
     study = bays()
-    for rack,models in (("Exhibits",assemble()[0] | study),("Kit",catalogue(7319))):
+    for rack,models in (("Exhibits",assemble() | study),("Kit",catalogue(7319))):
         items = child(scene,rack).findall("Item")
         assert sorted(map(named,items))==sorted(models)
         for item in items:

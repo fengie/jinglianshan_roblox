@@ -1,15 +1,10 @@
-"""Build editable Studio models and a standalone assembly bench with Rojo 7.7.1."""
-from pathlib import Path
-import json, math, subprocess, sys
+"""Gallery exhibits and model-only export helpers."""
+import math
 import xml.etree.ElementTree as ET
 from copy import deepcopy
 import courtyard
-from place_origin import add_origin, origin_fields, label
-
 INK, GOLD, RED, PAPER, WOOD = "242637", "e5ad54", "ad3930", "fff0cf", "552d2a"
 STONE, JADE = "807675", "215659"
-HERE = Path(__file__).resolve().parent
-OUT = Path("dist")
 RGB = lambda color: [c / 255 for c in bytes.fromhex(color)]
 
 def node(kind, **props):
@@ -116,43 +111,8 @@ def assemble():
     models={"LanternLit":lantern(True),"LanternUnlit":lantern(False),"MountainGate":gate(),
             "BridgeSpan":span(False),"BridgeEnd":span(True),"Pine":tree(False),"Maple":tree(True)}
     models.update(courtyard.collection(model, part))
-    w=node("Workspace",StreamingEnabled=False)
-    def place(name,key,x,z,angle=0):
-        obj=deepcopy(models[key])
-        w[name]=obj
-        for k,v in obj.items():
-            if k.startswith("$"): continue
-            props=v["$properties"]
-            a,b,c,*r=props["CFrame"]
-            props["CFrame"]=pose(x+a*math.cos(angle)+c*math.sin(angle),b,
-                                 z-a*math.sin(angle)+c*math.cos(angle),angle+math.atan2(r[2],r[0]))
-    for side in (-1,1):
-        for ring,prefix in enumerate(("", "Outer", "Far", "Village")):
-            x = (47+40*ring)*side
-            part(w, f"{prefix}Terrace{side}", (x,-.6,12), (40,1.2,32), "695f63", "Slate", solid=True)
-            part(w, f"{prefix}Aisle{side}", (x,.015,12), (40,.03,5), "a39888", "Slate", solid=False)
-            for z in (9.45,14.55):
-                part(w, f"{prefix}Inlay{side}_{z}", (x,.02,z), (40,.04,.12), GOLD, "Metal", solid=False)
-    for i,key in enumerate(courtyard.NAMES):
-        place(key,key,(-1 if i%16<8 else 1)*(32+40*(i//16)+i%4*10),5 if i%8<4 else 19)
-    # One connected crossing, duplicated lights and a rotated second gate.
-    place("MountainGate","MountainGate",0,-27)
-    place("BridgeSpan","BridgeSpan",0,-6)
-    place("BridgeEnd","BridgeEnd",0,-18)
-    place("LanternLit","LanternLit",-7,3)
-    place("LanternUnlit","LanternUnlit",7,3)
-    for side in (-1,1):
-        place("LandingLamp"+str(side),"LanternLit",side*7,-31)
-        place("Pine" if side<0 else "Maple","Pine" if side<0 else "Maple",side*12,-29)
-    place("SideGate","MountainGate",22,8,math.pi/2)
-    for i,z in enumerate([12,-36]):
-        part(w,"Court"+str(i),(0,-.6,z),(54,1.2,24),STONE,"Slate", solid=True)
-    part(w,"River",(0,-3,-12),(54,.5,24),JADE,"Glass",solid=False,Transparency=.22)
-    w["Start"]=node("SpawnLocation",Neutral=True,Duration=0,Anchored=True,CanCollide=False,
-                    Transparency=1,Size=[3,.2,3],CFrame=pose(0,.2,11))
-    return models,{"$className":"DataModel","Workspace":w,
-                   "Lighting":node("Lighting",Technology="Voxel",ClockTime=16.5,Brightness=2,
-                                   OutdoorAmbient=RGB("928dab"))}
+    return models
+
 
 def standalone_tree(item, origin=None):
     """Return a standalone copy, translating placed parts back to their pivot."""
@@ -168,48 +128,3 @@ def standalone_tree(item, origin=None):
     root=ET.Element("roblox",version="4")
     root.append(standalone)
     return ET.ElementTree(root)
-
-def build(rojo):
-    OUT.mkdir(exist_ok=True)
-    models,tree=assemble()
-    from finish import finish, check_playable
-    finish(tree)
-    check_playable(tree["Workspace"])
-    validate_collision(tree)
-    add_origin(tree, "AssetBench")
-    project=OUT/"bench.project.json"
-    project.write_text(json.dumps({"name":"Bench","tree":tree}))
-    path=OUT/"AssetBench.rbxlx"
-    subprocess.run([rojo,"build",str(project),"-o",str(path)],check=True)
-    doc=ET.parse(path)
-    for item in doc.iter("Item"):
-        if item.get("class")!="Model": continue
-        props=item.find("Properties")
-        origin=next(p for p in item.findall("Item") if p.findtext("Properties/string[@name='Name']")=="Origin")
-        ET.SubElement(props,"Ref",name="PrimaryPart").text=origin.get("referent")
-        name=props.findtext("string[@name='Name']")
-        if name not in models: continue
-        standalone_tree(item,origin).write(OUT/(name+".rbxmx"),encoding="utf-8")
-    doc.write(path,encoding="utf-8")
-    # Exercise the same models in a separate local test place.
-    source=(HERE/"Lantern.luau").read_text(encoding="utf-8")
-    def script(parent,kind,name,text):
-        item=ET.SubElement(parent,"Item",{"class":kind,"referent":"KIT_"+name})
-        props=ET.SubElement(item,"Properties")
-        ET.SubElement(props,"string",name="Name").text=name
-        ET.SubElement(props,"ProtectedString",name="Source").text=text
-        return item
-    module=script(ET.SubElement(doc.getroot(),"Item",{"class":"ReplicatedStorage","referent":"KIT_RS"}),
-                  "ModuleScript","Lantern",source)
-    standalone_tree(module).write(OUT/"Lantern.rbxmx",encoding="utf-8")
-    starter=ET.SubElement(doc.getroot(),"Item",{"class":"StarterPlayer","referent":"KIT_SP"})
-    scripts=ET.SubElement(starter,"Item",{"class":"StarterPlayerScripts","referent":"KIT_SPS"})
-    script(scripts,"LocalScript","Check",(HERE/"Check.client.luau").read_text(encoding="utf-8"))
-    server=ET.SubElement(doc.getroot(),"Item",{"class":"ServerScriptService","referent":"KIT_SSS"})
-    script(server,"Script","Peers",(HERE/"Peers.server.luau").read_text(encoding="utf-8"))
-    (title, revision), = origin_fields(doc)
-    title.text = label("CheckBench", None if revision.text == "local" else revision.text)[0]
-    doc.write(OUT/"CheckBench.rbxlx",encoding="utf-8")
-
-if __name__=="__main__":
-    build(sys.argv[1] if len(sys.argv)>1 else "rojo")

@@ -6,6 +6,10 @@ Look for the two workers on the west side. Watch the shoulder feathers, curved s
 
 Walk to the western hall and hold **Q** at a desk. Take a hunt, resolve the field trial on the west bridge and return to the report desk. Trade seven points for an herb at the eastern hall, then cultivate in the southwest lodge. Look for the other workers on their own errands. Walk the bridges to neighbouring peaks. Progress is session-only and the field trial is a placeholder for combat. No data store or Roblox upload is needed.
 
+## One place for the whole collection
+
+Open Browse kit and search for Bridge Span. Select Bridge checks to visit the connected pair. Walk across and back or inspect the collection, then use Browse kit → To gate to return. The walk verifies four surfaces each way. A reset cancels it. Both players should wait for arrival before starting. The editable collections live under Workspace → Exhibits and Kit. The Lantern module lives in ReplicatedStorage.
+
 ## Kunlun component gallery
 
 Open the supplied `Jinglianshan.rbxlx` for this revision in Studio and press Play. If you have source only, [build the place](#build) first. The [latest release](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) may have older controls.
@@ -82,6 +86,6 @@ See the [playtest](PLAYTEST.md), [model exports and isolated checks](bench/READM
 
 ## Build
 
-Use Python 3.11+, Rojo 7.7.1 and Luau 0.750. Run `python -B build.py` then `python -B verify.py`. Open `dist/Jinglianshan.rbxlx`. The [release workflow](.github/workflows/place.yml) also builds the separate benches, checks exported models and runs regression tests including the retired prototype fixtures in src. Those gameplay scripts are excluded from the gallery.
+Use Python 3.11+, Rojo 7.7.1 and Luau 0.750. Run `python -B build.py` then `python -B verify.py`. Open `dist/Jinglianshan.rbxlx`. The [release workflow](.github/workflows/place.yml) ships only this place and its checksum. Run `python -B bench/package.py` for the single-place check. The retired scripts in src are regression inputs only. Those gameplay scripts are excluded from the gallery.
 
 The [previous main place](https://github.com/fengie/jinglianshan_roblox/releases/tag/studio-4c9309344d718fd90727b2bba614f231320715aa) remains available for recovery. A GitHub release and a Studio publication are separate steps.
