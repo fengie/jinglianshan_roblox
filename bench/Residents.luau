@@ -169,7 +169,8 @@ function residents.study(kick)
     if not prototype then warm() return end
     local rig = residents.character(4)
     local joints = bind(rig)
-    rig:PivotTo(CFrame.identity)
+    -- R6 can pivot around the head. Frame from the root even with a pivot offset.
+    rig:PivotTo(rig.HumanoidRootPart.CFrame:ToObjectSpace(rig:GetPivot()))
     local world = Instance.new("WorldModel")
     rig.Parent = world
     return world,function(t)

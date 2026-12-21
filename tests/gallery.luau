@@ -193,6 +193,7 @@ local function addItem(name,kind)
     end
 end
 -- ROWS
+local chat={ChatWindowConfiguration={Enabled=true},ChatInputBarConfiguration={Enabled=false},FindFirstChildOfClass=find}
 local tick,ready,sample
 local heartbeat = {Connect=function(_,fn)
     assert(not tick)
@@ -252,9 +253,9 @@ assert(math.abs(sample[2]-.55)<.001)
 prev.Activated.fire()
 assert(sample[2]<.001)
 chips[2].Activated.fire()
-assert(sample[1] and tick and live==1)
+assert(sample[1] and tick and live==1 and not chat.ChatWindowConfiguration.Enabled)
 player.CharacterRemoving.fire()
-assert(not tick and live==0)
+assert(not tick and live==0 and chat.ChatWindowConfiguration.Enabled and not chat.ChatInputBarConfiguration.Enabled)
 open.Activated.fire()
 assert(tick and sample[1])
 tabs[1].Activated.fire()

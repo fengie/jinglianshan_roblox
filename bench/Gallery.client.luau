@@ -1,5 +1,6 @@
 -- One local turntable per visitor. Never reparent or rotate the exhibits.
 local residents = require(script.Parent:WaitForChild("Residents"))
+local chat = game:GetService("TextChatService")
 local heartbeat = game:GetService("RunService").Heartbeat
 local player = game.Players.LocalPlayer
 local storage = game:GetService("ReplicatedStorage")
@@ -173,7 +174,7 @@ local function frame()
     if not model then return end
     if draw then
         local a = angle+.95
-        camera.CFrame = CFrame.lookAt(Vector3.new(10*math.sin(a),.7,-10*math.cos(a)),Vector3.new(0,.25,0))
+        camera.CFrame = CFrame.lookAt(Vector3.new(11*math.sin(a),.7,-11*math.cos(a)),Vector3.new(0,.25,0))
         return
     end
     if #neighbours == 2 then
@@ -268,10 +269,13 @@ open.Text = "Browse "..total.." pieces"
 local function available()
     open.Visible = not panel.Visible and views:GetAttribute("AtGallery") == true
 end
+local hiddenChat = {}
 local function leave()
     if not panel.Visible then return end
     panel.Visible = false
     views.Enabled = true
+    for _,config in hiddenChat do config.Enabled = true end
+    table.clear(hiddenChat)
     prompts.Enabled = savedPrompts
     player:SetAttribute("BrowsingGallery",nil)
     clearPreview()
@@ -281,6 +285,13 @@ views:GetAttributeChangedSignal("AtGallery"):Connect(available)
 player.CharacterRemoving:Connect(leave)
 open.Activated:Connect(function()
     if not open.Visible then return end
+    for _,name in {"ChatWindowConfiguration","ChatInputBarConfiguration"} do
+        local config = chat:FindFirstChildOfClass(name)
+        if config and config.Enabled then
+            table.insert(hiddenChat,config)
+            config.Enabled = false
+        end
+    end
     savedPrompts = prompts.Enabled
     prompts.Enabled = false
     player:SetAttribute("BrowsingGallery",true)
