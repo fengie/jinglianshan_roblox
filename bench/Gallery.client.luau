@@ -1,4 +1,6 @@
 -- One local turntable per visitor. Never reparent or rotate the exhibits.
+local residents = require(script.Parent:WaitForChild("Residents"))
+local heartbeat = game:GetService("RunService").Heartbeat
 local player = game.Players.LocalPlayer
 local storage = game:GetService("ReplicatedStorage")
 local visit = storage:WaitForChild("VisitCourt")
@@ -147,13 +149,33 @@ local function cloneExhibit(item)
     end
     return copy
 end
+local motion = {name="Motion",names={"OpenPalm","FrontKick"},method="Prev / Next freeze key poses. Turn to compare silhouettes."}
+local draw,loop,time
+local function pause()
+    if loop then loop:Disconnect() loop=nil end
+    go.Text = "Play"
+end
+local function play()
+    go.Text = "Pause"
+    loop = heartbeat:Connect(function(dt)
+        time = (time+dt)%2
+        draw(time)
+    end)
+end
 local function clearPreview()
+    pause()
+    draw = nil
     if model then model:Destroy() model=nil end
     for _,item in neighbours do item:Destroy() end
     table.clear(neighbours)
 end
 local function frame()
     if not model then return end
+    if draw then
+        local a = angle+.95
+        camera.CFrame = CFrame.lookAt(Vector3.new(10*math.sin(a),.7,-10*math.cos(a)),Vector3.new(0,.25,0))
+        return
+    end
     if #neighbours == 2 then
         for i,piece in {neighbours[1],model,neighbours[2]} do
             piece:PivotTo(CFrame.new(39*(i-2),0,0)*CFrame.Angles(0,angle,0))
@@ -173,7 +195,12 @@ local function choose(group, index)
     local row = sections[group]
     local name = row.names[index]
     local item = props:FindFirstChild(name) or kit:FindFirstChild(name)
-    local copy = cloneExhibit(item)
+    local copy,pose
+    if row==motion then
+        copy,pose = residents.study(index==2)
+    else
+        copy = cloneExhibit(item)
+    end
     if not copy then
         go.Visible = model ~= nil
         if not model then title.Text = "No preview" end
@@ -181,11 +208,16 @@ local function choose(group, index)
         return
     end
     go.Visible = true
-    copy:PivotTo(CFrame.identity)
+    if not pose then copy:PivotTo(CFrame.identity) end
     copy.Parent = preview
     clearPreview()
     model = copy
-    if item:FindFirstChild("Kind") and item.Kind.Value == "Patch" then
+    go.Text = "Visit exhibit"
+    if pose then
+        draw,time = pose,0
+        draw(time)
+        play()
+    elseif item:FindFirstChild("Kind") and item.Kind.Value == "Patch" then
         for _,offset in {-1,1} do
             local other = cloneExhibit(kit:FindFirstChild(row.names[(index-1+offset)%#row.names+1]))
             if other then
@@ -225,6 +257,7 @@ for _,entry in catalogue:GetChildren() do
     sections[order] = {name=entry.Name,method=note,names=fields}
     total += #fields
 end
+table.insert(sections,2,motion)
 for i,row in sections do
     local b = text(rail,row.name.."  ·  "..#row.names,14,0,(i-1)*37,130,33,true)
     b.Activated:Connect(function() choose(i,1) end)
@@ -256,13 +289,32 @@ open.Activated:Connect(function()
     available()
     choose(selected,slot)
 end)
-prev.Activated:Connect(function() choose(selected,(slot-2)%#sections[selected].names+1) end)
-nextItem.Activated:Connect(function() choose(selected,slot%#sections[selected].names+1) end)
+local function step(delta)
+    if not draw then
+        choose(selected,(slot-1+delta)%#sections[selected].names+1)
+        return
+    end
+    pause()
+    local stops = {0,.55,.8,1.1,1.4}
+    local best = 2
+    for _,t in stops do
+        local gap = ((t-time)*delta)%2
+        if gap>.001 and gap<best then best=gap end
+    end
+    time = (time+delta*best)%2
+    draw(time)
+end
+prev.Activated:Connect(function() step(-1) end)
+nextItem.Activated:Connect(function() step(1) end)
 turn.Activated:Connect(function() angle += math.pi/4 frame() end)
 close.Activated:Connect(leave)
 home.Activated:Connect(function() leave() visit:FireServer("Home") end)
 go.Activated:Connect(function()
     if not model then return end
+    if draw then
+        if loop then pause() else play() end
+        return
+    end
     local key = sections[selected].names[slot]
     leave()
     visit:FireServer(key)

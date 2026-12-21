@@ -155,6 +155,11 @@ def build(rojo):
     for item in doc.iter("Item"):
         if item.get("referent") not in refs:
             item.attrib.pop("referent", None)
+    # Rojo emits signed zeros in rotation matrices. Only collapse literal -0.
+    for frame in doc.iter("CoordinateFrame"):
+        for component in frame:
+            if component.text == "-0":
+                component.text = "0"
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():

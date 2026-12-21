@@ -193,6 +193,17 @@ local function addItem(name,kind)
     end
 end
 -- ROWS
+local tick,ready,sample
+local heartbeat = {Connect=function(_,fn)
+    assert(not tick)
+    tick=fn
+    return {Disconnect=function() tick=nil end}
+end}
+local residents = {study=function(kick)
+    if not ready then return end
+    live+=1
+    return {Destroy=function() live-=1 end},function(t) sample={kick,t} end
+end}
 -- CONTROLS
 open.Activated.fire()
 local first = model
@@ -227,8 +238,30 @@ close.Activated.fire()
 assert(not prompts.Enabled and not player.BrowsingGallery)
 open.Activated.fire()
 assert(model.Name==key and go.Visible)
+tabs[2].Activated.fire()
+assert(model.Name==key and not tick)
+ready=true
+tabs[2].Activated.fire()
+tick(.4)
+assert(not sample[1] and sample[2]==.4)
+go.Activated.fire()
+assert(not tick and not visit.key)
+nextItem.Activated.fire()
+turn.Activated.fire()
+assert(math.abs(sample[2]-.55)<.001)
+prev.Activated.fire()
+assert(sample[2]<.001)
+chips[2].Activated.fire()
+assert(sample[1] and tick and live==1)
+player.CharacterRemoving.fire()
+assert(not tick and live==0)
+open.Activated.fire()
+assert(tick and sample[1])
+tabs[1].Activated.fire()
+assert(not tick and go.Text=="Visit exhibit")
 local seen, patches=0,0
 for i,row in sections do
+    if row==motion then continue end
     tabs[i].Activated.fire()
     local firstChoice=chips[1]
     for j,name in row.names do
