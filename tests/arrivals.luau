@@ -8,6 +8,10 @@ local roster = {}
 local service = {PlayerAdded=signal(),PlayerRemoving=signal(),GetPlayers=function() return roster end}
 local remote = signal()
 local game = {GetService=function() return service end,ReplicatedStorage={VisitCourt={OnServerEvent=remote}}}
+local replies={}
+function game.ReplicatedStorage.VisitCourt:FireClient(player,id,result)
+    table.insert(replies,{player,id,result})
+end
 local Vector3 = {zero=vector.zero}
 local CFrame = {new=function(x,y,z)
     return setmetatable({Position=vector.create(x,y,z)},{
@@ -129,14 +133,37 @@ for _,bad in {key,"Missing",{},string.rep("x",49)} do
     assert(left.Position==gate and not moved[visitor])
 end
 parent[key].PrimaryPart=pivot
+assert(#replies==0)
+local function request(destination,expected)
+    local id=#replies+1
+    local other=right.Position
+    remote.fire(visitor,destination,id)
+    assert(#replies==id and right.Position==other)
+    local who,seq,result=table.unpack(replies[id])
+    assert(who==visitor and seq==id and result==expected)
+end
+request("Missing","Exhibit unavailable")
+local body={Health=100,SeatPart={}}
+function visitor.Character:FindFirstChildOfClass() return body end
+request(key,"Stand up to travel")
+body.SeatPart=nil
+body.Health=0
+request(key,"Wait for respawn")
+body.Health=100
+assert(left.Position==gate and not moved[visitor])
+request(key,true)
+local landed=left.Position
+request("Home","Wait a moment and retry")
+assert(left.Position==landed)
+now+=.75
+request("Home",true)
+assert(left.Position.Z==96)
 for _,entry in catalogue do
     local name,folder,pos=table.unpack(entry)
     now+=1
-    local waiting=right.Position
-    remote.fire(visitor,name)
-    assert(right.Position==waiting,name)
+    request(name,true)
     local firstVisit=left.Position
-    remote.fire(visitor,"Home")
+    request("Home","Wait a moment and retry")
     remote.fire(peer,name)
     assert(left.Position==firstVisit,name)
     for _,body in {left,right} do
@@ -147,7 +174,7 @@ for _,entry in catalogue do
     end
     assert(math.abs(left.Position.X-right.Position.X)>=5,name)
     now+=1
-    remote.fire(visitor,"Home")
+    request("Home",true)
     assert(right.Position.Z~=96,name)
     remote.fire(peer,"Home")
     assert(left.Position.Z==96 and right.Position.Z==96,name)

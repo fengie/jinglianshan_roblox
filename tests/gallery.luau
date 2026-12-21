@@ -162,7 +162,12 @@ local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
 local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}
 local views = {GetAttribute=function() return true end, GetAttributeChangedSignal=signal}
 local prompts = {Enabled=true}
-local visit = {FireServer=function(self,key) self.key=key end}
+local visit = {OnClientEvent=signal(),calls=0,FireServer=function(self,key,id)
+    self.key,self.id=key,id
+    self.calls+=1
+end}
+local taskTimeout
+local task={delay=function(_,callback) taskTimeout=callback end}
 local Enum = {ScrollingDirection={Y=1,X=2}}
 local function xy(x,y) return {X=x,Y=y} end
 local UDim2, Vector2 = {fromOffset=xy},{new=xy}
@@ -233,6 +238,32 @@ prev.Activated.fire()
 source.Archivable=false
 nextItem.Activated.fire()
 go.Activated.fire()
+assert(panel.Visible and model.Name==first.Name and not prompts.Enabled)
+local previous=visit.id
+local oldTimeout=taskTimeout
+home.Activated.fire()
+assert(visit.calls==1)
+visit.OnClientEvent.fire(previous,"Stand up to travel")
+assert(panel.Visible and method.Text=="Stand up to travel" and live==1)
+home.Activated.fire()
+assert(visit.key=="Home" and visit.id~=previous)
+visit.OnClientEvent.fire(previous,true)
+oldTimeout()
+assert(panel.Visible and method.Text=="Travelling...")
+taskTimeout()
+assert(panel.Visible and method.Text:find("unconfirmed"))
+close.Activated.fire()
+open.Activated.fire()
+visit.OnClientEvent.fire(visit.id,true)
+assert(panel.Visible)
+go.Activated.fire()
+local interrupted=visit.id
+player.CharacterRemoving.fire()
+open.Activated.fire()
+go.Activated.fire()
+visit.OnClientEvent.fire(interrupted,true)
+assert(panel.Visible and visit.id~=interrupted)
+visit.OnClientEvent.fire(visit.id,true)
 assert(visit.key==first.Name and live==0 and prompts.Enabled and views.Enabled)
 source.Archivable=true
 local key=first.Name

@@ -126,8 +126,7 @@ players.PlayerRemoving:Connect(function(player)
     if bindings[player] then bindings[player]:Disconnect() end
     bindings[player], moved[player] = nil, nil
 end)
-visit.OnServerEvent:Connect(function(player, destination)
-    if not bindings[player] then return end
+local function travel(player, destination)
     local target,stop
     if destination ~= nil and destination ~= "Lake" then
         if not exhibits or type(destination) ~= "string" or #destination > 48 then return end
@@ -139,7 +138,7 @@ visit.OnServerEvent:Connect(function(player, destination)
             target = CFrame.new(pos.X,pos.Y,pos.Z)
         elseif destination ~= "Home" then
             local item = exhibits:FindFirstChild(destination) or kit:FindFirstChild(destination)
-            if not item or not item:IsA("Model") or not item.PrimaryPart then return end
+            if not item or not item:IsA("Model") or not item.PrimaryPart then return "Exhibit unavailable" end
             local pos = item.PrimaryPart.Position
             target = CFrame.new(pos.X,4,pos.Z + (if item.Parent == kit then 21 else 10))
         end
@@ -148,8 +147,9 @@ visit.OnServerEvent:Connect(function(player, destination)
     local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
     local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
     local now = os.clock()
-    if not body or not root or body.Health <= 0 or body.SeatPart
-        or now - (moved[player] or -math.huge) < .75 then return end
+    if not body or not root or body.Health <= 0 then return "Wait for respawn" end
+    if body.SeatPart then return "Stand up to travel" end
+    if now - (moved[player] or -math.huge) < .75 then return "Wait a moment and retry" end
     moved[player] = now
     local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
     local visiting = destination == nil and not avatar:GetAttribute("InCourt")
@@ -161,6 +161,14 @@ visit.OnServerEvent:Connect(function(player, destination)
     land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
+    return true
+end
+visit.OnServerEvent:Connect(function(player,destination,id)
+    if not bindings[player] then return end
+    local result=travel(player,destination)
+    if result and type(id)=="number" and id>0 and id<2^31 and id%1==0 then
+        visit:FireClient(player,id,result)
+    end
 end)
 
 -- Studio sample

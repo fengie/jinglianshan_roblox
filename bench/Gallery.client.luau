@@ -200,7 +200,9 @@ local function frame()
     camera.CFrame = CFrame.lookAt(center+eye*size.Magnitude*1.42,center)
 end
 preview:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
+local serial,pending=0,nil
 local function choose(group, index)
+    if pending then return end
     local row = sections[group]
     local name = row.names[index]
     local item = props:FindFirstChild(name) or kit:FindFirstChild(name)
@@ -297,6 +299,7 @@ end
 local chat,restore = Enum.CoreGuiType.Chat,false
 local function leave()
     if not panel.Visible then return end
+    pending=nil
     panel.Visible = false
     views.Enabled = true
     if restore then core:SetCoreGuiEnabled(chat,true) end
@@ -338,16 +341,32 @@ prev.Activated:Connect(function() step(-1) end)
 nextItem.Activated:Connect(function() step(1) end)
 turn.Activated:Connect(function() angle += math.pi/4 frame() end)
 close.Activated:Connect(leave)
-home.Activated:Connect(function() leave() visit:FireServer("Home") end)
+visit.OnClientEvent:Connect(function(id,result)
+    if not pending or id~=pending then return end
+    pending=nil
+    if result==true then leave() else method.Text=result end
+end)
+local function request(key)
+    if pending or not panel.Visible then return end
+    serial+=1
+    local id=serial
+    pending=id
+    method.Text="Travelling..."
+    visit:FireServer(key,id)
+    task.delay(8,function()
+        if pending~=id then return end
+        pending=nil
+        method.Text="Travel unconfirmed. Go back to check your location."
+    end)
+end
+home.Activated:Connect(function() request("Home") end)
 go.Activated:Connect(function()
     if not model then return end
     if draw then
         if loop then pause() else play() end
         return
     end
-    local key = sections[selected].names[slot]
-    leave()
-    visit:FireServer(key)
+    request(sections[selected].names[slot])
 end)
 available()
 
