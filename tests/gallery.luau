@@ -151,11 +151,22 @@ local function signal()
     return {Connect=function(self, fn) self.fire=fn end}
 end
 local strip = {}
-local function text() return {Activated=signal(), Destroy=function() end} end
+local function text(_,label) return {Text=label,Activated=signal(),Destroy=function(self) self.dead=true end} end
 local function pretty(key) return key end
 local function accent() end
 local screen={AbsoluteSize={X=1296,Y=804}, GetPropertyChangedSignal=signal}
-local heading, Instance = {},{new=function() end}
+local changed,query=signal(),""
+local search=setmetatable({GetPropertyChangedSignal=function(_,key)
+    assert(key=="Text")
+    return changed
+end,ReleaseFocus=function() end},{
+    __index=function(_,key) if key=="Text" then return query end end,
+    __newindex=function(self,key,value)
+        if key~="Text" then rawset(self,key,value) return end
+        if value~=query then query=value changed.fire() end
+    end,
+})
+local Instance = {new=function() end}
 local open, prev, nextItem, turn, close, home, go = text(),text(),text(),text(),text(),text(),text()
 local rail, panel, method, title, camera = {},{UIScale={}},{},{},{}
 local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
@@ -242,6 +253,10 @@ nextItem.Activated.fire()
 go.Activated.fire()
 assert(panel.Visible and model.Name==first.Name and not prompts.Enabled)
 local previous=visit.id
+search.Text="Steam Tower"
+matches[1].Activated.fire()
+assert(model.Name==first.Name and visit.id==previous)
+search.Text=""
 local oldTimeout=taskTimeout
 home.Activated.fire()
 assert(visit.calls==1)
@@ -319,6 +334,38 @@ assert(tick and sample[1])
 tabs[1].Activated.fire()
 assert(not tick and go.Text=="Visit exhibit")
 local seen, patches=0,0
+local kept=model
+search.Text=".*"
+assert(#matches==1 and matches[1].Text=="No match · Clear" and model==kept)
+matches[1].Activated.fire()
+assert(search.Text=="" and tabs[1].Visible and model==kept)
+search.Text="sTeAm  ToWeR"
+local stale=matches[1]
+search.Text="spice"
+stale.Activated.fire()
+assert(stale.dead and model==kept)
+matches[1].Activated.fire()
+assert(model.Name=="SpiceBins" and sections[selected].name=="Food & Water")
+local found=0
+for i,row in sections do
+    for j,name in row.names do
+        search.Text=name:lower()
+        assert(#matches>0 and not tabs[1].Visible)
+        local hit
+        for _,b in matches do if b.Text==name then hit=b end end
+        assert(hit,name)
+        hit.Activated.fire()
+        assert(selected==i and slot==j and #matches==0 and tabs[i].Visible,name)
+        if row~=motion then assert(model.Name==name) end
+        found+=1
+    end
+end
+assert(found==count+#motion.names)
+search.Text="fruit"
+close.Activated.fire()
+open.Activated.fire()
+assert(search.Text=="" and #matches==0 and tabs[1].Visible)
+print("Find a piece passed",found)
 for i,row in sections do
     if row==motion then continue end
     tabs[i].Activated.fire()
@@ -333,6 +380,8 @@ for i,row in sections do
             screen.AbsoluteSize=size
             resize()
             local vertical=size.X<520 and size.Y>size.X
+            assert(search.Position.Y+search.Size.Y<=rail.Position.Y)
+            assert(search.Position.X+search.Size.X<=(if vertical then strip else title).Position.X)
             local axis=if vertical then "Y" else "X"
             local visible=0
             for k,b in chips do

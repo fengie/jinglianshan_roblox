@@ -112,6 +112,9 @@ def check(doc):
     for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
                        (storage,"VisitCourt"),(scene,"PeakCourt")):
         child(parent,key)
+    food = child(child(storage,"Catalogue"),"Food & Water")
+    assert food.findtext("Properties/string[@name='Value']").split("|")[2:] == [
+        "FruitCart","SteamTower","SpiceBins","NoodleBar","WellHouse","WaterTrough","RainChain","FishDryer"]
     entries = [x.findtext("Properties/string[@name='Value']").split("|")
                for x in child(storage,"Catalogue").findall("Item")]
     assert sorted(int(e[0]) for e in entries)==list(range(1,len(entries)+1))

@@ -56,8 +56,11 @@ panel.AnchorPoint = Vector2.new(.5,.5)
 panel.Position = UDim2.fromScale(.5,.5)
 panel.Visible = false
 panel.Active = true
-local heading = text(panel,"KUNLUN",15,12,5,133,36)
-heading.TextColor3 = gold
+local search = box("TextBox",panel,jade,10,7,132,33)
+search.Text,search.PlaceholderText = "","Find a piece"
+search.TextColor3,search.PlaceholderColor3 = paper,paper
+search.Font,search.TextSize = Enum.Font.GothamMedium,14
+search.ClearTextOnFocus = false
 local title = text(panel,"",19,153,5,352,36)
 local close = text(panel,"Back",15,514,8,95,31,true)
 local rail = box("ScrollingFrame",panel,ink,10,46,137,258)
@@ -97,13 +100,13 @@ local function resize()
     local function layout(item,x,y,w,h)
         item.Position, item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
     end
-    heading.Visible = not portrait
     if portrait then
         layout(title,6,6,262,34)
         layout(close,274,7,76,32)
         layout(preview,10,46,340,170)
         layout(method,10,217,340,50)
-        layout(rail,10,273,137,182)
+        layout(search,10,273,132,33)
+        layout(rail,10,310,137,145)
         layout(strip,155,273,195,180)
         layout(home,10,462,71,38)
         layout(prev,85,462,55,38)
@@ -111,6 +114,7 @@ local function resize()
         layout(turn,203,462,65,38)
         layout(go,272,462,78,38)
     else
+        layout(search,10,7,132,33)
         layout(title,153,5,352,36)
         layout(close,514,8,95,31)
         layout(preview,155,46,453,175)
@@ -292,6 +296,35 @@ for i,row in sections do
     tabs[i] = b
 end
 rail.CanvasSize = UDim2.fromOffset(0,#sections*37)
+-- Search the same catalogue as Browse. Only an explicit pick changes the model.
+local matches = {}
+local function filter()
+    for _,b in matches do b:Destroy() end
+    table.clear(matches)
+    local raw = search.Text
+    local query = raw:lower():gsub("%s","")
+    for _,tab in tabs do tab.Visible = query=="" end
+    if query~="" then
+        local function result(label,group,index)
+            local b = text(rail,label,14,0,#matches*37,130,33,true)
+            table.insert(matches,b)
+            b.Activated:Connect(function()
+                if pending or not panel.Visible or search.Text~=raw then return end
+                search.Text = ""
+                if group then choose(group,index) end
+            end)
+        end
+        for group,row in sections do
+            for index,name in row.names do
+                if name:lower():find(query,1,true) then result(pretty(name),group,index) end
+            end
+        end
+        if #matches==0 then result("No match · Clear") end
+    end
+    rail.CanvasSize = UDim2.fromOffset(0,(if query=="" then #tabs else #matches)*37)
+    rail.CanvasPosition = Vector2.new(0,0)
+end
+search:GetPropertyChangedSignal("Text"):Connect(filter)
 open.Text = "Browse "..total.." pieces"
 local function available()
     open.Visible = not panel.Visible and views:GetAttribute("AtGallery") == true
@@ -300,6 +333,8 @@ local chat,restore = Enum.CoreGuiType.Chat,false
 local function leave()
     if not panel.Visible then return end
     pending=nil
+    search:ReleaseFocus()
+    search.Text=""
     panel.Visible = false
     views.Enabled = true
     if restore then core:SetCoreGuiEnabled(chat,true) end

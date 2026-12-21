@@ -1,5 +1,7 @@
 # Jinglianshan · Kunlun component gallery
 
+In Browse, type part of a name in **Find a piece**, then choose a result to preview it. Try **steam** or open **Food & Water**. Clear the field to return to the sections. Searching stays local and keeps the current preview until you choose.
+
 Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 102 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
 
 In **Rain Court**, turn Swallow Gate and Reed Screen, then visit either piece. Their roof ends meet on a 24-stud grid. Walk through the gate and compare the screen beside it. Press **T** repeatedly through dusk, night, dawn and noon. Press it once more for **Live**. A local light follows the nearest exhibit at night.
