@@ -1,16 +1,23 @@
--- Settled player progress persists. Missions and residents are session-local.
+-- Session duties. Only settled progress can persist.
 local jobs = {
     Hunt={title="Hunt the ridge beast",reward=9,pose="Form",seconds=8},
     Gather={title="Collect cloudwort",reward=5,pose="Offer",seconds=5},
 }
 local price = 7
+local market
+local function openMarket(stock)
+    market={stock=stock,regrow=0,news="Gather west to supply the east hall"}
+end
+local function transfer(a,delta)
+    market.stock+=delta
+    market.news=(a.id or "A traveller")..(if delta>0 then " delivered cloudwort" else " bought cloudwort")
+end
 local function account()
     return {points=0,herbs=0,practice=0,completed=0}
 end
 
--- Players and residents use the same inventory and settlement rules.
--- A future encounter supplies an outcome here, never directly from a remote.
-local function act(a,action,outcome)
+-- Only server outcomes settle.
+local function act(a,action,outcome,now)
     if a.dead then return false end
     if jobs[action] and not a.job then
         a.job=action
@@ -20,13 +27,22 @@ local function act(a,action,outcome)
         elseif outcome=="Retreat" then
             a.job=nil
         elseif outcome=="Success" then
+            if market and a.job=="Gather" then
+                if now<market.regrow then return false end
+                market.regrow=now+55
+            end
             a.proof=true
         else return false end
     elseif action=="Report" and a.proof then
+        if market and a.job=="Gather" then transfer(a,1) end
         a.points+=jobs[a.job].reward
         a.completed+=1
         a.job,a.proof=nil,nil
     elseif action=="Buy" and a.points>=price and a.herbs==0 then
+        if market then
+            if market.stock==0 then return false end
+            transfer(a,-1)
+        end
         a.points-=price
         a.herbs=1
     elseif action=="Practice" and a.herbs==1 then
@@ -79,6 +95,13 @@ local function expedition(a,now,outcome,book)
         a.attempt=(a.attempt or 0)+1
         local cautious=a.points<price and a.reserve>0 and a.attempt%3~=0
         local pick=if cautious or (a.attempt+a.slot+a.generation)%3==1 then "Gather" else "Hunt"
+        if market then
+            local shortfall=price+a.reserve-a.points
+            local danger=a.reserve+(a.lastRetreat and 5 or 0)
+            local surplus=math.max(0,market.stock-1)
+            pick=if market.stock==0 or (surplus==0 and shortfall<=jobs.Gather.reward) or
+                danger>=jobs.Hunt.reward-jobs.Gather.reward+2*surplus then "Gather" else "Hunt"
+        end
         a.pick=pick
         return leg(a,now,"Hall","Choose / "..jobs[pick].title,"Look",5,
             {home,door,south,north,body(-310,-170),west})
@@ -88,7 +111,12 @@ local function expedition(a,now,outcome,book)
         return leg(a,now,"Field",job.title,job.pose,job.seconds,{west,fork,body(-425,-92),lip,field})
     elseif a.phase=="Field" then
         local taskName=a.job
-        assert(act(a,"Field",outcome))
+        local missed=not act(a,"Field",outcome,now)
+        if missed then
+            assert(taskName=="Gather" and market and now<market.regrow)
+            assert(act(a,"Field","Retreat"))
+        end
+        a.lastRetreat=outcome=="Retreat"
         if a.dead then
             local entry=a.id.." fell / "..jobs[taskName].title
             if #book==16 then table.remove(book,1) end
@@ -97,7 +125,7 @@ local function expedition(a,now,outcome,book)
             a.id="Rites keeper "..a.slot
             return leg(a,now,"Rites","Mourn "..a.fallen,"Bow",24,{home,door,altar})
         end
-        return leg(a,now,"Return",if a.proof then "Bring proof to west hall" else "Retreat to safety",
+        return leg(a,now,"Return",if missed then "Picked bare" elseif a.proof then "Bring proof to west hall" else "Retreat to safety",
             "Bow",4,{field,lip,body(-425,-92),fork,west})
     elseif a.phase=="Rites" then
         return leg(a,now,"Succession","Prepare a vacant room","Still",5,{altar,door,home})
@@ -106,14 +134,18 @@ local function expedition(a,now,outcome,book)
     elseif a.phase=="Return" then
         local paid=a.proof
         if paid then assert(act(a,"Report")) end
-        if paid and a.points>=price+a.reserve then
+        if paid and a.points>=price+a.reserve and (not market or market.stock>0) then
             return leg(a,now,"Market","Buy a cultivation herb","Offer",4,
                 {west,body(-310,-146),body(310,-146),east})
         end
         return leg(a,now,"Rest",if paid then "Save contributions" else "Recover","Still",12,
             {west,body(-310,-170),north,south,door,home})
     elseif a.phase=="Market" then
-        assert(act(a,"Buy"))
+        if not act(a,"Buy") then
+            assert(market and market.stock==0 and a.herbs==0 and a.points>=price)
+            return leg(a,now,"Rest","Sold out / keep my points","Look",4,
+                {east,body(310,-146),body(199,-120),body(199,156),body(150,220),body(0,220),door,home})
+        end
         return leg(a,now,"Room","Cultivate with herbs","Still",18,
             {east,body(310,-146),body(199,-120),body(199,156),body(150,220),body(0,220),door,home})
     elseif a.phase=="Room" then
@@ -130,7 +162,21 @@ local function point(at) return origin+Vector3.new(at[1],at[2],at[3]) end
 local roster=game:GetService("Players")
 local json=game:GetService("HttpService")
 local accounts,book,team={},{},{resident(1,1),resident(2,1)}
+if game.ServerStorage and game.ServerStorage:FindFirstChild("SessionOnly") then
+    openMarket(1)
+end
+local function announce()
+    if market then
+        court:SetAttribute("CloudwortReturns",market.regrow)
+        court:SetAttribute("Apothecary",string.format("East hall  ·  %d herbs left   /   %s",market.stock,market.news))
+    end
+end
+announce()
 local function update(player,a,hint)
+    if market then
+        player:SetAttribute("SectDuty",if a.proof then "Report" else a.job or "Choose")
+        player:SetAttribute("HasHerb",a.herbs>0)
+    end
     local nextStep=if a.proof then "Report west" elseif a.job then jobs[a.job].title.." / west bridge"
         elseif a.herbs>0 then "Cultivate in SW lodge" elseif a.points>=price then "Trade east or save" else "Take a west hall job"
     player:SetAttribute("SectJournal",string.format("%s   /   %d pts   /   Practice %d   /   %s",hint,a.points,a.practice,nextStep))
@@ -165,10 +211,16 @@ local function station(action,label,at,hold)
             update(player,a,if #book>0 then book[#book].name else "No fallen disciples")
         elseif action=="Field" and a.job and now<a.departed+6 then
             update(player,a,"Scout the bridge first")
-        elseif act(a,action,"Success") then
+        elseif act(a,action,"Success",now) then
+            announce()
             if jobs[action] then a.departed=now end
             if action=="Report" or action=="Buy" or action=="Practice" then changed(player) end
-            update(player,a,label)
+            local harvested=market and action=="Field" and a.job=="Gather"
+            update(player,a,if harvested then "Carrying cloudwort" else label)
+        elseif market and action=="Field" and a.job=="Gather" and not a.proof then
+            update(player,a,"Regrowing / wait "..math.ceil(market.regrow-now).."s")
+        elseif action=="Buy" and market and market.stock==0 then
+            update(player,a,"Sold out / gather west")
         else update(player,a,"Check your next step") end
     end)
 end
@@ -181,7 +233,6 @@ station("Practice","Cultivate",room(1),3)
 station("Memorial","Pay respects",altar,1)
 
 -- Replace the field trial with encounter results when combat exists.
--- Two deadlines, no humanoid simulation, no replay of missed ticks.
 local random=Random.new()
 while script.Parent do
     local now=workspace:GetServerTimeNow()
@@ -194,6 +245,7 @@ while script.Parent do
                 outcome=if roll==1 then "Lost" elseif roll<=4-math.min(a.practice,2) then "Retreat" else "Success"
             end
             local nextActor=expedition(a,now,outcome,book)
+            announce()
             team[i]=nextActor
             court:SetAttribute("Duty"..i,json:JSONEncode(nextActor.view))
             if nextActor.phase=="Rites" then

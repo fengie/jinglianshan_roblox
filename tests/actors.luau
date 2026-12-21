@@ -591,7 +591,7 @@ for _,now in {13.99,14,17,20,30} do
     end
 end
 -- Drive the actual profile callbacks, including a yielding write. No live store.
-local function profileRemoval(at,shutdown)
+local function profileRemoval(at,shutdown,sessionOnly)
     local now,close,writeStarted=0,nil,false
     local function signal()
         return {Connect=function(self,f)
@@ -623,8 +623,15 @@ local function profileRemoval(at,shutdown)
     local services={Players=players,RunService={IsStudio=function() return true end},
         HttpService={GenerateGUID=function() return "saved" end},
         StarterPlayer={StarterPlayerScripts={Schedule=Schedule}},
-        DataStoreService={GetDataStore=function() return store end}}
+        DataStoreService={GetDataStore=function()
+            assert(not sessionOnly, "session build must never open a store")
+            return store
+        end}}
     local game={GameId=1,ReplicatedStorage=storage,GetService=function(_,name) return services[name] end,
+        ServerStorage={FindFirstChild=function(_,name)
+            assert(name=="SessionOnly")
+            return sessionOnly
+        end},
         BindToClose=function(_,f) close=f end}
     local start=(function()
         -- MODULE Profiles
@@ -674,6 +681,7 @@ end
 for _,at in {9.99,10,11} do
     profileRemoval(at,false)
     profileRemoval(at,true)
+    profileRemoval(at,true,true)
 end
 print("Profile removal, pending save, rejoin and shutdown passed")
 
