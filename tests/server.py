@@ -182,6 +182,10 @@ assert(lighting.EnvironmentSpecularScale<.88)
 print("Solar day, midnight continuity, preview hold and lake exit passed")
 """,encoding="utf8")
     subprocess.run([args.luau, str(sky_test)],check=True)
+    key_test = Path(directory) / "exhibit.luau"
+    source = light[light.index("    -- One local, unshadowed key"):light.index("    local litFestival")]
+    key_test.write_text((here/"exhibit.luau").read_text().replace("-- KEY",source.replace("(pivot.Position-eye).Magnitude","vector.magnitude(pivot.Position-eye)")),encoding="utf8")
+    subprocess.run([args.luau,str(key_test)],check=True)
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
     mirror += light[light.index("local function project("):light.index("-- Shared 18 minute")]
     ripple = Path(directory) / "ripples.luau"

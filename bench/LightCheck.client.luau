@@ -1193,11 +1193,46 @@ if routes then
     end
     -- Four low banks per occupied district. Avoid placing particles at the camera.
     local wind=windField(workspace)
+    -- One local, unshadowed key for the nearest exhibit. The arrival
+    -- point is ten studs in front of its pivot. Keep the sky and lake intact.
+    local socket
+    local function exhibitLight(body,hour)
+        local target
+        local displays = body and active and (hour>=20 or hour<5) and workspace:FindFirstChild("Exhibits")
+        if displays then
+            local eye = body.Position
+            local nearest = 16
+            for _,model in displays:GetChildren() do
+                local pivot = model.PrimaryPart
+                if not pivot then continue end
+                local distance = (pivot.Position-eye).Magnitude
+                if distance < nearest then
+                    nearest,target = distance,pivot
+                end
+            end
+        end
+        if socket then
+            if target and socket.Parent==target then return end
+            socket:Destroy()
+            socket = nil
+        end
+        if not target then return end
+        socket = Instance.new("Attachment")
+        socket.Name = "ExhibitKey"
+        socket.Archivable = false
+        socket.Position = target.CFrame:VectorToObjectSpace(Vector3.new(-2,7,5))
+        local key = Instance.new("PointLight")
+        key.Color = Color3.fromRGB(255,222,176)
+        key.Range,key.Brightness,key.Shadows = 18,1.8,false
+        key.Parent = socket
+        socket.Parent = target
+    end
     local litFestival
     local lamps = {}
     local function gateLights(body)
         local festival
         local hour = lighting.ClockTime
+        exhibitLight(body,hour)
         if body and active and (hour>=17 or hour<7) and (body.Position-Vector3.new(0,8,47)).Magnitude<115 then
             local gate = workspace:FindFirstChild("Assembly")
             festival = gate and gate:FindFirstChild("Festival")

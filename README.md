@@ -2,7 +2,7 @@
 
 Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 102 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
 
-In **Rain Court**, turn Swallow Gate and Reed Screen, then visit either piece. Their roof ends meet on a 24-stud grid. Walk through the gate and compare the screen beside it. Use **T** for lighting and **Live** to return to the shared clock.
+In **Rain Court**, turn Swallow Gate and Reed Screen, then visit either piece. Their roof ends meet on a 24-stud grid. Walk through the gate and compare the screen beside it. Press **T** repeatedly through dusk, night, dawn and noon. Press it once more for **Live**. A local light follows the nearest exhibit at night.
 
 Press **Space** again in the air to jump once more. Hold a direction to redirect. To climb, hold **Space** and move into a solid upright wall. Release to coast off, then use your saved jump or flicker. Landing restores both the air jump and the climb.
 

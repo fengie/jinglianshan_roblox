@@ -68,7 +68,7 @@ def gallery():
         index[label] = node("StringValue", Value="|".join([str(len(groups)), method, *names]))
 
     study = bays()
-    section("Rain Court", study, "Turn the paired eaves. Visit and use T to compare the light, then Live to reset.")
+    section("Rain Court", study, "Visit either bay. Press T repeatedly for dusk, night, dawn, noon and back to live time.")
     for i, (key, item) in enumerate(study.items()):
         props[key] = item
         move(item, 120 + i*BAY, -8)
