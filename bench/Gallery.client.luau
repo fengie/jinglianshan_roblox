@@ -69,9 +69,6 @@ rail.ScrollBarImageColor3 = gold
 rail.ScrollingDirection = Enum.ScrollingDirection.Y
 local home = text(panel,"To gate",15,10,312,132,36,true)
 local preview = box("ViewportFrame",panel,Color3.fromRGB(66,96,103),155,46,453,175)
-preview.LightDirection = Vector3.new(-.5,-1,-.7)
-preview.LightColor = Color3.fromRGB(255,235,204)
-preview.Ambient = Color3.fromRGB(171,176,188)
 local camera = Instance.new("Camera")
 camera.FieldOfView = 38
 camera.Parent = preview
@@ -88,6 +85,20 @@ local go = text(panel,"Visit exhibit",15,455,312,153,36,true)
 accent(go,true)
 
 -- A narrow phone keeps readable controls by stacking the preview over the browser.
+-- Opposing low keys reveal the two sides of a bevel at a fixed pose.
+local light = text(panel,"",14,0,0,90,34,true)
+local side = 0
+local function illuminate()
+    light.Text = if side==0 then "Soft light" elseif side==1 then "West light" else "East light"
+    preview.LightDirection = if side==0 then Vector3.new(-.5,-1,-.7) else Vector3.new(side,-.25,-.18)
+    preview.Ambient = if side==0 then Color3.fromRGB(171,176,188) else Color3.fromRGB(85,93,112)
+end
+preview.LightColor = Color3.fromRGB(255,235,204)
+illuminate()
+light.Activated:Connect(function()
+    side = if side==0 then 1 elseif side==1 then -1 else 0
+    illuminate()
+end)
 local sections, tabs, chips = {}, {}, {}
 local selected, slot, angle, model, savedPrompts = 1,1,0,nil,true
 local function resize()
@@ -101,8 +112,10 @@ local function resize()
         item.Position, item.Size = UDim2.fromOffset(x,y),UDim2.fromOffset(w,h)
     end
     if portrait then
-        layout(title,6,6,262,34)
-        layout(close,274,7,76,32)
+        layout(title,6,4,184,40)
+        title.TextSize = 15
+        layout(light,194,6,88,34)
+        layout(close,286,6,64,34)
         layout(preview,10,46,340,170)
         layout(method,10,217,340,50)
         layout(search,10,273,132,33)
@@ -115,8 +128,10 @@ local function resize()
         layout(go,272,462,78,38)
     else
         layout(search,10,7,132,33)
-        layout(title,153,5,352,36)
-        layout(close,514,8,95,31)
+        layout(title,153,4,277,40)
+        title.TextSize = 18
+        layout(light,434,6,94,34)
+        layout(close,533,6,76,34)
         layout(preview,155,46,453,175)
         layout(method,156,222,452,44)
         layout(rail,10,46,137,258)

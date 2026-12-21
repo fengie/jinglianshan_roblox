@@ -189,7 +189,10 @@ local point = setmetatable({Magnitude=1},{__add=identity,__mul=identity})
 point.Unit, point.Position = point, point
 local function position() return point end
 local CFrame = {identity=point,new=position,Angles=position,lookAt=position}
-local Vector3 = {new=position}
+local Vector3 = {new=function(x,y,z)
+    return setmetatable({X=x,Y=y,Z=z,Unit=point},getmetatable(point))
+end}
+local Color3 = {fromRGB=vector.create}
 local rows, live, count = {},0,0
 local catalogue = {GetChildren=function() return rows end}
 local function addRow(name,value) table.insert(rows,{Name=name,Value=value}) end
@@ -234,6 +237,22 @@ local residents = {study=function(kick)
     return {Destroy=function() live-=1 end},function(t) sample={kick,t} return .8 end
 end}
 -- CONTROLS
+local function compareLight()
+    local copy,view,yaw,pose,calls = model,camera.CFrame,angle,sample,visit.calls
+    assert(light.Text=="Soft light" and preview.Ambient==vector.create(171,176,188))
+    local original=preview.LightDirection
+    for _,key in {{1,"West light"},{-1,"East light"}} do
+        light.Activated.fire()
+        assert(light.Text==key[2] and preview.LightDirection.X==key[1])
+        assert(preview.LightDirection.Y==-.25 and preview.LightDirection.Z==-.18)
+        assert(preview.Ambient==vector.create(85,93,112))
+    end
+    light.Activated.fire()
+    local restored=preview.LightDirection
+    assert(restored.X==original.X and restored.Y==original.Y and restored.Z==original.Z)
+    assert(preview.Ambient==vector.create(171,176,188) and light.Text=="Soft light")
+    assert(copy==model and view==camera.CFrame and yaw==angle and pose==sample and calls==visit.calls)
+end
 open.Activated.fire()
 local first = model
 local second = sections[1].names[2]
@@ -309,6 +328,7 @@ assert(not tick and not visit.key)
 nextItem.Activated.fire()
 turn.Activated.fire()
 assert(math.abs(sample[2]-.55)<.001)
+compareLight()
 prev.Activated.fire()
 assert(sample[2]<.001)
 chips[2].Activated.fire()
@@ -376,12 +396,17 @@ for i,row in sections do
         turn.Activated.fire()
         assert(model.Name==name)
         local originalModel,originalAngle=model,angle
+        compareLight()
         for _,size in {xy(1296,804),xy(320,568),xy(519,700),xy(520,700),xy(568,320)} do
             screen.AbsoluteSize=size
             resize()
             local vertical=size.X<520 and size.Y>size.X
             assert(search.Position.Y+search.Size.Y<=rail.Position.Y)
             assert(search.Position.X+search.Size.X<=(if vertical then strip else title).Position.X)
+            assert(title.Position.X+title.Size.X<=light.Position.X)
+            assert(light.Position.X+light.Size.X<=close.Position.X)
+            assert(close.Position.X+close.Size.X<=panel.Size.X)
+            assert(light.Position.Y+light.Size.Y<=preview.Position.Y)
             local axis=if vertical then "Y" else "X"
             local visible=0
             for k,b in chips do
