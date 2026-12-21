@@ -1,5 +1,6 @@
 """Build the main gallery from the two editable libraries, without a second asset list."""
 import json
+from decimal import Decimal
 from pathlib import Path
 import subprocess
 import sys
@@ -155,11 +156,14 @@ def build(rojo):
     for item in doc.iter("Item"):
         if item.get("referent") not in refs:
             item.attrib.pop("referent", None)
-    # Rojo emits signed zeros in rotation matrices. Only collapse literal -0.
+    # Keep tiny rotations exact. Decimal shortens long runs of zeros without
+    # rounding through a binary float or snapping near-zero values to zero.
     for frame in doc.iter("CoordinateFrame"):
         for component in frame:
             if component.text == "-0":
                 component.text = "0"
+            elif component.text.startswith(("0.000000", "-0.000000")):
+                component.text = min(component.text, str(Decimal(component.text)), key=len)
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():
