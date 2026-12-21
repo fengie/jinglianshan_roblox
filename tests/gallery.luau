@@ -197,6 +197,10 @@ local rows, live, count = {},0,0
 local catalogue = {GetChildren=function() return rows end}
 local function addRow(name,value) table.insert(rows,{Name=name,Value=value}) end
 local function find(self,key) return self[key] end
+local tower = {}
+local function towerFrame(y)
+    return setmetatable({Position=point,Y=y},{__add=function(self,v) return towerFrame(self.Y+v.Y) end})
+end
 local kit, props = {FindFirstChild=find},{FindFirstChild=find}
 local function addItem(name,kind)
     count += 1
@@ -207,10 +211,14 @@ local function addItem(name,kind)
     function item:Clone()
         if not self.Archivable or self.nilCopy then return nil end
         live += 1
-        return {Name=name,PrimaryPart=not self.incomplete,
+        local copy={Name=name,PrimaryPart=not self.incomplete,FindFirstChild=find,
             PivotTo=function(self) assert(self.PrimaryPart) end,
             GetBoundingBox=function() return point,point end,
             Destroy=function(self) assert(not self.dead) self.dead=true live -= 1 end}
+        if name=="SteamTower" then
+            for key,y in tower do copy[key]={CFrame=towerFrame(y),Position=point} end
+        end
+        return copy
     end
 end
 -- ROWS
@@ -219,7 +227,16 @@ local core={enabled=true}
 function core:GetCoreGuiEnabled(k) assert(k==1) return self.enabled end
 function core:SetCoreGuiEnabled(k,v) assert(k==1) self.enabled=v end
 local plays,voices=0,0
+local guiService = {ReducedMotionEnabled=false}
+local game = {GetService=function(_,name) assert(name=="GuiService") return guiService end}
+Enum.PartType = {Ball="Ball"}
+local vapour = {}
 function Instance.new(kind)
+    if kind=="Part" then
+        local wisp={Destroy=function(self) assert(vapour[self]) vapour[self]=nil end}
+        vapour[wisp]=true
+        return wisp
+    end
     if kind~="Sound" then return end
     voices+=1
     return {IsLoaded=true,Stop=function() end,Destroy=function() voices-=1 end,
@@ -395,6 +412,37 @@ for i,row in sections do
         assert(chips[1]==firstChoice)
         turn.Activated.fire()
         assert(model.Name==name)
+        assert(vent.Visible==(name=="SteamTower"))
+        if vent.Visible then
+            local closed,grip=model.Lid0.CFrame,model.Handle0.CFrame
+            vent.Activated.fire()
+            tick(.16)
+            assert(model.Lid0.CFrame.Y>6.8 and math.abs(model.Handle0.CFrame.Y-model.Lid0.CFrame.Y-.32)<.001)
+            assert(model.Lid0.CFrame.Y==model.Lid1.CFrame.Y and model.Handle0.CFrame.Y==model.Handle1.CFrame.Y)
+            tick(.50)
+            local clouds=0
+            for wisp in vapour do
+                assert(wisp.Parent==preview and wisp.Transparency<1 and not wisp.CanCollide)
+                clouds+=1
+            end
+            assert(clouds==6)
+            turn.Activated.fire()
+            compareLight()
+            tick(1.31)
+            assert(not tick and not next(vapour) and model.Lid0.CFrame==closed and model.Handle0.CFrame==grip)
+            for key,y in tower do assert(model[key].CFrame.Y==y) end
+            guiService.ReducedMotionEnabled=true
+            vent.Activated.fire()
+            assert(not tick and model.Lid0.CFrame.Y>closed.Y and vent.Text=="Clear steam")
+            vent.Activated.fire()
+            assert(not next(vapour) and model.Lid0.CFrame==closed)
+            guiService.ReducedMotionEnabled=false
+            vent.Activated.fire()
+            nextItem.Activated.fire()
+            assert(not tick and not next(vapour) and not vent.Visible)
+            prev.Activated.fire()
+            assert(model.Name==name and vent.Visible and not tick)
+        end
         local originalModel,originalAngle=model,angle
         compareLight()
         for _,size in {xy(1296,804),xy(320,568),xy(519,700),xy(520,700),xy(568,320)} do

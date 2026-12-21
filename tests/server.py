@@ -216,6 +216,9 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     controls = main[main.index("-- A narrow phone"):main.index("-- Build the entrance")]
     tree = gallery()
     rows = []
+    for key, part in tree["Workspace"]["Exhibits"]["SteamTower"].items():
+        if not key.startswith("$") and part["$className"] == "Part":
+            rows.append(f'tower[{json.dumps(key)}]={part["$properties"]["CFrame"][1]}')
     for label, row in tree["ReplicatedStorage"]["Catalogue"].items():
         if label.startswith("$"):
             continue

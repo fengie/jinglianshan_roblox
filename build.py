@@ -166,6 +166,11 @@ def build(rojo):
                 component.text = "0"
             elif component.text.startswith(("0.000000", "-0.000000")):
                 component.text = min(component.text, str(Decimal(component.text)), key=len)
+    # .25 and 0.25 are the same XML float. Only shorten positive Part sizes.
+    for size in doc.findall(".//Item[@class='Part']/Properties/Vector3[@name='size']"):
+        for axis in size:
+            if axis.text.startswith("0."):
+                axis.text = axis.text[1:]
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():

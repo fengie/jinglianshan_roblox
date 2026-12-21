@@ -170,6 +170,61 @@ local function cloneExhibit(item)
     return copy
 end
 local motion = {name="Motion",names={"OpenPalm","FrontKick"},method="Prev / Next freeze key poses. Turn to compare silhouettes."}
+-- Keep the little cloud outside the model so turning never fits the camera to the vapour.
+local vent = text(preview,"Vent steam",14,6,6,100,34,true)
+vent.Visible = false
+local lidParts = {"Lid0","Lid1","Handle0","Handle1"}
+local stopVent
+vent.Activated:Connect(function()
+    if stopVent then stopVent() return end
+    if not vent.Visible or not model then return end
+    local closed = {}
+    for _,key in lidParts do closed[model[key]] = model[key].CFrame end
+    local center = model.Lid0.Position
+    local mist = {}
+    for i=1,6 do
+        local wisp = Instance.new("Part")
+        wisp.Shape = Enum.PartType.Ball
+        wisp.Color = Color3.fromRGB(255,240,207)
+        wisp.Anchored,wisp.CanCollide,wisp.CanTouch,wisp.CanQuery = true,false,false,false
+        wisp.Parent = preview
+        mist[i] = wisp
+    end
+    local elapsed,connection = 0,nil
+    stopVent = function()
+        if connection then connection:Disconnect() end
+        for part,cf in closed do part.CFrame = cf end
+        for _,wisp in mist do wisp:Destroy() end
+        vent.Text,stopVent = "Vent steam",nil
+    end
+    vent.Text = "Clear steam"
+    local function breathe(t)
+        -- A quick lift, a softer second knock, then the last curls escape.
+        local rise = math.clamp(t/.16,0,1)
+        local lift = .53*math.sin(math.pi*rise/2)*math.max(0,1-t/.94)
+                   + .14*math.sin(math.pi*math.clamp((t-.45)/.35,0,1))
+        local delta = Vector3.new(0,lift,0)
+        for part,cf in closed do part.CFrame = cf+delta end
+        for i,wisp in mist do
+            local u = math.clamp((t-.05-.096*(i-1))/1.4,0,1)
+            local a = i*2.4+.68*u
+            local r = 1.58+1.4*u-.88*u*u
+            local d = .24+1.12*u
+            wisp.Size = Vector3.new(d,d*(.42+u),d)
+            wisp.Position = center+Vector3.new(r*math.cos(a)+u*u,3*u*u+u*.82,r*math.sin(a))
+            wisp.Transparency = 1-.8*math.sin(math.pi*u)^.65
+        end
+    end
+    if game:GetService("GuiService").ReducedMotionEnabled then
+        breathe(.66)
+        return
+    end
+    breathe(0)
+    connection = heartbeat:Connect(function(dt)
+        elapsed += dt
+        if elapsed>=1.96 then stopVent() else breathe(elapsed) end
+    end)
+end)
 local draw,loop,time,sound
 local audible = false
 local function pause()
@@ -190,6 +245,8 @@ local function play()
     end)
 end
 local function clearPreview()
+    if stopVent then stopVent() end
+    vent.Visible = false
     pause()
     if sound then sound:Destroy() sound=nil end
     draw = nil
@@ -242,6 +299,12 @@ local function choose(group, index)
     copy.Parent = preview
     clearPreview()
     model = copy
+    vent.Visible = name=="SteamTower"
+    if vent.Visible then
+        for _,key in lidParts do
+            if not copy:FindFirstChild(key) then vent.Visible=false break end
+        end
+    end
     go.Text = "Visit exhibit"
     if pose then
         sound = Instance.new("Sound")
