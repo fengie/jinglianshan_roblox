@@ -208,14 +208,25 @@ function residents.step(list,view,clock)
             local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
             local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
             local arms,leg = 0,0
-            if pose=="Palm" then
-                wave,arms,bow=1.25,.4,-.28
-            elseif pose=="Kick" then
-                leg,arms,bow=1.48,.9,.24
-            elseif pose=="Form" then
-                arms,wave = .8+.6*math.sin(t*3),.75*math.cos(t*3)
+            -- One clock drives the demonstration, live guard and recovery.
+            local cue = actor.counter
+            if pose=="Form" or pose=="Palm" or pose=="Kick" or (pose=="Brace" and cue) then
+                local kick,phase
+                if pose=="Form" then
+                    kick,phase = t%4>=2,(t%2-.8)/.6
+                elseif pose=="Brace" then
+                    kick,phase = cue.move.pose=="Kick",(clock-cue.at)/cue.move.wind
+                else
+                    kick,phase = pose=="Kick",1-(actor.recover-clock)/.24
+                end
+                local load = math.clamp((phase+1)*2,0,1)*math.clamp(-phase*4,0,1)
+                local hit = math.clamp(phase*4+1,0,1)*math.clamp((1-phase)*1.4,0,1)
+                arms = 1.15-(kick and .25 or .75)*hit
+                wave = if kick then 0 else 1.25*hit-1.05*load
+                leg = if kick then 1.48*hit+.8*load else 0
+                bow = .18*load+(kick and .24 or -.28)*hit
             elseif pose=="Brace" then
-                arms,bow = 1.65,-.4
+                arms = 1.15
             elseif pose=="Balance" then
                 arms,leg = 1.2,.85+.12*math.sin(t*3)
             elseif pose=="Offer" then
