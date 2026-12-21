@@ -7,7 +7,7 @@ local style=require(game.ReplicatedStorage.Attire)
 local ledger=require(script.Parent.Ledger)
 local remote=game.ReplicatedStorage.CharacterSheet
 local store
-if game.GameId~=0 then
+if game.GameId~=0 and not game.ServerStorage:FindFirstChild("SessionOnly") then
     store=game:GetService("DataStoreService"):GetDataStore(if studio then "DiscipleStudio_v1" else "DiscipleLive_v1")
 end
 local options=Instance.new("DataStoreGetOptions")

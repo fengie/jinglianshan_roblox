@@ -198,11 +198,15 @@ def gallery():
 
 
 def build(rojo):
+    package_place(rojo, gallery(), "gallery", "Jinglianshan")
+
+
+def package_place(rojo, tree, project_name, place_name):
     out = Path("dist")
     out.mkdir(exist_ok=True)
-    project = out / "gallery.project.json"
-    project.write_text(json.dumps({"name": "Gallery", "tree": gallery()}), encoding="utf8")
-    path = out / "Jinglianshan.rbxlx"
+    project = out / f"{project_name}.project.json"
+    project.write_text(json.dumps({"name": "Gallery" if project_name == "gallery" else place_name, "tree": tree}), encoding="utf8")
+    path = out / f"{place_name}.rbxlx"
     subprocess.run([rojo, "build", str(project), "-o", str(path)], check=True)
     doc = ET.parse(path)
     for model in doc.iter("Item"):

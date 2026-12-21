@@ -1,4 +1,10 @@
-# Jinglianshan · Kunlun component gallery
+# Jinglianshan · High Court
+
+Build the local main game with `python -B game.py PATH_TO_ROJO` using the same Rojo 7.7.1 setup as the gallery. Open **dist/JinglianshanGame.rbxlx** in Studio and press Play. The two places are separate. The current download is a gallery.
+
+Start in High Court. Walk to the western hall and hold **Q** at a desk. Take a hunt, resolve the field trial on the west bridge and return to the report desk. Trade seven points for an herb at the eastern hall, then cultivate in the southwest lodge. Look for the other workers on their own errands. Walk the bridges to neighbouring peaks. Progress is session-only and the field trial is a placeholder for combat. No data store or Roblox upload is needed.
+
+## Kunlun component gallery
 
 Open the supplied `Jinglianshan.rbxlx` for this revision in Studio and press Play. If you have source only, [build the place](#build) first. The [latest release](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) may have older controls.
 
