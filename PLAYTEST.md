@@ -138,7 +138,7 @@ Use the same warm camera, device and quality. Alternate plain and live windows, 
 
 ## Gallery routes
 
-1. Start Play at the demonstration gate. The browser should show 100 pieces. Use the nearby prompt three times and check the first assembly returns.
+1. Start Play at the demonstration gate. The browser should show 102 pieces. Use the nearby prompt three times and check the first assembly returns.
 2. Open Browse, select Shrine and turn a prop. Visit exhibit. Walk around it, reopen Browse and check the selection survived. Choose To gate.
 3. Scroll the collection list down to Tea. Turn the three patches and select the next one. Check the centre changes. Repeat for Highland and Orchard. Visit a roof and a paving cell at full scale.
 4. Press G and walk into the high hall. Cross each bridge both ways. With a second player on the court, use P to look down and return. The other player should stay on solid ground.

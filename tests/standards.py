@@ -6,7 +6,7 @@ SURFACES = {"512", "784", "800", "880", "1088", "1280", "1296", "1312"}
 # Per-piece geometry and structural budgets. Exact role parity checked separately.
 LIMITS = {"Clear": (16,1,1), "Bay": (40,17,20), "Roof": (32,3,26), "Patch": (112,4,25)}
 SPECIAL = {"LanternLit": 10, "LanternUnlit": 10, "BridgeEnd": 9, "BridgeSpan": 7,
-           "MountainGate": 19, "Maple": 1, "Pine": 1}
+           "SwallowGate": 5, "ReedScreen": 7, "MountainGate": 19, "Maple": 1, "Pine": 1}
 
 
 def value(item, key):
@@ -165,7 +165,7 @@ def check(doc):
             assert max(color)<=232 and max(color)-min(color)<=72, (label,"outside palette")
     assert totals["Workspace"] <= 3000, totals
     courtyard = authored_colliders()
-    for rack, count in (("Exhibits",71),("Kit",29)):
+    for rack, count in (("Exhibits",73),("Kit",29)):
         models = child(scene,rack).findall("Item")
         assert len(models)==count, rack
         for model in models:

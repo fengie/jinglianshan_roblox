@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from courtyard import NAMES
+from rain import BAY, bays
 from towns import landings
 from kit import assemble, node, part, validate_collision, GOLD
 from kunlun import workshop, BIOMES
@@ -66,6 +67,12 @@ def gallery():
         groups.append(names)
         index[label] = node("StringValue", Value="|".join([str(len(groups)), method, *names]))
 
+    study = bays()
+    section("Rain Court", study, "Turn the paired eaves. Visit and use T to compare the light, then Live to reset.")
+    for i, (key, item) in enumerate(study.items()):
+        props[key] = item
+        move(item, 120 + i*BAY, -8)
+
     # Keep the snap demonstration's 3 by 3 court and its side patches clear.
     for i, wing in enumerate(WINGS):
         side = -1 if i % 2 == 0 else 1
@@ -103,7 +110,7 @@ def gallery():
     for biome in sorted(BIOMES):
         section(biome, [k for k in pieces if k.startswith(biome)],
                 f"Seed {SEED} / {biome}. Neighbours rotate trades and keep one quadrant open.")
-    assert sorted(key for group in groups for key in group) == sorted([*assets, *pieces])
+    assert sorted(key for group in groups for key in group) == sorted([*assets, *pieces, *study])
     # A continuous floor under the racks. The launch court is supplied by Snap.
     world["Workshop"]["$properties"]["Size"] = (384, 2, 592)
     part(world, "NorthWalk", (0,-1,0), (368,2,32), "827d7a", "Slate", solid=True)
@@ -143,6 +150,11 @@ def build(rojo):
             query = props.find("bool[@name='CanQuery']")
             if query is not None and query.text == "true" and props.findtext("bool[@name='CanCollide']") == "true":
                 props.remove(query)
+    # Only referenced instances need XML IDs. Keep every PrimaryPart and other link.
+    refs = {ref.text for ref in doc.iter("Ref")}
+    for item in doc.iter("Item"):
+        if item.get("referent") not in refs:
+            item.attrib.pop("referent", None)
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():
