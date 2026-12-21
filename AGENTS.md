@@ -2,7 +2,7 @@ This public repo owns an original Roblox Studio prototype. Keep source material,
 
 At the start of each user request, briefly repeat back in your own words the outcome, key constraints and how you will know it worked. On a correction, restate what changed and what still stands. Make assumptions clear. Continue without waiting unless a decision is needed. Respect exact output formats.
 
-Require [visible whole-experience review](PLAYTEST.md#visible-runtime-review) on H1 for every game test. Follow the reviewed game development parent for acceptance. Keep private evidence out of Git.
+For local Studio launches follow [tracked preview and recovery](PLAYTEST.md#tracked-local-preview). Require [visible whole-experience review](PLAYTEST.md#visible-runtime-review) on H1 for every game test. Follow the reviewed game development parent for acceptance. Keep private evidence out of Git.
 
 For every Roblox experience, place, package and asset, use the designated community as creator. Follow the game development parent's Live Studio check before upload. Verify community member play and developer Team Create separately. If the group is unavailable, keep working locally. Never switch to a personal account or make a public release to resolve access.
 

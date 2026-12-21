@@ -1,5 +1,24 @@
 # Gallery playtest
 
+## Tracked local preview
+
+For agent previews on Windows use Node and PowerShell 7 from the repository root.
+After checking existing windows and available memory, use a frozen XML build in
+a private output folder outside source control. Use its independently recorded
+digest and the clean shared checkout at the subscribed revision.
+
+`node bench/preview.mjs READER STUDIO_EXE BUILD.rbxlx SHA256`
+
+Keep the original command running through review. Confirm the full local path
+and live contents before using a matching editor. A repeated request does not
+own that editor. End Play and any child tests from the launching editor, then
+close only your own preview through Studio. Inspect each prompt individually.
+Save reviewed edits locally to the separate preview copy. Never discard or
+publish. Stop on uncertainty. Verify XML, the original digest, process exit and
+the second inventory before reporting cleanup. Keep edits and interrupted copies
+for recovery. Reconcile them before using a new output directory. An interrupted
+run or a matching title never grants close authority.
+
 ## Visible runtime review
 
 Freeze the build and the intended player outcome before testing. Record the
