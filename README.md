@@ -1,8 +1,10 @@
 # Jinglianshan · Kunlun component gallery
 
-In Browse, type part of a name in **Find a piece**, then choose a result to preview it. Try **steam** or open **Food & Water**. Clear the field to return to the sections. Searching stays local and keeps the current preview until you choose.
+Open the supplied `Jinglianshan.rbxlx` for this revision in Studio and press Play. If you have source only, [build the place](#build) first. The [latest release](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) may have older controls.
 
-Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 102 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
+At the gate open **Browse 102 pieces**. Type **steam** in **Find a piece** or open **Food & Water**, then choose **Steam Tower**. Turn the model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
+
+Search stays local and keeps the current preview until you choose. Clear the field to return to the sections. The two motion studies are searchable alongside the 102 exhibits.
 
 In **Rain Court**, turn Swallow Gate and Reed Screen, then visit either piece. Their roof ends meet on a 24-stud grid. Walk through the gate and compare the screen beside it. Press **T** repeatedly through dusk, night, dawn and noon. Press it once more for **Live**. A local light follows the nearest exhibit at night.
 
