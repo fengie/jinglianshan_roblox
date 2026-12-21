@@ -1,6 +1,6 @@
 -- One local turntable per visitor. Never reparent or rotate the exhibits.
 local residents = require(script.Parent:WaitForChild("Residents"))
-local chat = game:GetService("TextChatService")
+local core = game:GetService("StarterGui")
 local heartbeat = game:GetService("RunService").Heartbeat
 local player = game.Players.LocalPlayer
 local storage = game:GetService("ReplicatedStorage")
@@ -151,20 +151,28 @@ local function cloneExhibit(item)
     return copy
 end
 local motion = {name="Motion",names={"OpenPalm","FrontKick"},method="Prev / Next freeze key poses. Turn to compare silhouettes."}
-local draw,loop,time
+local draw,loop,time,sound
+local audible = false
 local function pause()
     if loop then loop:Disconnect() loop=nil end
+    if sound then sound:Stop() end
     go.Text = "Play"
 end
 local function play()
     go.Text = "Pause"
     loop = heartbeat:Connect(function(dt)
+        local before = time
         time = (time+dt)%2
-        draw(time)
+        local contact = draw(time)
+        if contact and before<contact and time>=contact and dt<.09 and audible and sound.IsLoaded then
+            sound.TimePosition = .035
+            sound:Play()
+        end
     end)
 end
 local function clearPreview()
     pause()
+    if sound then sound:Destroy() sound=nil end
     draw = nil
     if model then model:Destroy() model=nil end
     for _,item in neighbours do item:Destroy() end
@@ -215,6 +223,10 @@ local function choose(group, index)
     model = copy
     go.Text = "Visit exhibit"
     if pose then
+        sound = Instance.new("Sound")
+        sound.SoundId = "rbxasset://sounds/action_jump_land.mp3"
+        sound.Volume = .45
+        sound.Parent = screen
         draw,time = pose,0
         draw(time)
         play()
@@ -239,6 +251,19 @@ local function choose(group, index)
             local b = text(strip,pretty(key),14,0,0,124,34,true)
             b.Activated:Connect(function() choose(group,i) end)
             chips[i] = b
+        end
+        if pose then
+            local b = text(strip,"",14,0,0,124,34,true)
+            local function label()
+                b.Text = if audible then "Sound on" else "Sound off"
+            end
+            b.Activated:Connect(function()
+                audible = not audible
+                if not audible then sound:Stop() end
+                label()
+            end)
+            label()
+            chips[3] = b
         end
     end
     selected, slot = group,index
@@ -269,13 +294,12 @@ open.Text = "Browse "..total.." pieces"
 local function available()
     open.Visible = not panel.Visible and views:GetAttribute("AtGallery") == true
 end
-local hiddenChat = {}
+local chat,restore = Enum.CoreGuiType.Chat,false
 local function leave()
     if not panel.Visible then return end
     panel.Visible = false
     views.Enabled = true
-    for _,config in hiddenChat do config.Enabled = true end
-    table.clear(hiddenChat)
+    if restore then core:SetCoreGuiEnabled(chat,true) end
     prompts.Enabled = savedPrompts
     player:SetAttribute("BrowsingGallery",nil)
     clearPreview()
@@ -285,13 +309,8 @@ views:GetAttributeChangedSignal("AtGallery"):Connect(available)
 player.CharacterRemoving:Connect(leave)
 open.Activated:Connect(function()
     if not open.Visible then return end
-    for _,name in {"ChatWindowConfiguration","ChatInputBarConfiguration"} do
-        local config = chat:FindFirstChildOfClass(name)
-        if config and config.Enabled then
-            table.insert(hiddenChat,config)
-            config.Enabled = false
-        end
-    end
+    restore = core:GetCoreGuiEnabled(chat)
+    if restore then core:SetCoreGuiEnabled(chat,false) end
     savedPrompts = prompts.Enabled
     prompts.Enabled = false
     player:SetAttribute("BrowsingGallery",true)

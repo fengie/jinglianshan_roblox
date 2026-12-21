@@ -173,8 +173,24 @@ function residents.study(kick)
     rig:PivotTo(rig.HumanoidRootPart.CFrame:ToObjectSpace(rig:GetPivot()))
     local world = Instance.new("WorldModel")
     rig.Parent = world
+    local strike = .8
+    local pad = Instance.new("Part")
+    pad.Shape = Enum.PartType.Cylinder
+    pad.Size = Vector3.new(.22,1.55,1.55)
+    pad.Anchored = true
+    pad.Color = Color3.fromHex("bc5037")
+    pad.Parent = world
+    -- Place the face at the forward edge of the extended hand or foot.
+    poseRig(joints,1,0,0,form(kick,0))
+    local m = joints[if kick then 3 else 1][1]
+    local limb = m.Part0.CFrame*m.C0*m.C1:Inverse()
+    local tip = limb*Vector3.new(0,-m.Part1.Size.Y/2,0)
+    local rest = CFrame.new(tip.X,tip.Y,tip.Z-.16)*CFrame.Angles(0,math.pi/2,0)
     return world,function(t)
-        poseRig(joints,1,0,0,form(kick,(t-.8)/.6))
+        poseRig(joints,1,0,0,form(kick,(t-strike)/.6))
+        local age = math.max(0,t-strike)
+        pad.CFrame = rest + Vector3.new(0,0,-.38*math.sin(14*age)*math.exp(-7*age))
+        return strike
     end
 end
 

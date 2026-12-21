@@ -193,7 +193,17 @@ local function addItem(name,kind)
     end
 end
 -- ROWS
-local chat={ChatWindowConfiguration={Enabled=true},ChatInputBarConfiguration={Enabled=false},FindFirstChildOfClass=find}
+Enum.CoreGuiType={Chat=1}
+local core={enabled=true}
+function core:GetCoreGuiEnabled(k) assert(k==1) return self.enabled end
+function core:SetCoreGuiEnabled(k,v) assert(k==1) self.enabled=v end
+local plays,voices=0,0
+function Instance.new(kind)
+    if kind~="Sound" then return end
+    voices+=1
+    return {IsLoaded=true,Stop=function() end,Destroy=function() voices-=1 end,
+        Play=function() plays+=1 end}
+end
 local tick,ready,sample
 local heartbeat = {Connect=function(_,fn)
     assert(not tick)
@@ -203,7 +213,7 @@ end}
 local residents = {study=function(kick)
     if not ready then return end
     live+=1
-    return {Destroy=function() live-=1 end},function(t) sample={kick,t} end
+    return {Destroy=function() live-=1 end},function(t) sample={kick,t} return .8 end
 end}
 -- CONTROLS
 open.Activated.fire()
@@ -253,9 +263,23 @@ assert(math.abs(sample[2]-.55)<.001)
 prev.Activated.fire()
 assert(sample[2]<.001)
 chips[2].Activated.fire()
-assert(sample[1] and tick and live==1 and not chat.ChatWindowConfiguration.Enabled)
+assert(sample[1] and tick and live==1 and not core.enabled)
+tick(.78)
+tick(.04)
+assert(plays==0 and voices==1)
+chips[3].Activated.fire()
+tick(1.95)
+tick(.05)
+tick(.04)
+assert(plays==1)
+tick(1.98)
+assert(plays==1)
+prev.Activated.fire()
+assert(plays==1 and not tick)
+go.Activated.fire()
 player.CharacterRemoving.fire()
-assert(not tick and live==0 and chat.ChatWindowConfiguration.Enabled and not chat.ChatInputBarConfiguration.Enabled)
+assert(not tick and live==0 and core.enabled and voices==0)
+core.enabled=false
 open.Activated.fire()
 assert(tick and sample[1])
 tabs[1].Activated.fire()
@@ -309,5 +333,5 @@ for i,row in sections do
 end
 player.CharacterRemoving.fire()
 assert(live==0 and not prompts.Enabled and views.Enabled and not player.BrowsingGallery)
-assert(seen==count and patches>0)
+assert(seen==count and patches>0 and voices==0 and not core.enabled)
 print("Main gallery recovery passed",seen,patches)
