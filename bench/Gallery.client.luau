@@ -169,7 +169,7 @@ local function cloneExhibit(item)
     end
     return copy
 end
-local motion = {name="Motion",names={"OpenPalm","FrontKick"},method="Prev / Next freeze key poses. Turn to compare silhouettes."}
+local motion = {name="Motion",names={"OpenPalm","FrontKick"},notes={"Prev / Next freeze key poses. Turn to compare silhouettes."}}
 -- Keep the little cloud outside the model so turning never fits the camera to the vapour.
 local vent = text(preview,"Vent steam",14,6,6,100,34,true)
 vent.Visible = false
@@ -364,7 +364,7 @@ local function choose(group, index)
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)
-    method.Text = if vent.Visible then "Four baskets, one fire. Watch the lid knock twice as the steam escapes." else row.method
+    method.Text = row.notes[index] or row.notes[1]
     for i,b in tabs do accent(b,i==group) end
     for i,b in chips do accent(b,i==slot) end
     resize()
@@ -374,8 +374,8 @@ local total = 0
 for _,entry in catalogue:GetChildren() do
     local fields = entry.Value:split("|")
     local order = tonumber(table.remove(fields,1))
-    local note = table.remove(fields,1)
-    sections[order] = {name=entry.Name,method=note,names=fields}
+    local notes = table.remove(fields,1):split("~")
+    sections[order] = {name=entry.Name,notes=notes,names=fields}
     total += #fields
 end
 table.insert(sections,2,motion)

@@ -383,6 +383,7 @@ stale.Activated.fire()
 assert(stale.dead and model==kept)
 matches[1].Activated.fire()
 assert(model.Name=="SpiceBins" and sections[selected].name=="Food & Water")
+assert(method.Text:find("scoop"))
 local found=0
 for i,row in sections do
     for j,name in row.names do
@@ -413,6 +414,10 @@ for i,row in sections do
         turn.Activated.fire()
         assert(model.Name==name)
         assert(vent.Visible==(name=="SteamTower"))
+        if name=="HerbRack" then assert(method.Text:find("sprigs")) end
+        if name=="BookShelf" then assert(method.Text:find("books")) end
+        if name=="SteamTower" then assert(method.Text:find("lid knock twice")) end
+        if row.name=="Rain Court" then assert(method.Text:find("Visit either bay")) end
         if vent.Visible then
             local closed,grip=model.Lid0.CFrame,model.Handle0.CFrame
             vent.Activated.fire()

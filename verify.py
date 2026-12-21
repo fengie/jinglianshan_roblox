@@ -119,6 +119,12 @@ def check(doc):
                for x in child(storage,"Catalogue").findall("Item")]
     assert sorted(int(e[0]) for e in entries)==list(range(1,len(entries)+1))
     assert all(len(e)>2 and e[1] for e in entries)
+    from build import OBSERVATIONS
+    for _, note, *pieces in entries:
+        if pieces[0] in OBSERVATIONS:
+            assert note.split("~") == [OBSERVATIONS[k] for k in pieces]
+        else:
+            assert "~" not in note
     names = [k for e in entries for k in e[2:]]
     assert len(set(names))==len(names)
     positions = []
