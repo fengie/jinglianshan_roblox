@@ -39,6 +39,19 @@ local cam = workspace.CurrentCamera
 local function key(code)
     for _,press in game.UserInputService.InputBegan do press({KeyCode=code},false) end
 end
+do
+    local changes=0
+    local function toggle() changes+=1 end
+    -- WARDROBE_SHORTCUT
+    user:SetAttribute("BrowsingGallery",true)
+    key("L") key("N") key("G")
+    assert(active and changes==0 and peak.Parent==store,"Shortcut escaped Browse")
+    user:SetAttribute("BrowsingGallery",nil)
+    key("L") key("N")
+    assert(not active and changes==1 and not grade.Enabled)
+    key("L") key("N")
+    assert(active and changes==2 and grade.Enabled and mist.Parent==lighting)
+end
 for i=1,100 do
     key("G")
     assert(peak.Parent==workspace and cam.FieldOfView==68 and peak.Assembly.Parent==peak)

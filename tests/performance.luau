@@ -36,6 +36,7 @@ local function parts()
     return list
 end
 local player = {CharacterRemoving=signal(),Character={GetChildren=parts,GetAttribute=function() return false end}}
+function player:GetAttribute(key) return self[key] end
 local effects,rippleConnection,atLake = nil,nil,false
 local motions = {}
 local workspace = {FindFirstChild=function() return effects end}
@@ -126,6 +127,10 @@ if run.PreRender.fire then
     local function toggle() input.InputBegan.fire({KeyCode="J"},false) end
     input.InputBegan.fire({KeyCode="J"},true)
     assert(live==0)
+    player.BrowsingGallery=true
+    for _,code in {"Y","U","J"} do input.InputBegan.fire({KeyCode=code},false) end
+    assert(live==0 and calls==0,"Studio probe escaped Browse")
+    player.BrowsingGallery=nil
     for _,stop in {toggle,player.CharacterRemoving.fire,roster.PlayerRemoving.fire,roster.PlayerAdded.fire} do
         toggle()
         assert(live==30)

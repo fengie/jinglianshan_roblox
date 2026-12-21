@@ -13,15 +13,15 @@ for key in flat do morning[key] = lighting[key] end
 local active = true
 local atLake = false
 local skyLight
-input.InputBegan:Connect(function(key, handled)
-    if atLake or handled or key.KeyCode ~= Enum.KeyCode.L then return end
+local function compareLight()
+    if atLake then return end
     active = not active
     mist.Parent = if active then lighting else script
     grade.Enabled = active
     local settings = if active then morning else flat
     for name, value in settings do lighting[name] = value end
     if active then skyLight() end
-end)
+end
 
 -- V frames the architecture and both cloud layers from a repeatable position.
 local clouds = workspace.Terrain:WaitForChild("HighCloud")
@@ -29,6 +29,9 @@ local backdrop = workspace:WaitForChild("CloudPass")
 local storage = game:GetService("ReplicatedStorage")
 local visit = storage:WaitForChild("VisitCourt")
 local player = game.Players.LocalPlayer
+local function browsing()
+    return player:GetAttribute("BrowsingGallery")
+end
 local routes = if workspace:FindFirstChild("PeakCourt") then storage:WaitForChild("Travel") else nil
 local court = (if routes then workspace else storage):WaitForChild("PeakCourt")
 local formation = court:WaitForChild("Formation")
@@ -81,7 +84,7 @@ local flow = if routes and script then require(storage:WaitForChild("Flow")) els
 local travelMenu
 if flow then
     flow.start(function()
-        return view or player:GetAttribute("BrowsingGallery") or (travelMenu and travelMenu.Visible)
+        return view or browsing() or (travelMenu and travelMenu.Visible)
     end)
 end
 local effects
@@ -486,7 +489,8 @@ local function jump(stop)
 end
 
 local function selectView(code)
-    if player:GetAttribute("BrowsingGallery") then return end
+    if browsing() then return end
+    if code==Enum.KeyCode.L then return compareLight() end
     if routes and code==Enum.KeyCode.T then
         preview = (preview+1)%(#hours+1)
         if not active then
@@ -645,7 +649,7 @@ local function button(label, offset, code, action)
 end
 if flow then
     local function practice()
-        if not view and not player:GetAttribute("BrowsingGallery") then flow.practice() end
+        if not view and not browsing() then flow.practice() end
     end
     local formButton=button("M1  Palm",0,nil,practice)
     formButton.AnchorPoint=Vector2.new(0,1)
@@ -771,7 +775,7 @@ if routes then
     player:GetAttributeChangedSignal("BrowsingGallery"):Connect(function() travelMenu.Visible=false end)
 end
 input.InputBegan:Connect(function(key, handled)
-    if handled or player:GetAttribute("BrowsingGallery") then return end
+    if handled or browsing() then return end
     if travelMenu then
         if key.KeyCode == Enum.KeyCode.J and not input:IsKeyDown(Enum.KeyCode.LeftShift) then
             travelMenu.Visible = not travelMenu.Visible
@@ -1531,7 +1535,7 @@ if run:IsStudio() then
     end
     input.InputBegan:Connect(function(key,handled)
         if focused == nil then focused = true end
-        if not focused or handled or testing then return end
+        if not focused or handled or testing or browsing() then return end
         if key.KeyCode == Enum.KeyCode.J and (not routes or input:IsKeyDown(Enum.KeyCode.LeftShift)) then
             usedBoxes = true
             if #boxes > 0 then clearBoxes() return end

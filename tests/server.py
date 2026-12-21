@@ -76,6 +76,9 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
         ]
         assert fixture.count("-- GALLERY_CONTROLS") == 1
         fixture = fixture.replace("-- GALLERY_CONTROLS", "\n".join(controls))
+        shortcut = wardrobe[wardrobe.index('game:GetService("UserInputService").InputBegan'):wardrobe.index("local messages=")]
+        assert fixture.count("-- WARDROBE_SHORTCUT") == 1
+        fixture = fixture.replace("-- WARDROBE_SHORTCUT", shortcut)
     if case == "server":
         client = (here.parent / "src/Wayfinder.client.luau").read_text(encoding="utf8")
         layout = client[client.index("local function fitObjective()"):client.index("panel.BackgroundTransparency")]
@@ -246,6 +249,8 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     print("Studio probes analyzed offline, live trials still required", sorted(names))
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
+        if side == "client":
+            probe = light[light.index("local function browsing()"):light.index("local routes =")] + probe
         test = (here/"performance.luau").read_text(encoding="utf8")
         path = Path(directory) / f"{side}.luau"
         path.write_text(test.replace("-- SAMPLE",probe), encoding="utf8")
