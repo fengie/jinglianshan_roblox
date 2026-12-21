@@ -1,6 +1,12 @@
 # Jinglianshan · Kunlun component gallery
 
-Open [Jinglianshan.rbxlx](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) in Studio and press Play. The main place is a walkable catalogue. At the gate use **Browse 100 pieces** to rotate a model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
+Open the supplied `Jinglianshan.rbxlx` for this revision in Studio and press Play. If you have source only, [build the place](#build) first. The [latest release](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) may have older controls.
+
+At the gate open **Browse 102 pieces**. Type **steam** in **Find a piece** or open **Food & Water**, then choose **Steam Tower**. Turn the model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.
+
+Search stays local and keeps the current preview until you choose. Clear the field to return to the sections. The two motion studies are searchable alongside the 102 exhibits.
+
+In **Rain Court**, turn Swallow Gate and Reed Screen, then visit either piece. Their roof ends meet on a 24-stud grid. Walk through the gate and compare the screen beside it. Press **T** repeatedly through dusk, night, dawn and noon. Press it once more for **Live**. A local light follows the nearest exhibit at night.
 
 Press **Space** again in the air to jump once more. Hold a direction to redirect. To climb, hold **Space** and move into a solid upright wall. Release to coast off, then use your saved jump or flicker. Landing restores both the air jump and the climb.
 
@@ -8,7 +14,7 @@ Double tap **W, A, S or D** to flicker in a camera-relative direction on the gro
 
 Double-tap **W/A/S/D** for a forward, mirrored side or backward flicker. One airborne start is available until you land. Jumping during a ground burst keeps your air charge.
 
-Use **M1** (left click) or tap **Palm** while walking around to practice a strike. Watch the hand gather and release, then jump or drop from a ledge to compare the landing pose, dust and thud. Face a nearby peak resident within eight studs to spar. Their guard names the incoming move. Back away up to 24 studs on a clear, level court and watch for one closing run. A cultivator can leave a school-colored trail. Step out of reach or behind cover before it lands. Training is local and deals no damage. Try **T** for dusk, **G** for High Court and **K** for Mirror Lake. Use **C** to compare drifting cloud banks with clear air. See [the effects test](PLAYTEST.md#motion-and-impact-effects).
+Use **M1** (left click) or tap **Palm** while walking around to practice a strike. Watch the hand gather and release, then jump or drop from a ledge to compare the landing pose, dust and thud. Face a nearby peak resident within eight studs to spar. Their guard names the incoming move. Back away up to 24 studs on a clear, level court and watch for one closing run. A cultivator can leave a school-colored trail. Step out of reach or behind cover before it lands. During practice forms, watch the right arm draw back for a palm or the leg lift for a kick. The same cues precede sparring counters. Training is local and deals no damage. Try **T** for dusk, **G** for High Court and **K** for Mirror Lake. Use **C** to compare drifting cloud banks with clear air. See [the effects test](PLAYTEST.md#motion-and-impact-effects).
 
 Press **J** or tap **Travel** to jump between 16 landings. **G** takes you straight to the high court. Walk into the great hall or cross the bridges to four neighbouring peaks. At Mirror Lake, follow either rising path to the palace and take the bridges behind it to the shrines. Choose **Gate** from Travel to return. **P** opens the optional high hall overview outside the lake. Use Left Shift + J for Studio body diagnostics in this place.
 
@@ -61,6 +67,7 @@ For a local packaging replay, follow the reviewed parent's `--focus place` check
 | Foundations | Inspect bridge segments, trees, gate and lantern states. |
 | Paving, Bays and Roofs | Compare the grid and stack dimensions. Use the gate prompt to cycle three shared assemblies. |
 | Tea, Highland and Orchard | Compare three seeded patches together. Turn the set and change the centre selection. |
+| Full view | At the entrance, tap Full view or press V to frame all three bays half a stop brighter. Stay by the swap prompt and press E to compare heights. T changes the light. Tap Return or press V to restore the camera and exposure. |
 | Large studies | Walk the river palace, lake galleries, high court and summit. Use Vista for a separate camera view. |
 
 See the [playtest](PLAYTEST.md), [model exports and isolated checks](bench/README.md) and [assembly and variation rules](bench/CONSTRUCTION.md). The main build draws both racks and the browser from the same libraries. Change the source model once, rebuild and check the full-size result.

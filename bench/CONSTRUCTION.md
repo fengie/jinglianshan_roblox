@@ -147,11 +147,10 @@ frame times separately from visual observations.
 
 ## Cloud pass and festival gate
 
-Start Play at the Portal. Press **V** for the framed vista. Use **C** to
-remove both the high cloud deck and low ribbons, then restore them. **L**
-isolates the morning treatment. Press **V** again to regain the walk
-camera before **E** swaps the gate. Check that the lanterns disappear
-with the Portal and return when it cycles back. Stop restores the rack.
+Start Play at the Portal. Stay beside the prompt and choose **Full view**
+with **V**. Use **E** to swap the gate while the camera stays fixed.
+Check that the lanterns disappear with the Portal and return when it
+cycles back. Press **V** again to walk. Stop restores the rack.
 
 The portal is an isolated study of a prosperous mortal town. The approach
 should feel generous enough for a procession, with a strong central roof

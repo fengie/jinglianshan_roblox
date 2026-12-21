@@ -2,7 +2,7 @@ This public repo owns an original Roblox Studio prototype. Keep source material,
 
 At the start of each user request, briefly repeat back in your own words the outcome, key constraints and how you will know it worked. On a correction, restate what changed and what still stands. Make assumptions clear. Continue without waiting unless a decision is needed. Respect exact output formats.
 
-Require [visible whole-experience review](PLAYTEST.md#visible-runtime-review) on H1 for every game test. Follow the reviewed game development parent for acceptance. Keep private evidence out of Git.
+For local Studio launches follow [tracked preview and recovery](PLAYTEST.md#tracked-local-preview). Require [visible whole-experience review](PLAYTEST.md#visible-runtime-review) on H1 for every game test. Follow the reviewed game development parent for acceptance. Keep private evidence out of Git.
 
 For every Roblox experience, place, package and asset, use the designated community as creator. Follow the game development parent's Live Studio check before upload. Verify community member play and developer Team Create separately. If the group is unavailable, keep working locally. Never switch to a personal account or make a public release to resolve access.
 
@@ -25,3 +25,9 @@ Record each failure in the owning issue with the affected revision, reproduction
 `python -B verify.py --consumer GAME --focus all --incident repeat --toolbox PATH --topic "observed symptom" --feedback-comments auto`
 
 Use `--incident new` for first reports. Offline, omit `--feedback-comments auto` and record recent reports as unchecked. On a failed scan keep that gap open. Read the original reports and rerun with relevant IDs in place of auto to check citations. For a repeat, trace the earlier fix through indexing, guidance and actual use. Repair the first broken step and replay the failure and recovery. Keep private evidence local. Return transferable findings through the reviewed feedback route and verify reuse on a fresh task.
+
+## Studio work
+
+Keep this gallery as a development sandbox for inspecting, comparing and manipulating reusable work. Main game production requires explicit operator greenlight. Preserve drafts and assets, leave the old map parked and keep quests out of the gallery.
+
+Before selecting substantial work compare audience gains across disciplines. Use the pinned lookup for tools and findings. Check its help before using newer options. Even with internal hits, study an exceptional external example, its implementation, rights and cost. Follow the reviewed studio workshop and compare the integrated effect against the reference. On resume protect safety and data, hold failed outcomes, isolate regressions and rank unrelated findings independently. In the reviewed game development checkout run `python -B studio.py motion audio` with the relevant disciplines and `python -B studio_review.py encounter` for combined scenes. Freeze a baseline, intended gain and cost limit. Compare one change, restore it, check a sibling and replay the full H1 journey with an unprimed observer. Verify performance and recovery separately. If the same requirement fails again use the repeat incident route before another variant. Return sanitized findings and verify reuse. Routine changes can reuse established evidence.

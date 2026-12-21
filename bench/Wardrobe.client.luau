@@ -171,7 +171,7 @@ end
 open.Activated:Connect(toggle)
 close.Activated:Connect(toggle)
 game:GetService("UserInputService").InputBegan:Connect(function(input,handled)
-    if not handled and input.KeyCode==Enum.KeyCode.N then toggle() end
+    if not handled and input.KeyCode==Enum.KeyCode.N and not player:GetAttribute("BrowsingGallery") then toggle() end
 end)
 local messages={Conflict="Newer save elsewhere. Rejoin to reload.",Unavailable="Cannot load. Rejoin to retry.",
     Incompatible="Unknown record. Saving disabled.",Retrying="Save delayed. Retrying automatically.",

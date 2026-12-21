@@ -70,7 +70,7 @@ water:FillBlock(CFrame.new(3072,254,-108),Vector3.new(248,4,112),Enum.Material.W
 -- Workshop arrivals. Use floor distance so a player on another's head counts as occupied.
 local players = game:GetService("Players")
 local start = CFrame.new(0,4,96)
-local function land(player, avatar, center, aisle)
+local function land(player, avatar, center, aisle, stand)
     local occupied = {}
     for _, other in players:GetPlayers() do
         local c = other ~= player and other.Character
@@ -78,8 +78,10 @@ local function land(player, avatar, center, aisle)
         if root then table.insert(occupied,root.Position) end
     end
     local best, clearance = center, -1
+    -- Clear the avatar's shoulder without crossing the next stand (12 studs apart).
+    local offsets = if stand then {-5.5,5.5,-9,9,-3,3} else {-3,3,-9,9}
     for _, z in if aisle then {0,4} else {0,6,-6} do
-        for _, x in {-3,3,-9,9} do
+        for _, x in offsets do
             local target = center * CFrame.new(x,0,z)
             local nearest = math.huge
             for _, pos in occupied do
@@ -126,9 +128,8 @@ players.PlayerRemoving:Connect(function(player)
     if bindings[player] then bindings[player]:Disconnect() end
     bindings[player], moved[player] = nil, nil
 end)
-visit.OnServerEvent:Connect(function(player, destination)
-    if not bindings[player] then return end
-    local target,stop
+local function travel(player, destination)
+    local target,stop,stand
     if destination ~= nil and destination ~= "Lake" then
         if not exhibits or type(destination) ~= "string" or #destination > 48 then return end
         if destination:sub(1,1) == "@" then
@@ -139,8 +140,9 @@ visit.OnServerEvent:Connect(function(player, destination)
             target = CFrame.new(pos.X,pos.Y,pos.Z)
         elseif destination ~= "Home" then
             local item = exhibits:FindFirstChild(destination) or kit:FindFirstChild(destination)
-            if not item or not item:IsA("Model") or not item.PrimaryPart then return end
+            if not item or not item:IsA("Model") or not item.PrimaryPart then return "Exhibit unavailable" end
             local pos = item.PrimaryPart.Position
+            stand = workspace:FindFirstChild(destination.."Stand")
             target = CFrame.new(pos.X,4,pos.Z + (if item.Parent == kit then 21 else 10))
         end
     end
@@ -148,8 +150,9 @@ visit.OnServerEvent:Connect(function(player, destination)
     local body = avatar and avatar:FindFirstChildOfClass("Humanoid")
     local root = avatar and avatar:FindFirstChild("HumanoidRootPart")
     local now = os.clock()
-    if not body or not root or body.Health <= 0 or body.SeatPart
-        or now - (moved[player] or -math.huge) < .75 then return end
+    if not body or not root or body.Health <= 0 then return "Wait for respawn" end
+    if body.SeatPart then return "Stand up to travel" end
+    if now - (moved[player] or -math.huge) < .75 then return "Wait a moment and retry" end
     moved[player] = now
     local lake = destination == "Lake" and not avatar:GetAttribute("AtLake")
     local visiting = destination == nil and not avatar:GetAttribute("InCourt")
@@ -158,9 +161,18 @@ visit.OnServerEvent:Connect(function(player, destination)
         visiting = math.abs(stop.Value.X+640) < 180
     end
     avatar:SetAttribute("Travelled",true)
-    land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil)
+    land(player,avatar,target or (if lake then CFrame.new(3072,262,138) elseif visiting then CFrame.new(-640,4,183) else start),target ~= nil,stand)
     avatar:SetAttribute("InCourt",visiting)
     avatar:SetAttribute("AtLake",lake)
+    return true
+end
+visit.OnServerEvent:Connect(function(player,destination,id,origin)
+    if not bindings[player] then return end
+    if id==nil then travel(player,destination) return end
+    if type(id)~="number" or id<=0 or id>=2^31 or id%1~=0 then return end
+    local result=if not origin or origin~=player.Character then "Character changed. Retry"
+        else travel(player,destination)
+    visit:FireClient(player,id,result or "Exhibit unavailable")
 end)
 
 -- Studio sample

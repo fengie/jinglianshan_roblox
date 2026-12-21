@@ -53,7 +53,8 @@ def destinations():
             rack, = [r for r in ("Kit", "Exhibits") if name in tree["Workspace"][r]]
             model = tree["Workspace"][rack][name]
             x, y, z = model["Origin"]["$properties"]["CFrame"][:3]
-            yield f'{{{json.dumps(name)}, {rack.lower()}, vector.create({x},{y},{z})}},'
+            stand = name + "Stand" in tree["Workspace"]
+            yield f'{{{json.dumps(name)}, {rack.lower()}, vector.create({x},{y},{z}), {json.dumps(stand)}}},'
     assert seen
 
 
@@ -66,6 +67,19 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
         assert script.count(marker) == 1
         script = script.replace(marker, "inspect=function() return online,offline,order,bindings,vault,token end\n"+marker)
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
+    if case == "views":
+        wardrobe = (here.parent / "bench/Wardrobe.client.luau").read_text(encoding="utf8")
+        # Include the neighbouring controls even when the doubles omit combat and travel.
+        controls = [
+            script[script.index("local formButton="):script.index("\nend\nlocal gate = button")],
+            script[script.index("local launch = button"):script.index("local close = button")],
+            wardrobe[wardrobe.index("local function box"):wardrobe.index("task.defer(")],
+        ]
+        assert fixture.count("-- GALLERY_CONTROLS") == 1
+        fixture = fixture.replace("-- GALLERY_CONTROLS", "\n".join(controls))
+        shortcut = wardrobe[wardrobe.index('game:GetService("UserInputService").InputBegan'):wardrobe.index("local messages=")]
+        assert fixture.count("-- WARDROBE_SHORTCUT") == 1
+        fixture = fixture.replace("-- WARDROBE_SHORTCUT", shortcut)
     if case == "server":
         client = (here.parent / "src/Wayfinder.client.luau").read_text(encoding="utf8")
         layout = client[client.index("local function fitObjective()"):client.index("panel.BackgroundTransparency")]
@@ -141,7 +155,7 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([args.luau,str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = modules["Residents"]
-    step = presenter[presenter.index("function residents.step"):presenter.index("function residents.close")]
+    step = presenter[presenter.index("local function form("):presenter.index("function residents.close")]
     assert light.index("residents.step(motions") < light.index("if elapsed < 1/24")
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
     test = (here/"residents.luau").read_text(encoding="utf8")
@@ -182,6 +196,10 @@ assert(lighting.EnvironmentSpecularScale<.88)
 print("Solar day, midnight continuity, preview hold and lake exit passed")
 """,encoding="utf8")
     subprocess.run([args.luau, str(sky_test)],check=True)
+    key_test = Path(directory) / "exhibit.luau"
+    source = light[light.index("    -- One local, unshadowed key"):light.index("    local litFestival")]
+    key_test.write_text((here/"exhibit.luau").read_text().replace("-- KEY",source.replace("(pivot.Position-eye).Magnitude","vector.magnitude(pivot.Position-eye)")),encoding="utf8")
+    subprocess.run([args.luau,str(key_test)],check=True)
     mirror = light[light.index("local rippleConnection"):light.index("local function restore()")]
     mirror += light[light.index("local function project("):light.index("-- Shared 18 minute")]
     ripple = Path(directory) / "ripples.luau"
@@ -199,6 +217,9 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     controls = main[main.index("-- A narrow phone"):main.index("-- Build the entrance")]
     tree = gallery()
     rows = []
+    for key, part in tree["Workspace"]["Exhibits"]["SteamTower"].items():
+        if not key.startswith("$") and part["$className"] == "Part":
+            rows.append(f'tower[{json.dumps(key)}]={part["$properties"]["CFrame"][1]}')
     for label, row in tree["ReplicatedStorage"]["Catalogue"].items():
         if label.startswith("$"):
             continue
@@ -232,6 +253,8 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     print("Studio probes analyzed offline, live trials still required", sorted(names))
     for side, source in [("client", light), ("server", (here.parent/"bench/Fit.server.luau").read_text(encoding="utf8"))]:
         _, probe = source.split("-- Studio sample")
+        if side == "client":
+            probe = light[light.index("local function browsing()"):light.index("local routes =")] + probe
         test = (here/"performance.luau").read_text(encoding="utf8")
         path = Path(directory) / f"{side}.luau"
         path.write_text(test.replace("-- SAMPLE",probe), encoding="utf8")

@@ -92,13 +92,14 @@ end
 local turn = {LookVector=point(0,0,-1)}
 function turn:Lerp(other) return other end
 cf.__mul = function(a,b) return setmetatable({p=a.p,Rotation=b,LookVector=b.LookVector},cf) end
+local sampledPitch
 local CFrame = {
     lookAt=function(p,q)
         local r=setmetatable({LookVector=(q-p).Unit},{__index=turn})
         return {p=p,Rotation=r,LookVector=r.LookVector}
     end,
     new=function(p) return setmetatable({p=p},cf) end,
-    Angles=function() return turn end
+    Angles=function(pitch) if sampledPitch then table.insert(sampledPitch,pitch) end return turn end
 }
 local function create(actor)
     created+=1
@@ -384,4 +385,62 @@ do
     assert(math.abs(Schedule.sample(runner,13.5).X-base.X-6)<.001)
     assert((Schedule.sample(runner,14)-base).Magnitude<.001 and not runner.advance)
     print("Practice duel: repeated hits, recovery, dodge, cover, timeout and replacement passed")
+end
+
+
+-- Compare the real five-joint presentation at identical phase boundaries.
+for _,pose in {"Palm","Kick"} do
+    for _,wind in {.29,.42} do
+        local a=make("Guard",5)
+        a.jump,a.nextUpdate=0,0
+        local face=point(1,0,0)
+        residents.step({a},view,9.9)
+        for i=2,5 do a.joints[i]={{},CFrame.new(),turn} end
+        assert(Schedule.interrupt(a,"Hit",10,face))
+        a.counter={move={pose=pose,name="Probe",wind=wind,reach=5},at=10+wind}
+        local function frame(time)
+            sampledPitch={}
+            residents.step({a},view,time)
+            assert(#sampledPitch==5)
+            return sampledPitch
+        end
+        local guard=frame(10)
+        local loading=frame(10+.65*wind)
+        assert(math.abs(guard[3])<1e-5 and math.abs(guard[1]-guard[2])<1e-5)
+        if pose=="Palm" then
+            assert(loading[1]<loading[2]-.7 and loading[3]==0,"palm anticipation")
+        else
+            assert(loading[3]>.5 and loading[1]==loading[2],"kick anticipation")
+        end
+        assert(Schedule.counter(a,10+wind,function() return true end))
+        local strike=frame(10+wind)
+        local recover=frame(10+wind+.16)
+        local back=frame(10+wind+.26)
+        local index=if pose=="Palm" then 1 else 3
+        assert(strike[index]>1.4 and strike[index]>recover[index] and recover[index]>back[index])
+        assert(back[3]==0 and math.abs(back[1]-guard[1])<1e-5)
+        sampledPitch=nil
+    end
+end
+print("Two windups, full extension and return to guard passed")
+
+-- A scheduled demonstration must work without a live opponent or combat state.
+do
+    local a=make("Disciple",4)
+    a.jump=0
+    Schedule.assign(a,{path={{0,0,0},{1,0,0}},start=0,pace=10,pose="Form",name="Practice"},point(0,0,0))
+    residents.step({a},view,3.9)
+    for i=2,5 do a.joints[i]={{},CFrame.new(),turn} end
+    local function poseAt(t)
+        sampledPitch={}
+        residents.step({a},view,t)
+        assert(not a.counter and not a.recover and a.pose=="Form")
+        return sampledPitch
+    end
+    local palm=poseAt(4.8)
+    local kick=poseAt(6.8)
+    local guard=poseAt(7.6)
+    assert(palm[1]>1.6 and palm[3]==0 and kick[3]>1.4 and guard[3]==0)
+    assert(guard[1]==guard[2])
+    sampledPitch=nil
 end

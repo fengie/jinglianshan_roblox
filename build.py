@@ -1,5 +1,6 @@
 """Build the main gallery from the two editable libraries, without a second asset list."""
 import json
+from decimal import Decimal
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from courtyard import NAMES
+from rain import BAY, bays
 from towns import landings
 from kit import assemble, node, part, validate_collision, GOLD
 from kunlun import workshop, BIOMES
@@ -14,6 +16,74 @@ from place_origin import add_origin
 
 SEED = 7319
 WINGS = ("Market", "Garden", "Craft", "River", "Road", "Shrine", "Village", "Farm")
+
+# Keep observations with the piece even when a shelf is rearranged.
+OBSERVATIONS = {
+    "TeaCounter": "Find the tiny green knob under the kettle handle.",
+    "HerbRack": "Two sprigs share each box. Count the pale tags.",
+    "RiceChest": "Two dark bands flank a single brass clasp.",
+    "CeramicStand": "Follow the steps from each vase's belly to its neck.",
+    "ScrollDesk": "Find the brush beside the dark ink well.",
+    "BookShelf": "Follow the pale labels as the books change height.",
+    "BellFrame": "Dark and bright bands widen toward the bell's mouth.",
+    "DrumStand": "Count the brass tacks around the drumhead.",
+    "StoneSeat": "Two cushions leave a strip of bare stone between them.",
+    "IncenseTable": "Three thin sticks rise from the bed of ash.",
+    "LotusBasin": "Look for a glint of gold at the heart of each flower.",
+    "ScreenWall": "Turn the screen to see how far its feet reach.",
+    "BambooGrove": "Follow the joints up a single cane.",
+    "RockGarden": "Straight rake marks run past the uneven stones.",
+    "BannerPole": "Follow the gold stripes to the edges of the silk.",
+    "PathBeacon": "Turn the light until one dark post hides another.",
+    "DyeVat": "Blue silk folds over the wooden rim.",
+    "SilkLoom": "Upright threads give way to five bands of gold.",
+    "ThreadTree": "Look for the axle through each bobbin.",
+    "ClothPress": "Follow the screw down to the stack of folded cloth.",
+    "PaperDryer": "Find the little red mark on each hanging sheet.",
+    "BrushPot": "Which brush stands highest above the rim?",
+    "SealBench": "Match the red impressions to the seal.",
+    "PrintRack": "Follow one row. The upright stroke shifts sideways.",
+    "FruitCart": "Look for the little leaves tucked among the fruit.",
+    "SteamTower": "Four baskets, one fire. Watch the lid knock twice as the steam escapes.",
+    "SpiceBins": "Find a pale scoop behind each mound.",
+    "NoodleBar": "Spot the pairs of sticks laid across the bowls.",
+    "WellHouse": "Trace the line from the axle to the bucket.",
+    "WaterTrough": "Follow the stream from the spout to the pool.",
+    "RainChain": "Follow the bells down to the basin.",
+    "FishDryer": "Look for the small dark eye on each catch.",
+    "Waystone": "Find the moss below the gold marks.",
+    "TrailSign": "Tiny pale steps form the tips of the arrows.",
+    "PackFrame": "Turn the frame to see how the blanket is strapped on.",
+    "TravelChest": "Find the dark mark at the centre of the clasp.",
+    "TeaFlask": "A red cord leads down to a golden tassel.",
+    "RainCape": "A green sash gathers the reeds below the hat.",
+    "MapBoard": "Trace the green route between the two red pins.",
+    "RestBench": "A thin gold line runs along the backrest.",
+    "ShrineRoof": "Look for the light above the altar.",
+    "OfferingTray": "Can you pick out the pears among the fruit?",
+    "VotiveWall": "Follow a tie from the beam down to its plaque.",
+    "BronzeUrn": "Turn the urn to see how the handles join the body.",
+    "PrayerTree": "Look for red and gold wishes among the leaves.",
+    "StonePagoda": "Follow the shrinking roofs up to the spire.",
+    "TempleGong": "Turn the gong to see how far its dark centre projects.",
+    "RibbonPillar": "Find the hem at the bottom of the silk.",
+    "LatticeWall": "Look through the grid for the pale paper behind it.",
+    "MoonWindow": "Short straight pieces trace the curve of the moon.",
+    "CourtyardDoor": "A pair of dark handles marks the centre seam.",
+    "CornerPost": "Trace the brackets out from the column.",
+    "TileFence": "Follow the row of tiles along the fence.",
+    "RainAwning": "Look beneath the fringe for a place to sit.",
+    "HouseFront": "Two paper screens flank the door.",
+    "WatchTower": "Find the lamp between the railing and the roof.",
+    "RicePaddy": "Gold tips rise above the flooded field.",
+    "TeaBush": "Look for the lighter buds above the dark leaves.",
+    "PersimmonTree": "Pairs of orange fruit hang beneath the leaves.",
+    "Trellis": "Follow a climbing vine up to its flowers.",
+    "GrainMill": "Trace the long arm from the millstone to the handle.",
+    "StrawStack": "Look for the dark ties binding the bales.",
+    "SeedCart": "Find the ties at the tops of the sacks.",
+    "WindBell": "Look for the thin gold lip on each glass bell.",
+}
 
 
 def move(model, x, z):
@@ -66,12 +136,23 @@ def gallery():
         groups.append(names)
         index[label] = node("StringValue", Value="|".join([str(len(groups)), method, *names]))
 
+    study = bays()
+    section("Rain Court", study, "Visit either bay. Press T repeatedly for dusk, night, dawn, noon and back to live time.")
+    for i, (key, item) in enumerate(study.items()):
+        props[key] = item
+        move(item, 120 + i*BAY, -8)
+
     # Keep the snap demonstration's 3 by 3 court and its side patches clear.
+    assert OBSERVATIONS.keys() == set(NAMES)
+    assert all(note and len(note) <= 71 and not {"|", "~"}.intersection(note)
+               for note in OBSERVATIONS.values())
     for i, wing in enumerate(WINGS):
         side = -1 if i % 2 == 0 else 1
         z = 115 - 26 * (i // 2)
         row = NAMES[i * 8:i * 8 + 8]
-        section(wing, row, "One collision core per prop. Trim ignores touch and queries.")
+        # Keep the physical RiverWalk and RiverInlay identifiers stable.
+        section("Food & Water" if wing == "River" else wing, row,
+                "~".join(OBSERVATIONS[name] for name in row))
         inset = i in (2, 3, 4, 5)
         start = 80 if inset else 48
         part(world, wing+"Walk", (side*(184+start)/2, -1, z+4), (184-start, 2, 25), "817974", "Slate", solid=True)
@@ -103,7 +184,7 @@ def gallery():
     for biome in sorted(BIOMES):
         section(biome, [k for k in pieces if k.startswith(biome)],
                 f"Seed {SEED} / {biome}. Neighbours rotate trades and keep one quadrant open.")
-    assert sorted(key for group in groups for key in group) == sorted([*assets, *pieces])
+    assert sorted(key for group in groups for key in group) == sorted([*assets, *pieces, *study])
     # A continuous floor under the racks. The launch court is supplied by Snap.
     world["Workshop"]["$properties"]["Size"] = (384, 2, 592)
     part(world, "NorthWalk", (0,-1,0), (368,2,32), "827d7a", "Slate", solid=True)
@@ -143,6 +224,24 @@ def build(rojo):
             query = props.find("bool[@name='CanQuery']")
             if query is not None and query.text == "true" and props.findtext("bool[@name='CanCollide']") == "true":
                 props.remove(query)
+    # Only referenced instances need XML IDs. Keep every PrimaryPart and other link.
+    refs = {ref.text for ref in doc.iter("Ref")}
+    for item in doc.iter("Item"):
+        if item.get("referent") not in refs:
+            item.attrib.pop("referent", None)
+    # Keep tiny rotations exact. Decimal shortens long runs of zeros without
+    # rounding through a binary float or snapping near-zero values to zero.
+    for frame in doc.iter("CoordinateFrame"):
+        for component in frame:
+            if component.text == "-0":
+                component.text = "0"
+            elif component.text.startswith(("0.000000", "-0.000000")):
+                component.text = min(component.text, str(Decimal(component.text)), key=len)
+    # .25 and 0.25 are the same XML float. Only shorten positive Part sizes.
+    for size in doc.findall(".//Item[@class='Part']/Properties/Vector3[@name='size']"):
+        for axis in size:
+            if axis.text.startswith("0."):
+                axis.text = axis.text[1:]
     # Strip only XML layout whitespace. Preserve source and property strings.
     for element in doc.iter():
         if len(element) and not (element.text or "").strip():

@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "bench"))
 from kit import assemble
+from rain import bays
 from kunlun import catalogue
 from place_origin import label, origin_fields, verify_origin
 
@@ -99,7 +100,8 @@ def check(doc):
     storage = doc.find("Item[@class='ReplicatedStorage']")
     check_travel(scene,storage)
     sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
-    import standards
+    import standards, rain_court
+    rain_court.check(doc)
     standards.check(doc)
     standards.mounted_parts(scene)
     scripts = verified_scripts(doc)
@@ -110,14 +112,24 @@ def check(doc):
     for parent,key in ((scene,"Start"),(scene,"RiverCourt"),(scene,"MirrorLake"),
                        (storage,"VisitCourt"),(scene,"PeakCourt")):
         child(parent,key)
+    food = child(child(storage,"Catalogue"),"Food & Water")
+    assert food.findtext("Properties/string[@name='Value']").split("|")[2:] == [
+        "FruitCart","SteamTower","SpiceBins","NoodleBar","WellHouse","WaterTrough","RainChain","FishDryer"]
     entries = [x.findtext("Properties/string[@name='Value']").split("|")
                for x in child(storage,"Catalogue").findall("Item")]
     assert sorted(int(e[0]) for e in entries)==list(range(1,len(entries)+1))
     assert all(len(e)>2 and e[1] for e in entries)
+    from build import OBSERVATIONS
+    for _, note, *pieces in entries:
+        if pieces[0] in OBSERVATIONS:
+            assert note.split("~") == [OBSERVATIONS[k] for k in pieces]
+        else:
+            assert "~" not in note
     names = [k for e in entries for k in e[2:]]
     assert len(set(names))==len(names)
     positions = []
-    for rack,models in (("Exhibits",assemble()[0]),("Kit",catalogue(7319))):
+    study = bays()
+    for rack,models in (("Exhibits",assemble()[0] | study),("Kit",catalogue(7319))):
         items = child(scene,rack).findall("Item")
         assert sorted(map(named,items))==sorted(models)
         for item in items:
@@ -129,7 +141,7 @@ def check(doc):
             assert all(p.findtext("Properties/bool[@name='Anchored']")=="true"
                        for p in item.findall("Item[@class='Part']"))
             x,z = (float(pivot.findtext(f"Properties/CoordinateFrame[@name='CFrame']/{a}")) for a in "XZ")
-            radius = 16 if rack=="Kit" else 5
+            radius = 16 if rack=="Kit" else (12 if key in study else 5)
             assert abs(x)+radius<=192 and -392<=z-radius and z+radius<=200
             assert all(max(abs(x-a),abs(z-b))>=radius+r for a,b,r in positions)
             positions.append((x,z,radius))

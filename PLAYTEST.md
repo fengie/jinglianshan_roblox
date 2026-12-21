@@ -1,5 +1,24 @@
 # Gallery playtest
 
+## Tracked local preview
+
+For agent previews on Windows use Node and PowerShell 7 from the repository root.
+After checking existing windows and available memory, use a frozen XML build in
+a private output folder outside source control. Use its independently recorded
+digest and the clean shared checkout at the subscribed revision.
+
+`node bench/preview.mjs READER STUDIO_EXE BUILD.rbxlx SHA256`
+
+Keep the original command running through review. Confirm the full local path
+and live contents before using a matching editor. A repeated request does not
+own that editor. End Play and any child tests from the launching editor, then
+close only your own preview through Studio. Inspect each prompt individually.
+Save reviewed edits locally to the separate preview copy. Never discard or
+publish. Stop on uncertainty. Verify XML, the original digest, process exit and
+the second inventory before reporting cleanup. Keep edits and interrupted copies
+for recovery. Reconcile them before using a new output directory. An interrupted
+run or a matching title never grants close authority.
+
 ## Visible runtime review
 
 Freeze the build and the intended player outcome before testing. Record the
@@ -93,6 +112,15 @@ Compare a single press, mixed directions, a held second press, menu input and a 
 
 ## Motion and impact effects
 
+Watch the hand, trail and sound together through a Palm strike. Compare the
+gather, extension and return with the previous build at the same frame rate.
+The arm holds full extension from 310 to 360 ms and rests by 670 ms. Check
+that a seated avatar, death or opening Browse during the gather cancels
+the pending strike. Close Browse and try a new strike. Expect one accent.
+If the first contact frame misses the trail window (410 ms), discard it.
+Check a jump landing separately. The offline Flow replay samples 100 input
+phases at each of five rates. It cannot establish device audio sync or feel.
+
 Start fresh solo Play at Gate. Paste [weather.luau](tests/weather.luau) in the client command bar, focus the viewport and leave the controls alone. The test drives Palm, jump, a higher drop, repeated strikes and three fixed weather comparisons. Check Output for Effects complete, three reusable contact anchors and twelve moving sources at the gate, court and lake. Stop Play to reset. Compare frame times on the same device at the same settings. Repeat on weaker hardware before increasing density.
 
 In a separate pass, check a distant warning during a burst. Listen for a heavier landing after a longer fall. Travel should never count as a landing. Reset during recovery and check one hand trail and one body wake on the new avatar. With reduced motion enabled check that the trail and contour drift stop. In the gallery keep Flow and LightCheck together when restoring the previous release. The separate combat client retains its fallback when Flow is absent.
@@ -138,8 +166,20 @@ Use the same warm camera, device and quality. Alternate plain and live windows, 
 
 ## Gallery routes
 
-1. Start Play at the demonstration gate. The browser should show 100 pieces. Use the nearby prompt three times and check the first assembly returns.
-2. Open Browse, select Shrine and turn a prop. Visit exhibit. Walk around it, reopen Browse and check the selection survived. Choose To gate.
+Try a visit while seated. The preview should stay open and explain how to retry.
+Stand and retry. Check the right player moves and the panel closes. Repeat for
+To gate immediately after arrival. On a timeout check location before retrying.
+Reset during a visit. The new character should stay at spawn until a fresh request.
+
+In Browse, find Steam Tower and choose Vent steam. Turn during the lift.
+Both halves of the lid and grip should stay together while the curls rise
+and fade. The camera should keep its distance. Try Clear steam, switch to
+Spice Bins mid-lift, then return. Check that the lid settles, the cloud
+clears and the shared exhibit stays still. With reduced motion on, expect
+a still pose until cleared. Visit the tower and return to the gate.
+
+1. Start Play at the demonstration gate. The browser should show 102 pieces. Open and close the character sheet. Tap Full view above the time of day. Swap three times at the prompt without moving. Check the roof tips and threshold stay visible and the first assembly returns. Tap Return and check the original camera and exposure. Repeat at 320 pixels wide, after rotation and with V and E. Check that each tap triggers only its own action.
+2. Open Browse, select Shrine and turn a prop. Press L, N and G. In Studio also try Shift+J, Y and U. Check the lighting, character sheet, location and probes stay unchanged. Visit exhibit. Walk around it, toggle L twice, open and close N, reopen Browse and check the selection survived. Choose To gate.
 3. Scroll the collection list down to Tea. Turn the three patches and select the next one. Check the centre changes. Repeat for Highland and Orchard. Visit a roof and a paving cell at full scale.
 4. Press G and walk into the high hall. Cross each bridge both ways. With a second player on the court, use P to look down and return. The other player should stay on solid ground.
 5. Open J or tap Travel. Try every landing including both lake shrines. Walk the side approaches across the water and enter the river palace. Jump to Gate from the fixed vista, fall from a peak and check the gate, browser and camera recover.

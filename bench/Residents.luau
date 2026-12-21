@@ -94,14 +94,19 @@ local function respond(actor,kind,face)
     Schedule.interrupt(actor,kind,now,face)
 end
 
+local function bind(rig)
+    local joints = {}
+    for _,key in {"Right Shoulder","Left Shoulder","Right Hip","Left Hip","Neck"} do
+        local joint = rig.Torso[key]
+        table.insert(joints,{joint,CFrame.new(joint.C0.Position),joint.C0.Rotation})
+    end
+    return joints
+end
+
 local function create(actor)
     local rig = residents.character(actor.seed)
     local torso = rig.Torso
-    actor.joints = {}
-    for _,key in {"Right Shoulder","Left Shoulder","Right Hip","Left Hip","Neck"} do
-        local joint = torso[key]
-        table.insert(actor.joints,{joint,CFrame.new(joint.C0.Position),joint.C0.Rotation})
-    end
+    actor.joints = bind(rig)
     actor.root = rig.HumanoidRootPart
     rig:SetAttribute("Role",actor.role)
     rig:SetAttribute("ResidentId",actor.seed)
@@ -137,6 +142,55 @@ local function create(actor)
         if part:IsA("BasePart") then
             part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
         end
+    end
+end
+
+local function form(kick,phase)
+    local arms,wave,leg,bow
+    local load = math.clamp((phase+1)*2,0,1)*math.clamp(-phase*4,0,1)
+    local hit = math.clamp(phase*4+1,0,1)*math.clamp((1-phase)*1.4,0,1)
+    arms = 1.15-(kick and .25 or .75)*hit
+    wave = if kick then 0 else 1.25*hit-1.05*load
+    leg = if kick then 1.48*hit+.8*load else 0
+    bow = .18*load+(kick and .24 or -.28)*hit
+    return arms,wave,leg,bow
+end
+
+local function poseRig(joints,blend,stride,look,arms,wave,leg,bow)
+    for i,j in joints do
+        local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
+            elseif i==3 then leg-stride elseif i==4 then stride else bow
+        local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
+        j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
+    end
+end
+
+function residents.study(kick)
+    if not prototype then warm() return end
+    local rig = residents.character(4)
+    local joints = bind(rig)
+    -- R6 can pivot around the head. Frame from the root even with a pivot offset.
+    rig:PivotTo(rig.HumanoidRootPart.CFrame:ToObjectSpace(rig:GetPivot()))
+    local world = Instance.new("WorldModel")
+    rig.Parent = world
+    local strike = .8
+    local pad = Instance.new("Part")
+    pad.Shape = Enum.PartType.Cylinder
+    pad.Size = Vector3.new(.22,1.55,1.55)
+    pad.Anchored = true
+    pad.Color = Color3.fromHex("bc5037")
+    pad.Parent = world
+    -- Place the face at the forward edge of the extended hand or foot.
+    poseRig(joints,1,0,0,form(kick,0))
+    local m = joints[if kick then 3 else 1][1]
+    local limb = m.Part0.CFrame*m.C0*m.C1:Inverse()
+    local tip = limb*Vector3.new(0,-m.Part1.Size.Y/2,0)
+    local rest = CFrame.new(tip.X,tip.Y,tip.Z-.16)*CFrame.Angles(0,math.pi/2,0)
+    return world,function(t)
+        poseRig(joints,1,0,0,form(kick,(t-strike)/.6))
+        local age = math.max(0,t-strike)
+        pad.CFrame = rest + Vector3.new(0,0,-.38*math.sin(14*age)*math.exp(-7*age))
+        return strike
     end
 end
 
@@ -208,14 +262,20 @@ function residents.step(list,view,clock)
             local bow = if near and pose=="Bow" then -.32+.24*math.sin(t*3) else 0
             local look = if near and pose=="Look" then .65*math.sin(t*2) else 0
             local arms,leg = 0,0
-            if pose=="Palm" then
-                wave,arms,bow=1.25,.4,-.28
-            elseif pose=="Kick" then
-                leg,arms,bow=1.48,.9,.24
-            elseif pose=="Form" then
-                arms,wave = .8+.6*math.sin(t*3),.75*math.cos(t*3)
+            -- One clock drives the demonstration, live guard and recovery.
+            local cue = actor.counter
+            if pose=="Form" or pose=="Palm" or pose=="Kick" or (pose=="Brace" and cue) then
+                local kick,phase
+                if pose=="Form" then
+                    kick,phase = t%4>=2,(t%2-.8)/.6
+                elseif pose=="Brace" then
+                    kick,phase = cue.move.pose=="Kick",(clock-cue.at)/cue.move.wind
+                else
+                    kick,phase = pose=="Kick",1-(actor.recover-clock)/.24
+                end
+                arms,wave,leg,bow = form(kick,phase)
             elseif pose=="Brace" then
-                arms,bow = 1.65,-.4
+                arms = 1.15
             elseif pose=="Balance" then
                 arms,leg = 1.2,.85+.12*math.sin(t*3)
             elseif pose=="Offer" then
@@ -224,12 +284,7 @@ function residents.step(list,view,clock)
                 bow = -.2
             end
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
-            for i,j in actor.joints do
-                local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
-                    elseif i==3 then leg-stride elseif i==4 then stride else bow
-                local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
-                j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
-            end
+            poseRig(actor.joints,blend,stride,look,arms,wave,leg,bow)
         end
         actor.strideView = strideView
     end

@@ -13,15 +13,15 @@ for key in flat do morning[key] = lighting[key] end
 local active = true
 local atLake = false
 local skyLight
-input.InputBegan:Connect(function(key, handled)
-    if atLake or handled or key.KeyCode ~= Enum.KeyCode.L then return end
+local function compareLight()
+    if atLake then return end
     active = not active
     mist.Parent = if active then lighting else script
     grade.Enabled = active
     local settings = if active then morning else flat
     for name, value in settings do lighting[name] = value end
     if active then skyLight() end
-end)
+end
 
 -- V frames the architecture and both cloud layers from a repeatable position.
 local clouds = workspace.Terrain:WaitForChild("HighCloud")
@@ -29,6 +29,9 @@ local backdrop = workspace:WaitForChild("CloudPass")
 local storage = game:GetService("ReplicatedStorage")
 local visit = storage:WaitForChild("VisitCourt")
 local player = game.Players.LocalPlayer
+local function browsing()
+    return player:GetAttribute("BrowsingGallery")
+end
 local routes = if workspace:FindFirstChild("PeakCourt") then storage:WaitForChild("Travel") else nil
 local court = (if routes then workspace else storage):WaitForChild("PeakCourt")
 local formation = court:WaitForChild("Formation")
@@ -50,6 +53,10 @@ local function restore()
     assembly.Parent = court
     elevated = false
     sea.Parent = if clouds.Enabled then court else storage
+    if saved.resize then
+        saved.resize:Disconnect()
+        lighting.ExposureCompensation = saved.ev
+    end
     view = nil
     local camera = workspace.CurrentCamera
     camera.CFrame, camera.Focus = saved.frame, saved.focus
@@ -77,7 +84,7 @@ local flow = if routes and script then require(storage:WaitForChild("Flow")) els
 local travelMenu
 if flow then
     flow.start(function()
-        return view or player:GetAttribute("BrowsingGallery") or (travelMenu and travelMenu.Visible)
+        return view or browsing() or (travelMenu and travelMenu.Visible)
     end)
 end
 local effects
@@ -482,7 +489,8 @@ local function jump(stop)
 end
 
 local function selectView(code)
-    if player:GetAttribute("BrowsingGallery") then return end
+    if browsing() then return end
+    if code==Enum.KeyCode.L then return compareLight() end
     if routes and code==Enum.KeyCode.T then
         preview = (preview+1)%(#hours+1)
         if not active then
@@ -605,9 +613,17 @@ local function selectView(code)
             sectCamera(camera)
             return
         end
+        prompts.Enabled = saved.prompts
+        saved.ev = lighting.ExposureCompensation
+        lighting.ExposureCompensation = saved.ev+.5
         camera.FieldOfView = 55
-        camera.Focus = CFrame.new(0,30,30)
-        camera.CFrame = CFrame.lookAt(Vector3.new(0,17,118),camera.Focus.Position)
+        camera.Focus = CFrame.new(0,24,32)
+        local function frame()
+            local s = camera.ViewportSize
+            camera.CFrame = CFrame.new(0,24,48+math.max(102,106*s.Y/math.max(1,s.X)))
+        end
+        frame()
+        saved.resize = camera:GetPropertyChangedSignal("ViewportSize"):Connect(frame)
     end
 
 end
@@ -633,7 +649,7 @@ local function button(label, offset, code, action)
 end
 if flow then
     local function practice()
-        if not view and not player:GetAttribute("BrowsingGallery") then flow.practice() end
+        if not view and not browsing() then flow.practice() end
     end
     local formButton=button("M1  Palm",0,nil,practice)
     formButton.AnchorPoint=Vector2.new(0,1)
@@ -648,9 +664,13 @@ local ward = button("F  Array",96,Enum.KeyCode.F)
 local walk = button("M  Court",0,Enum.KeyCode.M)
 local weather = button("C  Clouds",0,Enum.KeyCode.C)
 local high = button("H  Vista",96,Enum.KeyCode.H)
+local front = button("V  Full view",96,Enum.KeyCode.V)
+front.Position = UDim2.new(.5,96,1,-114)
 refresh = function()
+    front.Text = if view==Enum.KeyCode.V then "V  Return" else "V  Full view"
     tour.Position = UDim2.new(.5,-96,1,-6)
     gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
+    front.Visible = gate.Visible or view==Enum.KeyCode.V
     ui:SetAttribute("AtGallery",gate.Visible)
     sun.Visible = routes ~= nil or inLake() == true
     if routes then sun.Position = UDim2.new(.5,96,1,-78) end
@@ -755,7 +775,7 @@ if routes then
     player:GetAttributeChangedSignal("BrowsingGallery"):Connect(function() travelMenu.Visible=false end)
 end
 input.InputBegan:Connect(function(key, handled)
-    if handled or player:GetAttribute("BrowsingGallery") then return end
+    if handled or browsing() then return end
     if travelMenu then
         if key.KeyCode == Enum.KeyCode.J and not input:IsKeyDown(Enum.KeyCode.LeftShift) then
             travelMenu.Visible = not travelMenu.Visible
@@ -1193,11 +1213,46 @@ if routes then
     end
     -- Four low banks per occupied district. Avoid placing particles at the camera.
     local wind=windField(workspace)
+    -- One local, unshadowed key for the nearest exhibit. The arrival
+    -- point is ten studs in front of its pivot. Keep the sky and lake intact.
+    local socket
+    local function exhibitLight(body,hour)
+        local target
+        local displays = body and active and (hour>=20 or hour<5) and workspace:FindFirstChild("Exhibits")
+        if displays then
+            local eye = body.Position
+            local nearest = 16
+            for _,model in displays:GetChildren() do
+                local pivot = model.PrimaryPart
+                if not pivot then continue end
+                local distance = (pivot.Position-eye).Magnitude
+                if distance < nearest then
+                    nearest,target = distance,pivot
+                end
+            end
+        end
+        if socket then
+            if target and socket.Parent==target then return end
+            socket:Destroy()
+            socket = nil
+        end
+        if not target then return end
+        socket = Instance.new("Attachment")
+        socket.Name = "ExhibitKey"
+        socket.Archivable = false
+        socket.Position = target.CFrame:VectorToObjectSpace(Vector3.new(-2,7,5))
+        local key = Instance.new("PointLight")
+        key.Color = Color3.fromRGB(255,222,176)
+        key.Range,key.Brightness,key.Shadows = 18,1.8,false
+        key.Parent = socket
+        socket.Parent = target
+    end
     local litFestival
     local lamps = {}
     local function gateLights(body)
         local festival
         local hour = lighting.ClockTime
+        exhibitLight(body,hour)
         if body and active and (hour>=17 or hour<7) and (body.Position-Vector3.new(0,8,47)).Magnitude<115 then
             local gate = workspace:FindFirstChild("Assembly")
             festival = gate and gate:FindFirstChild("Festival")
@@ -1480,7 +1535,7 @@ if run:IsStudio() then
     end
     input.InputBegan:Connect(function(key,handled)
         if focused == nil then focused = true end
-        if not focused or handled or testing then return end
+        if not focused or handled or testing or browsing() then return end
         if key.KeyCode == Enum.KeyCode.J and (not routes or input:IsKeyDown(Enum.KeyCode.LeftShift)) then
             usedBoxes = true
             if #boxes > 0 then clearBoxes() return end

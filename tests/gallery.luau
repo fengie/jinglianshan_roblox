@@ -151,18 +151,36 @@ local function signal()
     return {Connect=function(self, fn) self.fire=fn end}
 end
 local strip = {}
-local function text() return {Activated=signal(), Destroy=function() end} end
+local function text(_,label) return {Text=label,Activated=signal(),Destroy=function(self) self.dead=true end} end
 local function pretty(key) return key end
 local function accent() end
 local screen={AbsoluteSize={X=1296,Y=804}, GetPropertyChangedSignal=signal}
-local heading, Instance = {},{new=function() end}
+local changed,query=signal(),""
+local search=setmetatable({GetPropertyChangedSignal=function(_,key)
+    assert(key=="Text")
+    return changed
+end,ReleaseFocus=function() end},{
+    __index=function(_,key) if key=="Text" then return query end end,
+    __newindex=function(self,key,value)
+        if key~="Text" then rawset(self,key,value) return end
+        if value~=query then query=value changed.fire() end
+    end,
+})
+local Instance = {new=function() end}
 local open, prev, nextItem, turn, close, home, go = text(),text(),text(),text(),text(),text(),text()
 local rail, panel, method, title, camera = {},{UIScale={}},{},{},{}
 local preview = {AbsoluteSize={X=340,Y=170}, GetPropertyChangedSignal=signal}
 local player = {CharacterRemoving=signal(), SetAttribute=function(self,k,v) self[k]=v end}
 local views = {GetAttribute=function() return true end, GetAttributeChangedSignal=signal}
 local prompts = {Enabled=true}
-local visit = {FireServer=function(self,key) self.key=key end}
+player.Character={}
+local visit = {OnClientEvent=signal(),calls=0,FireServer=function(self,key,id,origin)
+    assert(origin and origin==player.Character)
+    self.key,self.id=key,id
+    self.calls+=1
+end}
+local taskTimeout
+local task={delay=function(_,callback) taskTimeout=callback end}
 local Enum = {ScrollingDirection={Y=1,X=2}}
 local function xy(x,y) return {X=x,Y=y} end
 local UDim2, Vector2 = {fromOffset=xy},{new=xy}
@@ -171,11 +189,18 @@ local point = setmetatable({Magnitude=1},{__add=identity,__mul=identity})
 point.Unit, point.Position = point, point
 local function position() return point end
 local CFrame = {identity=point,new=position,Angles=position,lookAt=position}
-local Vector3 = {new=position}
+local Vector3 = {new=function(x,y,z)
+    return setmetatable({X=x,Y=y,Z=z,Unit=point},getmetatable(point))
+end}
+local Color3 = {fromRGB=vector.create}
 local rows, live, count = {},0,0
 local catalogue = {GetChildren=function() return rows end}
 local function addRow(name,value) table.insert(rows,{Name=name,Value=value}) end
 local function find(self,key) return self[key] end
+local tower = {}
+local function towerFrame(y)
+    return setmetatable({Position=point,Y=y},{__add=function(self,v) return towerFrame(self.Y+v.Y) end})
+end
 local kit, props = {FindFirstChild=find},{FindFirstChild=find}
 local function addItem(name,kind)
     count += 1
@@ -186,14 +211,65 @@ local function addItem(name,kind)
     function item:Clone()
         if not self.Archivable or self.nilCopy then return nil end
         live += 1
-        return {Name=name,PrimaryPart=not self.incomplete,
+        local copy={Name=name,PrimaryPart=not self.incomplete,FindFirstChild=find,
             PivotTo=function(self) assert(self.PrimaryPart) end,
             GetBoundingBox=function() return point,point end,
             Destroy=function(self) assert(not self.dead) self.dead=true live -= 1 end}
+        if name=="SteamTower" then
+            for key,y in tower do copy[key]={CFrame=towerFrame(y),Position=Vector3.new(0,y,0)} end
+        end
+        return copy
     end
 end
 -- ROWS
+Enum.CoreGuiType={Chat=1}
+local core={enabled=true}
+function core:GetCoreGuiEnabled(k) assert(k==1) return self.enabled end
+function core:SetCoreGuiEnabled(k,v) assert(k==1) self.enabled=v end
+local plays,voices=0,0
+local guiService = {ReducedMotionEnabled=false}
+local game = {GetService=function(_,name) assert(name=="GuiService") return guiService end}
+Enum.PartType = {Ball="Ball"}
+local vapour = {}
+function Instance.new(kind)
+    if kind=="Part" then
+        local wisp={Destroy=function(self) assert(vapour[self]) vapour[self]=nil end}
+        vapour[wisp]=true
+        return wisp
+    end
+    if kind~="Sound" then return end
+    voices+=1
+    return {IsLoaded=true,Stop=function() end,Destroy=function() voices-=1 end,
+        Play=function() plays+=1 end}
+end
+local tick,ready,sample
+local heartbeat = {Connect=function(_,fn)
+    assert(not tick)
+    tick=fn
+    return {Disconnect=function() tick=nil end}
+end}
+local residents = {study=function(kick)
+    if not ready then return end
+    live+=1
+    return {Destroy=function() live-=1 end},function(t) sample={kick,t} return .8 end
+end}
 -- CONTROLS
+local function compareLight()
+    local copy,view,yaw,pose,calls = model,camera.CFrame,angle,sample,visit.calls
+    assert(light.Text=="Soft light" and preview.Ambient==vector.create(171,176,188))
+    local original=preview.LightDirection
+    for _,key in {{1,"West light"},{-1,"East light"}} do
+        light.Activated.fire()
+        assert(light.Text==key[2] and preview.LightDirection.X==key[1])
+        assert(preview.LightDirection.Y==-.25 and preview.LightDirection.Z==-.18)
+        assert(preview.Ambient==vector.create(85,93,112))
+    end
+    light.Activated.fire()
+    local restored=preview.LightDirection
+    assert(restored.X==original.X and restored.Y==original.Y and restored.Z==original.Z)
+    assert(preview.Ambient==vector.create(171,176,188) and light.Text=="Soft light")
+    assert(copy==model and view==camera.CFrame and yaw==angle and pose==sample and calls==visit.calls)
+end
 open.Activated.fire()
 local first = model
 local second = sections[1].names[2]
@@ -211,6 +287,37 @@ prev.Activated.fire()
 source.Archivable=false
 nextItem.Activated.fire()
 go.Activated.fire()
+assert(panel.Visible and model.Name==first.Name and not prompts.Enabled)
+local previous=visit.id
+search.Text="Steam Tower"
+matches[1].Activated.fire()
+assert(model.Name==first.Name and visit.id==previous)
+search.Text=""
+local oldTimeout=taskTimeout
+home.Activated.fire()
+assert(visit.calls==1)
+visit.OnClientEvent.fire(previous,"Stand up to travel")
+assert(panel.Visible and method.Text=="Stand up to travel" and live==1)
+home.Activated.fire()
+assert(visit.key=="Home" and visit.id~=previous)
+visit.OnClientEvent.fire(previous,true)
+oldTimeout()
+assert(panel.Visible and method.Text=="Travelling...")
+taskTimeout()
+assert(panel.Visible and method.Text:find("unconfirmed"))
+close.Activated.fire()
+open.Activated.fire()
+visit.OnClientEvent.fire(visit.id,true)
+assert(panel.Visible)
+go.Activated.fire()
+local interrupted=visit.id
+player.CharacterRemoving.fire()
+player.Character={}
+open.Activated.fire()
+go.Activated.fire()
+visit.OnClientEvent.fire(interrupted,true)
+assert(panel.Visible and visit.id~=interrupted)
+visit.OnClientEvent.fire(visit.id,true)
 assert(visit.key==first.Name and live==0 and prompts.Enabled and views.Enabled)
 source.Archivable=true
 local key=first.Name
@@ -227,8 +334,78 @@ close.Activated.fire()
 assert(not prompts.Enabled and not player.BrowsingGallery)
 open.Activated.fire()
 assert(model.Name==key and go.Visible)
+tabs[2].Activated.fire()
+assert(model.Name==key and not tick)
+ready=true
+tabs[2].Activated.fire()
+tick(.4)
+assert(not sample[1] and sample[2]==.4)
+go.Activated.fire()
+assert(not tick and not visit.key)
+nextItem.Activated.fire()
+turn.Activated.fire()
+assert(math.abs(sample[2]-.55)<.001)
+compareLight()
+prev.Activated.fire()
+assert(sample[2]<.001)
+chips[2].Activated.fire()
+assert(sample[1] and tick and live==1 and not core.enabled)
+tick(.78)
+tick(.04)
+assert(plays==0 and voices==1)
+chips[3].Activated.fire()
+tick(1.95)
+tick(.05)
+tick(.04)
+assert(plays==1)
+tick(1.98)
+assert(plays==1)
+prev.Activated.fire()
+assert(plays==1 and not tick)
+go.Activated.fire()
+player.CharacterRemoving.fire()
+assert(not tick and live==0 and core.enabled and voices==0)
+core.enabled=false
+open.Activated.fire()
+assert(tick and sample[1])
+tabs[1].Activated.fire()
+assert(not tick and go.Text=="Visit exhibit")
 local seen, patches=0,0
+local kept=model
+search.Text=".*"
+assert(#matches==1 and matches[1].Text=="No match · Clear" and model==kept)
+matches[1].Activated.fire()
+assert(search.Text=="" and tabs[1].Visible and model==kept)
+search.Text="sTeAm  ToWeR"
+local stale=matches[1]
+search.Text="spice"
+stale.Activated.fire()
+assert(stale.dead and model==kept)
+matches[1].Activated.fire()
+assert(model.Name=="SpiceBins" and sections[selected].name=="Food & Water")
+assert(method.Text:find("scoop"))
+local found=0
 for i,row in sections do
+    for j,name in row.names do
+        search.Text=name:lower()
+        assert(#matches>0 and not tabs[1].Visible)
+        local hit
+        for _,b in matches do if b.Text==name then hit=b end end
+        assert(hit,name)
+        hit.Activated.fire()
+        assert(selected==i and slot==j and #matches==0 and tabs[i].Visible,name)
+        if row~=motion then assert(model.Name==name) end
+        found+=1
+    end
+end
+assert(found==count+#motion.names)
+search.Text="fruit"
+close.Activated.fire()
+open.Activated.fire()
+assert(search.Text=="" and #matches==0 and tabs[1].Visible)
+print("Find a piece passed",found)
+for i,row in sections do
+    if row==motion then continue end
     tabs[i].Activated.fire()
     local firstChoice=chips[1]
     for j,name in row.names do
@@ -236,11 +413,62 @@ for i,row in sections do
         assert(chips[1]==firstChoice)
         turn.Activated.fire()
         assert(model.Name==name)
+        assert(vent.Visible==(name=="SteamTower"))
+        if name=="HerbRack" then assert(method.Text:find("sprigs")) end
+        if name=="BookShelf" then assert(method.Text:find("books")) end
+        if name=="SteamTower" then assert(method.Text:find("lid knock twice")) end
+        if row.name=="Rain Court" then assert(method.Text:find("Visit either bay")) end
+        if vent.Visible then
+            local closed,grip=model.Lid0.CFrame,model.Handle0.CFrame
+            vent.Activated.fire()
+            tick(.16)
+            assert(model.Lid0.CFrame.Y>6.8 and math.abs(model.Handle0.CFrame.Y-model.Lid0.CFrame.Y-.32)<.001)
+            assert(model.Lid0.CFrame.Y==model.Lid1.CFrame.Y and model.Handle0.CFrame.Y==model.Handle1.CFrame.Y)
+            tick(.50)
+            local clouds=0
+            for wisp in vapour do
+                assert(wisp.Parent==preview and wisp.Transparency<1 and not wisp.CanCollide)
+                clouds+=1
+            end
+            assert(clouds==6)
+            local high = ventHeight
+            turn.Activated.fire()
+            assert(ventHeight==high and high>tower.Lid0+plumeHeight)
+            compareLight()
+            tick(1.31)
+            assert(not tick and not next(vapour) and model.Lid0.CFrame==closed and model.Handle0.CFrame==grip)
+            for key,y in tower do assert(model[key].CFrame.Y==y) end
+            guiService.ReducedMotionEnabled=true
+            vent.Activated.fire()
+            assert(not tick and model.Lid0.CFrame.Y>closed.Y and vent.Text=="Clear steam")
+            vent.Activated.fire()
+            assert(not next(vapour) and model.Lid0.CFrame==closed)
+            guiService.ReducedMotionEnabled=false
+            vent.Activated.fire()
+            nextItem.Activated.fire()
+            assert(not tick and not next(vapour) and not vent.Visible)
+            prev.Activated.fire()
+            assert(model.Name==name and vent.Visible and not tick)
+            local lid=tower.Lid1
+            tower.Lid1=nil
+            choose(i,j)
+            assert(not vent.Visible and not method.Text:find("knock"))
+            tower.Lid1=lid
+            choose(i,j)
+            assert(vent.Visible and method.Text:find("knock"))
+        end
         local originalModel,originalAngle=model,angle
+        compareLight()
         for _,size in {xy(1296,804),xy(320,568),xy(519,700),xy(520,700),xy(568,320)} do
             screen.AbsoluteSize=size
             resize()
             local vertical=size.X<520 and size.Y>size.X
+            assert(search.Position.Y+search.Size.Y<=rail.Position.Y)
+            assert(search.Position.X+search.Size.X<=(if vertical then strip else title).Position.X)
+            assert(title.Position.X+title.Size.X<=light.Position.X)
+            assert(light.Position.X+light.Size.X<=close.Position.X)
+            assert(close.Position.X+close.Size.X<=panel.Size.X)
+            assert(light.Position.Y+light.Size.Y<=preview.Position.Y)
             local axis=if vertical then "Y" else "X"
             local visible=0
             for k,b in chips do
@@ -275,5 +503,5 @@ for i,row in sections do
 end
 player.CharacterRemoving.fire()
 assert(live==0 and not prompts.Enabled and views.Enabled and not player.BrowsingGallery)
-assert(seen==count and patches>0)
+assert(seen==count and patches>0 and voices==0 and not core.enabled)
 print("Main gallery recovery passed",seen,patches)
