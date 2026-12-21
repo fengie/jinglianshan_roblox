@@ -660,10 +660,10 @@ local ward = button("F  Array",96,Enum.KeyCode.F)
 local walk = button("M  Court",0,Enum.KeyCode.M)
 local weather = button("C  Clouds",0,Enum.KeyCode.C)
 local high = button("H  Vista",96,Enum.KeyCode.H)
-local front = button("V  Facade",-96,Enum.KeyCode.V)
-front.Position = UDim2.new(.5,-96,1,-78)
+local front = button("V  Full view",96,Enum.KeyCode.V)
+front.Position = UDim2.new(.5,96,1,-114)
 refresh = function()
-    front.Text = if view==Enum.KeyCode.V then "V  Return" else "V  Facade"
+    front.Text = if view==Enum.KeyCode.V then "V  Return" else "V  Full view"
     tour.Position = UDim2.new(.5,-96,1,-6)
     gate.Visible = not view and not inLake() and not (player.Character and player.Character:GetAttribute("InCourt"))
     front.Visible = gate.Visible or view==Enum.KeyCode.V

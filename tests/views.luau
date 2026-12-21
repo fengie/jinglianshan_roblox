@@ -60,6 +60,30 @@ end
 print("100 sect view cycles restored camera, prompts and layers with service doubles")
 
 
+local function checkControls(width,height)
+    local gui,jade,gold,paper,ink=ui,{},{},{},{}
+    local function practice() end
+    local function toggle() end
+    -- GALLERY_CONTROLS
+    local function bounds(b)
+        local sx,dx,sy,dy=unpack(b.Position)
+        local w,h=unpack(b.Size)
+        local x=width*sx+dx-w*b.AnchorPoint[1]
+        local y=height*sy+dy-h*b.AnchorPoint[2]
+        assert(x>=0 and y>=0 and x+w<=width and y+h<=height,b.Text)
+        return x,y,x+w,y+h
+    end
+    local left,top,right,bottom=bounds(front)
+    assert(left>width/2 or right<width/2,"Keep the centre of the gate clear")
+    for _,b in {open,formButton,launch} do
+        local x,y,r,d=bounds(b)
+        assert(right<x or r<left or bottom<y or d<top,front.Text.." overlaps "..b.Text)
+    end
+end
+checkControls(320,640)
+checkControls(640,320)
+checkControls(1280,720)
+
 local resize
 function cam:GetPropertyChangedSignal(name)
     assert(name=="ViewportSize" and not resize)
@@ -76,9 +100,10 @@ for _,enabled in {true,false} do
     front.Activated[1]()
     assert(front.Visible and front.Text=="V  Return" and resize)
     assert(game.ProximityPromptService.Enabled==enabled and game.Lighting.ExposureCompensation==.25)
-    for _,size in {{1280,720},{600,800},{320,640},{800,800},{1280,720}} do
+    for _,size in {{1280,720},{600,800},{320,640},{640,320},{800,800},{1280,720}} do
         cam.ViewportSize={X=size[1],Y=size[2]}
         resize()
+        checkControls(size[1],size[2])
         local x,y,z=unpack(cam.CFrame.Position)
         local half=(z-48)*math.tan(math.rad(cam.FieldOfView/2))
         -- Three 32-stud bays and a spire atop three 16-stud floors.

@@ -66,6 +66,16 @@ for source, case in [("src/Pilgrimage","server"), ("src/Cultivation","valley"), 
         assert script.count(marker) == 1
         script = script.replace(marker, "inspect=function() return online,offline,order,bindings,vault,token end\n"+marker)
     fixture = (here / f"{case}.luau").read_text(encoding="utf8")
+    if case == "views":
+        wardrobe = (here.parent / "bench/Wardrobe.client.luau").read_text(encoding="utf8")
+        # Include the neighbouring controls even when the doubles omit combat and travel.
+        controls = [
+            script[script.index("local formButton="):script.index("\nend\nlocal gate = button")],
+            script[script.index("local launch = button"):script.index("local close = button")],
+            wardrobe[wardrobe.index("local function box"):wardrobe.index("task.defer(")],
+        ]
+        assert fixture.count("-- GALLERY_CONTROLS") == 1
+        fixture = fixture.replace("-- GALLERY_CONTROLS", "\n".join(controls))
     if case == "server":
         client = (here.parent / "src/Wayfinder.client.luau").read_text(encoding="utf8")
         layout = client[client.index("local function fitObjective()"):client.index("panel.BackgroundTransparency")]
