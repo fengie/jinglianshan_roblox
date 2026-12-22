@@ -105,6 +105,17 @@ function Schedule.courtesy(actor,now)
     return ease(4,32)-ease(39,70),ease(9,37)-ease(44,75),ease(12,37)-ease(48,83)
 end
 
+-- Keep the eyes shut through the nod, then release the smile before patrol.
+function Schedule.expression(actor,now)
+    if actor.reaction~=reply or now>=actor.rejoin then return 0,0 end
+    local age = now-actor.rejoin+1.2
+    local function smooth(a,b)
+        local t = math.clamp((age-a)/(b-a),0,1)
+        return t*t*(3-2*t)
+    end
+    return smooth(.19,.29)-smooth(.56,.70),smooth(.64,.92)-smooth(1.02,1.2)
+end
+
 function Schedule.interrupt(actor,kind,now,face)
     local hit = kind=="Hit"
     if not hit and (kind~="Greet" or now<actor.rejoin) then return false end

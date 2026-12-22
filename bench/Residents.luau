@@ -168,14 +168,13 @@ local function traveller(rig,actor)
     end
 end
 
--- One client mesh shared by the two duty rigs. Leave the original visible on failure.
-local portrait, editable, pending = nil, nil, {}
-local attempted = false
-local function makePortrait()
+-- Duty rigs can greet independently. Never deform a shared client mesh.
+local portraits = {}
+local function makePortrait(state)
     local assets = game:GetService("AssetService")
     local data = game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.Portrait.Value)
     local mesh = assert(assets:CreateEditableMesh(), "mesh budget exhausted")
-    editable = mesh
+    state.mesh = mesh
     local vertices, colors = {}, {}
     for i, p in data[1] do
         vertices[i] = mesh:AddVertex(Vector3.new(-p[1],p[2],-p[3])*.00034)
@@ -191,15 +190,21 @@ local function makePortrait()
         mesh:SetFaceColors(mesh:AddTriangle(a,b,d),{id,id,id})
         mesh:SetFaceColors(mesh:AddTriangle(d,b,a),{id,id,id})
     end
+    state.rows = {}
+    local function offset(row,k)
+        return Vector3.new(-row[k],row[k+1],-row[k+2])*.00034
+    end
+    for _,row in data[3] do
+        local id = vertices[row[1]]
+        table.insert(state.rows,{id,mesh:GetPosition(id),offset(row,2),offset(row,5)})
+    end
     local part = assets:CreateMeshPartAsync(Content.fromObject(mesh))
     part.Name,part.Color,part.Massless = "Portrait",Color3.new(1,1,1),true
     part.CanCollide,part.CanTouch,part.CanQuery = false,false,false
     return part
 end
 
-local function dress(rig)
-    if not rig.Parent or not rig:FindFirstChild("Head") then return end
-    local face = portrait:Clone()
+local function dress(rig,face)
     face.CFrame = rig.Head.CFrame*CFrame.new(0,.1,0)
     local weld = Instance.new("WeldConstraint")
     weld.Part0,weld.Part1,weld.Parent = rig.Head,face,face
@@ -210,24 +215,27 @@ local function dress(rig)
     rig.Head.Transparency,rig.Hair.Transparency,rig.Knot.Transparency = 1,1,1
 end
 
-local function fitPortrait(rig)
-    if portrait then dress(rig) return end
-    if attempted then
-        if pending then table.insert(pending,rig) end
-        return
+local function fitPortrait(rig,actor)
+    if closed or #portraits>=2 then return end
+    local state = {blink=0,smile=0}
+    table.insert(portraits,state)
+    local function release()
+        local i = table.find(portraits,state)
+        if i then table.remove(portraits,i) end
+        if actor.expression==state then actor.expression=nil end
+        if state.mesh then state.mesh:Destroy() state.mesh=nil end
     end
-    attempted = true
-    table.insert(pending,rig)
+    state.release = release
     task.spawn(function()
-        local ok,result = pcall(makePortrait)
-        if ok and not closed then
-            portrait = result
-            for _,target in pending do dress(target) end
-        else
+        local ok,result = pcall(makePortrait,state)
+        if not ok or closed or not rig.Parent or not rig:FindFirstChild("Head") then
             if ok then result:Destroy() else warn("Gallery portrait unavailable",result) end
-            if editable then editable:Destroy() editable=nil end
+            release()
+            return
         end
-        pending = nil
+        dress(rig,result)
+        actor.expression = state
+        rig.Destroying:Once(release)
     end)
 end
 
@@ -266,7 +274,7 @@ local function create(actor)
         end)
     end
     rig.Parent = actor.folder
-    if actor.duty and actor.folder.Name=="PeakLife" then fitPortrait(rig) end
+    if actor.duty and actor.folder.Name=="PeakLife" then fitPortrait(rig,actor) end
     -- R6 can restore torso collision on insertion even with its state machine off.
     for _,part in rig:GetChildren() do
         if part:IsA("BasePart") then
@@ -434,6 +442,17 @@ function residents.step(list,view,clock)
                 bow = -.2
             end
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
+            local state = actor.expression
+            if state then
+                local blink,smile = Schedule.expression(actor,clock)
+                if not near then blink,smile = 0,0 end
+                if state.blink~=blink or state.smile~=smile then
+                    for _,row in state.rows do
+                        state.mesh:SetPosition(row[1],row[2]+row[3]*blink+row[4]*smile)
+                    end
+                    state.blink,state.smile = blink,smile
+                end
+            end
             local courtesy,freeSleeve = 0,0
             if near and pose=="Bow" and actor.ties and clock<actor.rejoin then
                 local nod,lift,free = Schedule.courtesy(actor,clock)
@@ -457,8 +476,7 @@ end
 
 function residents.close()
     closed = true
-    if portrait then portrait:Destroy() portrait=nil end
-    if editable and not pending then editable:Destroy() editable=nil end
+    for i=#portraits,1,-1 do portraits[i].release() end
     if prototype then prototype:Destroy() prototype=nil end
 end
 return residents

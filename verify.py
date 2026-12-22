@@ -103,8 +103,13 @@ def check(doc):
     assert loom == [Path("bench/loom.json").read_text(encoding="utf8")]
     portrait = child(storage,"Portrait").findtext("Properties/string[@name='Value']")
     assert portrait == Path("bench/portrait.json").read_text(encoding="utf8")
-    points, faces = json.loads(portrait)
-    assert len(points)==1445 and len(faces)==1798
+    points, faces, controls = json.loads(portrait)
+    assert len(points)==1545 and len(faces)==1894
+    assert len(controls)==len({row[0] for row in controls})==464
+    assert all(len(row)==7 and 1<=row[0]<=len(points) and any(row[1:]) and
+               all(type(d) is int and abs(d)<450 for d in row[1:]) for row in controls)
+    assert min(row[2] for row in controls)<-250
+    assert max(row[5] for row in controls)>=120
     assert all(1<=min(a,b,c) and max(a,b,c)<=len(points) and len({a,b,c})==3 and 0<=color<=0xffffff
                for a,b,c,color in faces)
     flags = [it.findtext("Properties/bool[@name='Value']") for it in
