@@ -155,6 +155,14 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([args.luau,str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = modules["Residents"]
+    points,faces,controls = json.loads((here.parent/"bench/portrait.json").read_text())
+    # Keep the moving ribbons separate from facial controls and their roots pinned.
+    for start in (838,881,1268,1311):
+        strand=set(range(start,start+21))
+        panels=[t for t in faces if strand.intersection(t[:3])]
+        assert len(panels)==19 and all(set(t[:3])<=strand and t[3] in (0x28243e,0x1b172d) for t in panels)
+        assert not strand.intersection(row[0] for row in controls)
+        assert points[start-1][1]==2150 and points[start+19][1]<-1000
     gradient = presenter[presenter.index("local function complexion"):presenter.index("local function makePortrait")]
     gradient += """
 local p = {910,-510,1230}

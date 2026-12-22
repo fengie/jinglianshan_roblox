@@ -105,6 +105,19 @@ function Schedule.courtesy(actor,now)
     return ease(4,32)-ease(39,70),ease(9,37)-ease(44,75),ease(12,37)-ease(48,83)
 end
 
+-- Two damped impulses follow the downstroke and the rise. Sample by age
+-- so a missed frame or returning to the portrait cannot accumulate drift.
+function Schedule.hair(actor,now)
+    if actor.reaction~=reply or now>=actor.rejoin then return 0 end
+    local age=now-actor.rejoin+1.2
+    local function impulse(t)
+        if t<=0 then return 0 end
+        return math.exp(-5*t)*math.sin(13*t)
+    end
+    local endWeight=math.clamp((1.2-age)/.23,0,1)
+    return (impulse(age-.10)-.82*impulse(age-.57))*endWeight*endWeight
+end
+
 -- Keep the eyes shut through the nod, then release the smile before patrol.
 function Schedule.expression(actor,now)
     if actor.reaction~=reply or now>=actor.rejoin then return 0,0,0 end

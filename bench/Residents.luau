@@ -172,6 +172,10 @@ end
 local portraits = {}
 -- Rest coordinates of the Sun Loom head. Leave the eyes, lip and hair ribbons alone.
 local function complexion(p,c)
+    if c==0x514869 then
+        local sheen=math.exp(-((p[2]-1220)/460)^2)
+        return 0x302941+math.round(52*sheen)*0x010101
+    end
     if c==0x20bbac or c==0x075460 then
         local t=math.clamp((-p[2]-25)/260,0,1)
         local scale=if c==0x20bbac then 1 else .59
@@ -223,6 +227,18 @@ local function makePortrait(state)
         mesh:SetFaceColors(mesh:AddTriangle(a,b,d),{x,y,z})
         mesh:SetFaceColors(mesh:AddTriangle(d,b,a),{z,y,x})
     end
+    -- Two long tapered ribbons on each side. Their upper rows and the
+    -- separate short sheen strips stay pinned above the bending section.
+    state.tips = {}
+    for _,start in {838,881,1268,1311} do
+        for j=12,20 do
+            local i=start+j
+            local t=(math.floor(j/2)-5)/5
+            local side=math.sign(data[1][i][1])
+            local sway=Vector3.new(-side*.025,.009,-.074)*(t*t)
+            table.insert(state.tips,{vertices[i],mesh:GetPosition(vertices[i]),sway})
+        end
+    end
     state.rows = {}
     local function offset(row,k)
         return Vector3.new(-row[k],row[k+1],-row[k+2])*.00034
@@ -252,7 +268,7 @@ end
 
 local function fitPortrait(rig,actor)
     if closed or #portraits>=2 then return end
-    local state = {blink=0,smile=0,notice=0}
+    local state = {blink=0,smile=0,notice=0,hair=0}
     table.insert(portraits,state)
     local function release()
         local i = table.find(portraits,state)
@@ -479,6 +495,13 @@ function residents.step(list,view,clock)
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
             local state = actor.expression
             if state then
+                local hair=if near then Schedule.hair(actor,clock) else 0
+                if state.hair~=hair then
+                    for _,tip in state.tips do
+                        state.mesh:SetPosition(tip[1],tip[2]+tip[3]*hair)
+                    end
+                    state.hair=hair
+                end
                 local blink,smile,notice = Schedule.expression(actor,clock)
                 if not near then blink,smile,notice = 0,0,0 end
                 if state.blink~=blink or state.smile~=smile or state.notice~=notice then
