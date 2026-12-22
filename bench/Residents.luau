@@ -122,6 +122,25 @@ local function traveller(rig,actor)
     end
     local gold = "efbb64"
     local cinnabar = actor.seedBase%20 == 1
+    -- Two shallow enamel settings attached to the torso, independent of mesh permissions.
+    local function setting(y,r)
+        for layer,tint in {gold,"0e605d","8dfadd"} do
+            local bead = Instance.new("Part")
+            bead.Name = "SunLoomClasp"
+            bead.Shape = Enum.PartType.Ball
+            bead.Color = Color3.fromHex(tint)
+            bead.Material = if layer==1 then Enum.Material.Metal else Enum.Material.SmoothPlastic
+            local size = r*(1.33-.33*layer)
+            bead.Size = Vector3.new(size,size,.12)
+            bead.CanCollide,bead.CanTouch,bead.CanQuery,bead.Massless = false,false,false,true
+            bead.CFrame = rig.Torso.CFrame*CFrame.new(0,y,-.59-.046*layer)
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0,weld.Part1,weld.Parent = rig.Torso,bead,bead
+            bead.Parent = rig
+        end
+    end
+    setting(.57,.41)
+    setting(-.62,.32)
     actor.ties = {}
     actor.tieHeading = nil
     for _,side in {-1,1} do
@@ -267,11 +286,12 @@ local function form(kick,phase)
     return arms,wave,leg,bow
 end
 
-local function poseRig(joints,blend,stride,look,arms,wave,leg,bow)
+local function poseRig(joints,blend,stride,look,arms,wave,leg,bow,courtesy)
     for i,j in joints do
         local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
             elseif i==3 then leg-stride elseif i==4 then stride else bow
-        local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,0)*j[3]
+        local inward = if i==1 then -.48 elseif i==2 then .61 else 0
+        local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,inward*(courtesy or 0))*j[3]
         j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
     end
 end
@@ -414,7 +434,12 @@ function residents.step(list,view,clock)
                 bow = -.2
             end
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
-            poseRig(actor.joints,blend,stride,look,arms,wave,leg,bow)
+            local courtesy = 0
+            if near and pose=="Bow" and actor.ties and clock<actor.rejoin then
+                local nod,lift = Schedule.courtesy(actor,clock)
+                bow,arms,wave,courtesy = -.49*nod,.83*lift,-.17*lift,lift
+            end
+            poseRig(actor.joints,blend,stride,look,arms,wave,leg,bow,courtesy)
         end
         actor.strideView = strideView
     end
