@@ -172,6 +172,12 @@ end
 local portraits = {}
 -- Rest coordinates of the Sun Loom head. Leave the eyes, lip and hair ribbons alone.
 local function complexion(p,c)
+    if c==0x20bbac or c==0x075460 then
+        local t=math.clamp((-p[2]-25)/260,0,1)
+        local scale=if c==0x20bbac then 1 else .59
+        return math.round(scale*(21+80*t*t))*65536
+            +math.round(scale*(60+169*t))*256+math.round(scale*(83+126*t))
+    end
     if c~=0xffc9a5 and c~=0xf9ad88 and c~=0xe99779 and c~=0xad5b53 and c~=0xf2a084 then
         return c
     end
@@ -206,7 +212,11 @@ local function makePortrait(state)
         end
         return colors[c]
     end
+    local brows = {}
     for _, tri in data[2] do
+        if tri[4]==0x352f4c then
+            for k=1,3 do brows[tri[k]]=true end
+        end
         local x,y,z = corner(tri[1],tri[4]),corner(tri[2],tri[4]),corner(tri[3],tri[4])
         local a,b,d = vertices[tri[1]],vertices[tri[2]],vertices[tri[3]]
         -- Thin hair and eyelid ribbons are visible from either side.
@@ -219,7 +229,9 @@ local function makePortrait(state)
     end
     for _,row in data[3] do
         local id = vertices[row[1]]
-        table.insert(state.rows,{id,mesh:GetPosition(id),offset(row,2),offset(row,5)})
+        local brow=brows[row[1]]
+        local response=if brow then (if data[1][row[1]][1]>0 then 1.6 else 1.05) else 0
+        table.insert(state.rows,{id,mesh:GetPosition(id),offset(row,2),offset(row,5),response})
     end
     local part = assets:CreateMeshPartAsync(Content.fromObject(mesh))
     part.Name,part.Color,part.Massless = "Portrait",Color3.new(1,1,1),true
@@ -240,7 +252,7 @@ end
 
 local function fitPortrait(rig,actor)
     if closed or #portraits>=2 then return end
-    local state = {blink=0,smile=0}
+    local state = {blink=0,smile=0,notice=0}
     table.insert(portraits,state)
     local function release()
         local i = table.find(portraits,state)
@@ -467,13 +479,13 @@ function residents.step(list,view,clock)
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
             local state = actor.expression
             if state then
-                local blink,smile = Schedule.expression(actor,clock)
-                if not near then blink,smile = 0,0 end
-                if state.blink~=blink or state.smile~=smile then
+                local blink,smile,notice = Schedule.expression(actor,clock)
+                if not near then blink,smile,notice = 0,0,0 end
+                if state.blink~=blink or state.smile~=smile or state.notice~=notice then
                     for _,row in state.rows do
-                        state.mesh:SetPosition(row[1],row[2]+row[3]*blink+row[4]*smile)
+                        state.mesh:SetPosition(row[1],row[2]+row[3]*blink+row[4]*(smile+row[5]*notice))
                     end
-                    state.blink,state.smile = blink,smile
+                    state.blink,state.smile,state.notice = blink,smile,notice
                 end
             end
             local courtesy,freeSleeve = 0,0

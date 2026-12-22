@@ -107,13 +107,15 @@ end
 
 -- Keep the eyes shut through the nod, then release the smile before patrol.
 function Schedule.expression(actor,now)
-    if actor.reaction~=reply or now>=actor.rejoin then return 0,0 end
+    if actor.reaction~=reply or now>=actor.rejoin then return 0,0,0 end
     local age = now-actor.rejoin+1.2
     local function smooth(a,b)
         local t = math.clamp((age-a)/(b-a),0,1)
         return t*t*(3-2*t)
     end
-    return smooth(.19,.29)-smooth(.56,.70),smooth(.64,.92)-smooth(1.02,1.2)
+    -- Recognition leads the nod. The smile arrives as the eyes reopen.
+    local notice=smooth(0,.14)-smooth(.22,.52)
+    return smooth(.19,.29)-smooth(.56,.70),smooth(.64,.92)-smooth(1.02,1.2),notice
 end
 
 function Schedule.interrupt(actor,kind,now,face)
