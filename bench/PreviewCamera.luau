@@ -115,7 +115,12 @@ local function bind(view, panel, resetPreset)
         end
     end)
     input.InputEnded:Connect(function(event)
-        if event.UserInputType == mouse then cancel() end
+        if event.UserInputType == mouse then
+            -- Fast drags can finish between movement samples. Only consume the remainder.
+            local delta = point(event)-last
+            if delta.Magnitude > 0 then move(delta,mouse ~= kind.MouseButton1,1) end
+            cancel()
+        end
         for i,touch in touches do
             if touch.event == event then table.remove(touches,i) break end
         end

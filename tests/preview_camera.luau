@@ -59,7 +59,12 @@ assert(camera.CFrame.yaw<0 and camera.CFrame.pitch<0)
 assert(not hint.Visible)
 move(32,10000)
 assert(math.abs(camera.CFrame.pitch)<math.pi/2)
-input.InputEnded.fire(left)
+local yawBeforeRelease=camera.CFrame.yaw
+input.InputEnded.fire(event("MouseButton1",32,10000))
+assert(camera.CFrame.yaw==yawBeforeRelease)
+view.InputBegan.fire(left)
+input.InputEnded.fire(event("MouseButton1",24,0))
+assert(camera.CFrame.yaw<yawBeforeRelease)
 local released=camera.CFrame
 move(30,12)
 assert(camera.CFrame==released)
