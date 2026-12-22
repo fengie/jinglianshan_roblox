@@ -170,6 +170,26 @@ end
 
 -- Duty rigs can greet independently. Never deform a shared client mesh.
 local portraits = {}
+-- Rest coordinates of the Sun Loom head. Leave the eyes, lip and hair ribbons alone.
+local function complexion(p,c)
+    if c~=0xffc9a5 and c~=0xf9ad88 and c~=0xe99779 and c~=0xad5b53 and c~=0xf2a084 then
+        return c
+    end
+    local a=math.atan2(math.abs(p[1]),p[3])
+    local side=(1-math.cos(a))*.5
+    local function spot(x,y,w,h)
+        return math.exp(-((a-x)/w)^2-((p[2]-y)/h)^2)
+    end
+    local cheek=spot(.65,-510,.4,345)
+    local lid=spot(.49,-90,.41,255)
+    local jaw=spot(.6,-1500,1.1,430)
+    local glow=spot(0,580,.89,520)
+    local red=255-82*side-10*lid-6*jaw
+    local green=201-110*side-41*cheek-27*lid-22*jaw+9*glow
+    local blue=165-82*side-15*cheek-9*lid-11*jaw+10*glow
+    return math.round(red)*65536+math.round(green)*256+math.round(blue)
+end
+
 local function makePortrait(state)
     local assets = game:GetService("AssetService")
     local data = game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.Portrait.Value)
@@ -179,16 +199,19 @@ local function makePortrait(state)
     for i, p in data[1] do
         vertices[i] = mesh:AddVertex(Vector3.new(-p[1],p[2],-p[3])*.00034)
     end
-    for _, tri in data[2] do
-        local c = tri[4]
+    local function corner(i,base)
+        local c = complexion(data[1][i],base)
         if not colors[c] then
             colors[c] = mesh:AddColor(Color3.fromRGB(bit32.rshift(c,16),bit32.rshift(c,8)%256,c%256),1)
         end
-        local id = colors[c]
+        return colors[c]
+    end
+    for _, tri in data[2] do
+        local x,y,z = corner(tri[1],tri[4]),corner(tri[2],tri[4]),corner(tri[3],tri[4])
         local a,b,d = vertices[tri[1]],vertices[tri[2]],vertices[tri[3]]
         -- Thin hair and eyelid ribbons are visible from either side.
-        mesh:SetFaceColors(mesh:AddTriangle(a,b,d),{id,id,id})
-        mesh:SetFaceColors(mesh:AddTriangle(d,b,a),{id,id,id})
+        mesh:SetFaceColors(mesh:AddTriangle(a,b,d),{x,y,z})
+        mesh:SetFaceColors(mesh:AddTriangle(d,b,a),{z,y,x})
     end
     state.rows = {}
     local function offset(row,k)

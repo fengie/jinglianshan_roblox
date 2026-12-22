@@ -155,6 +155,17 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run([args.luau,str(duties)],check=True)
     people_test = Path(directory) / "residents.luau"
     presenter = modules["Residents"]
+    gradient = presenter[presenter.index("local function complexion"):presenter.index("local function makePortrait")]
+    gradient += """
+local p = {910,-510,1230}
+local warm = complexion(p,0xffc9a5)
+assert(warm==complexion({-910,-510,1230},0xe99779))
+assert(warm==complexion(p,0xf2a084))
+assert(bit32.extract(warm,8,8)+30 < bit32.extract(complexion({0,580,1660},0xffc9a5),8,8))
+assert(complexion(p,0x20bbac)==0x20bbac)
+"""
+    people_test.write_text(gradient,encoding="utf8")
+    subprocess.run([args.luau,str(people_test)],check=True)
     step = presenter[presenter.index("local function form("):presenter.index("function residents.close")]
     assert light.index("residents.step(motions") < light.index("if elapsed < 1/24")
     assert light.index("residents.step(if #ranks") < light.index("if elapsed < (if activeTown")
