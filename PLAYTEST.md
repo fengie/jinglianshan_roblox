@@ -354,3 +354,11 @@ for 0.2 seconds. Verify the counter still lands or misses on time and
 that the resident returns to its ordinary pose budget. Repeat with the
 camera turned away and unload mid-run. Restore Residents and its replay
 test together if movement, contact timing or frame cost regresses.
+
+## Preview controls
+
+Every model inspection surface, including customization, needs direct yaw and pitch, zoom in and out, screen-plane pan and a view reset independent of content changes. Reuse PreviewCamera on the existing ViewportFrame. Keep shortcuts optional and leave walking and the world camera alone.
+
+The starting gallery only offered fixed steps. Use the [Three.js OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) gesture conventions with original Luau and no added dependency. Follow Roblox [GuiObject](https://create.roblox.com/docs/reference/engine/classes/GuiObject) for local starts and [InputObject](https://create.roblox.com/docs/reference/engine/classes/InputObject) for movement and touch identity. Keep one camera per preview and no idle render loop. Input routing and frame cost need device checks.
+
+In Play try the portrait, Browse kit (including steam and the three-piece comparison) and the component checker. Drag left/right and above/below, wheel both ways and drag with right or middle to pan. Repeat with one finger and with two fingers moving together and apart. Change clothing while inspecting, then Reset view without undoing the change. Release outside, interrupt with focus loss and close mid-drag. Check reopening, a sibling selection, existing Turn and Face detail shortcuts, and ordinary movement and world zoom outside each panel. Check the world camera stays still during inspection.

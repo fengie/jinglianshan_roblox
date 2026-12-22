@@ -29,6 +29,7 @@ end
 local CFrame, UDim2, Color3 = {}, {new = function(...) return {...} end}, {fromHex = function(color) return color end}
 local index, angle, preview, busy = 1, 0, nil, false
 local function frame() turns += 1 end
+local function clearView() end
 -- HANDLERS
 local first = {Market="TeaCounter", Garden="StoneSeat", Craft="DyeVat", River="FruitCart", Road="Waystone", Shrine="ShrineRoof", Village="LatticeWall", Farm="RicePaddy"}
 assert(#names == 64)
@@ -254,6 +255,9 @@ local residents = {study=function(kick)
     live+=1
     return {Destroy=function() live-=1 end},function(t) sample={kick,t} return .8 end
 end}
+local function bindPreview()
+    return function(target,offset) camera.CFrame = CFrame.lookAt(target+offset,target) end, function() end
+end
 -- CONTROLS
 local function compareLight()
     local copy,view,yaw,pose,calls = model,camera.CFrame,angle,sample,visit.calls

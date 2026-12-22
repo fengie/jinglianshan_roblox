@@ -68,7 +68,7 @@ def verified_scripts(doc):
                for i in doc.iter("Item") if i.get("class").endswith("Script")]
     bench = Path(__file__).resolve().parent / "bench"
     expected = [(kind, file.split(".")[0],(bench/file).read_text(encoding="utf8"))
-                for kind,file in (("Script","Peers.server.luau"),("ModuleScript","Lantern.luau"),("LocalScript","Check.client.luau"),("ModuleScript","HerbStudy.luau"),("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","Profiles.luau"),
+                for kind,file in (("Script","Peers.server.luau"),("ModuleScript","Lantern.luau"),("LocalScript","Check.client.luau"),("ModuleScript","HerbStudy.luau"),("ModuleScript","Actors.luau"),("ModuleScript","Attire.luau"),("ModuleScript","PreviewCamera.luau"),("ModuleScript","Profiles.luau"),
                                   ("ModuleScript","Ledger.luau"),("LocalScript","Wardrobe.client.luau"),
                                   ("ModuleScript","Flow.luau"),("Script","Sect.server.luau"),("Script","Fit.server.luau"),("ModuleScript","Snap.luau"),("ModuleScript","Residents.luau"),("ModuleScript","Schedule.luau"),
                                   ("LocalScript","LightCheck.client.luau"),("LocalScript","Gallery.client.luau"))]
@@ -76,7 +76,7 @@ def verified_scripts(doc):
         raise ValueError("Restore gallery scripts")
     starters, = doc.findall("Item[@class='StarterPlayer']/Item[@class='StarterPlayerScripts']")
     server, = doc.findall("Item[@class='ServerScriptService']")
-    for owner, pair in ((storage, ("Actors","Flow","Attire")), (starters, ("Residents","Schedule","HerbStudy")),
+    for owner, pair in ((storage, ("Actors","Flow","Attire","PreviewCamera")), (starters, ("Residents","Schedule","HerbStudy")),
                         (server, ("Profiles","Ledger"))):
         for key in pair:
             if child(owner,key).get("class") != "ModuleScript":

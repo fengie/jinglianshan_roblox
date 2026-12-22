@@ -36,7 +36,7 @@ if args.place:
         parser.error(f"{error}. Preserve the file and retry with the intact gallery for {revision}.")
 else:
     modules = {name: (here.parent / "bench" / f"{name}.luau").read_text(encoding="utf8")
-               for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire", "Residents")}
+               for name in ("Actors", "Schedule", "Flow", "Profiles", "Ledger", "Attire", "Residents", "PreviewCamera")}
 
 
 def destinations():
@@ -229,6 +229,9 @@ print("Solar day, midnight continuity, preview hold and lake exit passed")
     source = (here.parent/"bench/Snap.luau").read_text(encoding="utf8")
     fit.write_text((here/"snap.luau").read_text(encoding="utf8").replace("-- SNAP",source),encoding="utf8")
     subprocess.run([args.luau,str(fit)],check=True)
+    camera = Path(directory) / "preview_camera.luau"
+    camera.write_text((here / camera.name).read_text(encoding="utf8").replace("-- CAMERA", modules["PreviewCamera"]), encoding="utf8")
+    subprocess.run([args.luau, str(camera)], check=True)
     case_path = Path(directory) / "gallery.luau"
     case_path.write_text(fixture.replace("-- INVENTORY", inventory).replace("-- HANDLERS", handlers), encoding="utf8")
     subprocess.run([args.luau, str(case_path)], check=True)

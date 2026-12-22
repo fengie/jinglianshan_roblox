@@ -116,6 +116,7 @@ def gallery():
     tree["ReplicatedStorage"]["Actors"] = {"$path":"../bench/Actors.luau"}
     tree["ServerScriptService"]["Sect"] = {"$path":"../bench/Sect.server.luau"}
     tree["StarterPlayer"]["StarterPlayerScripts"]["Wardrobe"] = {"$path":"../bench/Wardrobe.client.luau"}
+    tree["ReplicatedStorage"]["PreviewCamera"] = {"$path":"../bench/PreviewCamera.luau"}
     tree["ReplicatedStorage"]["Attire"] = {"$path":"../bench/Attire.luau"}
     tree["ReplicatedStorage"]["CharacterSheet"] = node("RemoteEvent")
     for module in ("Profiles", "Ledger"):

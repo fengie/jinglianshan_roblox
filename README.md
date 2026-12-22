@@ -12,6 +12,8 @@ Open Browse kit and search for Bridge Span. Select Bridge checks to visit the co
 
 ## Kunlun component gallery
 
+In the wardrobe, gallery browser and prop inspector, drag the preview to orbit, scroll to zoom and drag with the right or middle mouse button to pan. On touch, drag with one finger to orbit, pinch to zoom or slide two fingers together to pan. **Reset view** restores the framing and keeps your selection and wardrobe edits.
+
 Open the supplied `Jinglianshan.rbxlx` for this revision in Studio and press Play. If you have source only, [build the place](#build) first. The [latest release](https://github.com/fengie/jinglianshan_roblox/releases/latest/download/Jinglianshan.rbxlx) may have older controls.
 
 At the gate open **Browse 102 pieces**. Type **steam** in **Find a piece** or open **Food & Water**, then choose **Steam Tower**. Turn the model, read its construction rule and visit it at full scale. Reopen Browse and choose **To gate** to return.

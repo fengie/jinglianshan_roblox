@@ -4,6 +4,7 @@ local core = game:GetService("StarterGui")
 local heartbeat = game:GetService("RunService").Heartbeat
 local player = game.Players.LocalPlayer
 local storage = game:GetService("ReplicatedStorage")
+local bindPreview = require(storage:WaitForChild("PreviewCamera"))
 local visit = storage:WaitForChild("VisitCourt")
 local prompts = game:GetService("ProximityPromptService")
 local gui = player:WaitForChild("PlayerGui")
@@ -256,11 +257,16 @@ local function clearPreview()
     for _,item in neighbours do item:Destroy() end
     table.clear(neighbours)
 end
-local function frame()
+local frame
+local inspect,clearView = bindPreview(preview,panel,function()
+    angle = 0
+    frame()
+end)
+frame = function()
     if not model then return end
     if draw then
         local a = angle+.95
-        camera.CFrame = CFrame.lookAt(Vector3.new(11*math.sin(a),.7,-11*math.cos(a)),Vector3.new(0,.25,0))
+        inspect(Vector3.new(0,.25,0),Vector3.new(11*math.sin(a),.45,-11*math.cos(a)))
         return
     end
     if #neighbours == 2 then
@@ -269,7 +275,7 @@ local function frame()
         end
         local center = Vector3.new(0,4,0)
         local ratio = preview.AbsoluteSize.Y / math.max(1,preview.AbsoluteSize.X)
-        camera.CFrame = CFrame.lookAt(center+Vector3.new(0,1,.65).Unit*math.max(99,205*ratio+18),center)
+        inspect(center,Vector3.new(0,1,.65).Unit*math.max(99,205*ratio+18))
         return
     end
     local cf, size = model:GetBoundingBox()
@@ -279,11 +285,11 @@ local function frame()
         -- The fixed floor and resting lid keep mid-vent turns from bobbing.
         local target = Vector3.new(0,ventHeight/2,0)
         local eye = Vector3.new(math.sin(angle),.27,math.cos(angle)).Unit
-        camera.CFrame = CFrame.lookAt(target+eye*(ventHeight*1.86),target)
+        inspect(target,eye*(ventHeight*1.86))
         return
     end
     local eye = Vector3.new(math.sin(angle),.58,math.cos(angle)).Unit
-    camera.CFrame = CFrame.lookAt(center+eye*size.Magnitude*1.42,center)
+    inspect(center,eye*size.Magnitude*1.42)
 end
 preview:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
 local serial,pending=0,nil
@@ -361,6 +367,7 @@ local function choose(group, index)
             chips[3] = b
         end
     end
+    if selected ~= group or slot ~= index then clearView() end
     selected, slot = group,index
     frame()
     title.Text = pretty(name)..(if #neighbours == 2 then "   ·   centre" else "   ·   "..index.." / "..#row.names)

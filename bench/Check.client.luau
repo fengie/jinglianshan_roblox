@@ -218,14 +218,19 @@ camera.Parent = view
 view.CurrentCamera = camera
 local index,angle = 1,math.rad(23)
 local preview
-local function frame()
+local frame
+local inspect,clearView = require(game.ReplicatedStorage:WaitForChild("PreviewCamera"))(view,panel,function()
+    angle = math.rad(23)
+    frame()
+end)
+frame = function()
     if not preview then return end
     local bounds,size = preview:GetBoundingBox()
     local pixels = view.AbsoluteSize
     local ratio = math.clamp(pixels.X/math.max(1,pixels.Y),.1,1)
     local distance = size.Magnitude*.53 / math.sin(math.rad(camera.FieldOfView/2)*ratio)
     local direction = Vector3.new(math.sin(angle),.38,math.cos(angle)).Unit
-    camera.CFrame = CFrame.lookAt(bounds.Position + direction*distance,bounds.Position)
+    inspect(bounds.Position,direction*distance)
 end
 view:GetPropertyChangedSignal("AbsoluteSize"):Connect(frame)
 
@@ -247,6 +252,7 @@ local function show(step)
     preview:PivotTo(CFrame.identity)
     preview.Parent = view
     angle = math.rad(23)
+    clearView()
     local group = math.ceil(index/8)
     title.Text = string.format("%02d / %d    %s    ·    %s",index,#names,names[index],groups[group])
     for slot,tab in tabs do

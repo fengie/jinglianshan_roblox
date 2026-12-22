@@ -71,13 +71,18 @@ local values,controls={},{}
 local closeUp=false
 local section=1
 local angle,draft,record=0,style.default,nil
-local function rotate()
+local rotate
+local inspect,clearView=require(storage:WaitForChild("PreviewCamera"))(view,panel,function()
+    angle,closeUp=0,false
+    rotate()
+end)
+rotate=function()
     local radius=if closeUp then 4.6 else 11
     local target=Vector3.new(0,if closeUp then 1.23 else -.23,0)
-    camera.CFrame=CFrame.lookAt(target+Vector3.new(radius*math.sin(angle),if closeUp then .14 else .8,-radius*math.cos(angle)),target)
+    inspect(target,Vector3.new(radius*math.sin(angle),if closeUp then .14 else .8,-radius*math.cos(angle)))
     zoom.Text=if closeUp then "Full figure" else "Face detail"
 end
-zoom.Activated:Connect(function() closeUp=not closeUp rotate() end)
+zoom.Activated:Connect(function() clearView() closeUp=not closeUp rotate() end)
 turn.Activated:Connect(function() angle+=math.pi/4 rotate() end)
 local function draw()
     local old=view:FindFirstChild("Preview")
@@ -136,6 +141,7 @@ local function selectPage(n)
         b.TextColor3=if i==n then ink else paper
     end
     angle=0
+    clearView()
     rotate()
 end
 main.Activated:Connect(function() selectPage(1) end)
