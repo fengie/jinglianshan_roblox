@@ -5,7 +5,8 @@ end
 local input={InputChanged=signal(),InputEnded=signal(),WindowFocusReleased=signal()}
 local game={GetService=function(_,key) assert(key=="UserInputService") return input end}
 local reset={Activated=signal()}
-local Instance={new=function(key) assert(key=="TextButton") return reset end}
+local hint={}
+local Instance={new=function(key) if key=="TextLabel" then return hint end assert(key=="TextButton") return reset end}
 local Enum={UserInputType=setmetatable({},{__index=function(_,key) return key end}),Font={}}
 local UDim2={new=type,fromOffset=type}
 local Color3={fromHex=type}
@@ -42,6 +43,7 @@ local function home()
     frame(xy(0,0),{X=0,Z=10,Magnitude=10,Unit={Y=0}})
 end
 frame,clear=bind(view,panel,home)
+assert(hint.Visible and string.find(hint.Text,"Drag"))
 home()
 local function event(kind,x,y,z)
     return {UserInputType=kind,Position={X=x,Y=y,Z=z}}
@@ -54,6 +56,7 @@ local left=event("MouseButton1",0,0)
 view.InputBegan.fire(left)
 move(31,14)
 assert(camera.CFrame.yaw<0 and camera.CFrame.pitch<0)
+assert(not hint.Visible)
 move(32,10000)
 assert(math.abs(camera.CFrame.pitch)<math.pi/2)
 input.InputEnded.fire(left)

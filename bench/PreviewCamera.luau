@@ -31,7 +31,21 @@ local function bind(view, panel, resetPreset)
         center, offset = target, eye
         render()
     end
+    local hint = Instance.new("TextLabel")
+    hint.Name = "InspectionHelp"
+    hint.BackgroundColor3 = Color3.fromHex("162E35")
+    hint.BackgroundTransparency = .15
+    hint.TextColor3 = Color3.fromHex("F6E9D0")
+    hint.Font = Enum.Font.GothamMedium
+    hint.TextSize = 13
+    hint.Size = UDim2.new(1,-12,0,22)
+    hint.Position = UDim2.new(0,6,1,-28)
+    hint.Text = if input.TouchEnabled and not input.MouseEnabled then "Drag to rotate · Pinch to zoom"
+        else "Drag to rotate · Scroll to zoom"
+    hint.Visible = true
+    hint.Parent = view
     local function move(delta, translate, scale)
+        hint.Visible = false
         local height = math.max(1,view.AbsoluteSize.Y)
         if translate then
             local units = 2*zoom*math.tan(math.rad(camera.FieldOfView/2))/height
