@@ -286,12 +286,12 @@ local function form(kick,phase)
     return arms,wave,leg,bow
 end
 
-local function poseRig(joints,blend,stride,look,arms,wave,leg,bow,courtesy)
+local function poseRig(joints,blend,stride,look,arms,wave,leg,bow,courtesy,freeSleeve)
     for i,j in joints do
         local pitch = if i==1 then stride+wave+arms elseif i==2 then arms-stride
             elseif i==3 then leg-stride elseif i==4 then stride else bow
         local inward = if i==1 then -.48 elseif i==2 then .61 else 0
-        local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,inward*(courtesy or 0))*j[3]
+        local target = j[2]*CFrame.Angles(pitch,if i==5 then look else 0,inward*(if i==1 then freeSleeve or 0 else courtesy or 0))*j[3]
         j[1].C0 = if blend<1 then j[1].C0:Lerp(target,blend) else target
     end
 end
@@ -434,12 +434,18 @@ function residents.step(list,view,clock)
                 bow = -.2
             end
             local blend = if follow and wasVisible then 1-math.exp(-14*dt) else 1
-            local courtesy = 0
+            local courtesy,freeSleeve = 0,0
             if near and pose=="Bow" and actor.ties and clock<actor.rejoin then
-                local nod,lift = Schedule.courtesy(actor,clock)
-                bow,arms,wave,courtesy = -.49*nod,.83*lift,-.17*lift,lift
+                local nod,lift,free = Schedule.courtesy(actor,clock)
+                bow,arms,wave = -.49*nod,.83*lift,.66*free-.83*lift
+                courtesy,freeSleeve = lift,free
+            elseif near and actor.ties and not walking and pose=="Still" then
+                -- R6 has no elbow. Keep the sash-side arm forward of the robe.
+                arms = .34+.028*math.sin(t*1.8)
+                wave = .075-arms
+                courtesy = .19
             end
-            poseRig(actor.joints,blend,stride,look,arms,wave,leg,bow,courtesy)
+            poseRig(actor.joints,blend,stride,look,arms,wave,leg,bow,courtesy,freeSleeve)
         end
         actor.strideView = strideView
     end

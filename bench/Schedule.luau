@@ -95,13 +95,14 @@ end
 -- Map the three-second courtesy study onto the existing short greeting.
 -- Clock time keeps the head lead independent of camera distance and pose cadence.
 function Schedule.courtesy(actor,now)
-    if actor.reaction~=reply or now>=actor.rejoin then return 0,0 end
+    if actor.reaction~=reply or now>=actor.rejoin then return 0,0,0 end
     local frame = 91-75*(actor.rejoin-now)
     local function ease(a,b)
         local t = math.clamp((frame-a)/(b-a),0,1)
         return t*t*t*(10+t*(-15+6*t))
     end
-    return ease(4,32)-ease(39,70),ease(9,37)-ease(44,75)
+    -- The sash-side sleeve leads. The free sleeve settles last.
+    return ease(4,32)-ease(39,70),ease(9,37)-ease(44,75),ease(12,37)-ease(48,83)
 end
 
 function Schedule.interrupt(actor,kind,now,face)
